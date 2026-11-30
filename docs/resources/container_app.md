@@ -251,12 +251,14 @@ output "orders_image" {
 - `metrics` (Attributes) Where the app serves Prometheus metrics for the platform to scrape. (see [below for nested schema](#nestedatt--metrics))
 - `name` (String, Deprecated) The app's slug, under its former name. Use `slug` instead. Changing this forces a new app.
 - `port` (Number) **Deprecated — use `ports`.** Single container port; conflicts with `ports` and is ignored once the app has them. Reads as the primary port, null for an app with `ports = []`.
+- `port_forward` (Boolean) Whether principals holding `container_app:port_forward` on it may open `hfctl port-forward` tunnels to its TCP ports. Defaults to false. `true` is refused while a platform administrator keeps the `container_apps_port_forward` security rule off (see `port_forward_allowed`).
 - `ports` (Attributes List) Ports the container listens on, at most 16. Only the `primary` port gets a public route. `[]` declares an app that listens on no port: no other application or internet visitor can reach it, it gets no default health probe, and it cannot be the target of a `hyperfluid_service_link`. Left out, a new app listens on the deprecated `port` if set, else on no port, and an existing app keeps its ports. (see [below for nested schema](#nestedatt--ports))
 - `replicas` (Number) Number of replicas, at most 5. Conflicts with `autoscaling`.
 - `resource_mode` (String) Whether the console shows CPU rightsizing advice: `advisory` (default) shows it, `manual` and `managed` hide it.
 - `resource_tier` (String) Size of each replica: `nano`, `micro`, `small`, `medium`, `large` or `xlarge`. Conflicts with `custom_resources`.
 - `slug` (String) Identifier of the app, unique in its environment: lowercase letters, digits and single hyphens, at most 49 characters. Defaults to one derived from `display_name`. Changing this forces a new app.
 - `tags` (List of String) Tags, at most 20 of at most 64 characters each.
+- `volume_backup` (Attributes) Whether the app's volumes are backed up, and where the restore points go. Left out at creation, the platform decides: no backups, unless the organization's `volume_backups_required` security rule is on. Left out afterwards, the current choice is kept: set `enabled = false` to turn backups off, which the platform refuses while that rule is on. (see [below for nested schema](#nestedatt--volume_backup))
 
 ### Read-Only
 
@@ -272,6 +274,7 @@ output "orders_image" {
 - `memory_limit` (String) Memory limit of each replica.
 - `memory_request` (String) Memory request of each replica.
 - `phase` (String) Current lifecycle phase.
+- `port_forward_allowed` (Boolean) Whether the platform allows port forwarding for this organization. While false, tunnels stay closed whatever `port_forward` says.
 - `resolved_image` (String) Image the Git source resolved, as `repository:tag@digest`.
 - `resolved_ref` (String) The branch followed, or the tag `tag_pattern` selected.
 - `resource_version` (String) Version of the app's spec, used to detect concurrent edits.
@@ -411,6 +414,18 @@ Optional:
 
 - `primary` (Boolean) Whether public routes and the health probe use this port. Only one `HTTP` port can be primary; a lone `HTTP` port is primary by default.
 - `protocol` (String) `HTTP`, `TCP` or `UDP`. Defaults to `HTTP`; `TCP` and `UDP` ports are reachable in-cluster only.
+
+
+<a id="nestedatt--volume_backup"></a>
+### Nested Schema for `volume_backup`
+
+Required:
+
+- `enabled` (Boolean) `true` backs the volumes up.
+
+Optional:
+
+- `backup_target_id` (String) Id of a `hyperfluid_backup_target` of the same environment that receives the restore points. It must be ready and the organization's own. Left out, they go to the platform's placement.
 
 
 <a id="nestedatt--custom_domain_statuses"></a>

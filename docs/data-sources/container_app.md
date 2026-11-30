@@ -79,6 +79,8 @@ output "app_env" {
 - `metrics` (Attributes) Where the app serves Prometheus metrics, or null. (see [below for nested schema](#nestedatt--metrics))
 - `phase` (String) Current lifecycle phase.
 - `port` (Number) **Deprecated — use `ports`.** The primary port of the app, null when it listens on no port.
+- `port_forward` (Boolean) Whether port forwarding is turned on for it.
+- `port_forward_allowed` (Boolean) Whether the platform allows port forwarding for this organization.
 - `ports` (Attributes List) Every port the app publishes; empty for an app that listens on no port, such as a queue worker. (see [below for nested schema](#nestedatt--ports))
 - `replicas` (Number) Desired replica count.
 - `resolved_image` (String) The image a Git source resolved and runs, as `repository:tag@digest`.
@@ -90,6 +92,7 @@ output "app_env" {
 - `sync_error` (String) Why the last check failed, or null.
 - `tag_is_floating` (Boolean) Whether the image tag is one upstream can re-push.
 - `tags` (List of String) User-defined tags.
+- `volume_backup` (Attributes) Whether the app's volumes are backed up, and where the restore points go. (see [below for nested schema](#nestedatt--volume_backup))
 
 <a id="nestedatt--autoscaling"></a>
 ### Nested Schema for `autoscaling`
@@ -215,3 +218,12 @@ Read-Only:
 - `port` (Number) Port the container listens on.
 - `primary` (Boolean) Whether public routes and the default health probe target this port.
 - `protocol` (String) One of `HTTP`, `TCP` or `UDP`.
+
+
+<a id="nestedatt--volume_backup"></a>
+### Nested Schema for `volume_backup`
+
+Read-Only:
+
+- `backup_target_id` (String) Id of the backup target that receives the restore points, null for the platform's placement.
+- `enabled` (Boolean) Whether the volumes are backed up.

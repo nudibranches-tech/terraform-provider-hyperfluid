@@ -55,6 +55,7 @@ type keyValueCacheModel struct {
 	Description     types.String `tfsdk:"description"`
 	Tags            types.List   `tfsdk:"tags"`
 	Resources       types.Object `tfsdk:"resources"`
+	PortForward     types.Bool   `tfsdk:"port_forward"`
 
 	// computed
 	Host                  types.String `tfsdk:"host"`
@@ -62,6 +63,7 @@ type keyValueCacheModel struct {
 	CredentialsSecretName types.String `tfsdk:"credentials_secret_name"`
 	Phase                 types.String `tfsdk:"phase"`
 	Slug                  types.String `tfsdk:"slug"`
+	PortForwardAllowed    types.Bool   `tfsdk:"port_forward_allowed"`
 }
 
 func (r *keyValueCacheResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -117,11 +119,15 @@ func (r *keyValueCacheResource) Schema(_ context.Context, _ resource.SchemaReque
 				},
 			},
 
+			"port_forward": portForwardAttribute("its port", "hf_key_value_cache:port_forward",
+				"the `key_value_caches_port_forward` security rule"),
+
 			"host":                    computedStr("Cache host, once provisioned."),
 			"port":                    schema.Int64Attribute{Computed: true, MarkdownDescription: "Cache port, once provisioned."},
 			"credentials_secret_name": computedStr("Name of the secret holding the connection credentials."),
 			"phase":                   computedStr("Current lifecycle phase."),
 			"slug":                    computedStr("Derived slug."),
+			"port_forward_allowed":    portForwardAllowedAttribute(),
 		},
 	}
 }
@@ -243,6 +249,7 @@ func (r *keyValueCacheResource) Create(ctx context.Context, req resource.CreateR
 		Maxmemory:       stringPtr(plan.Maxmemory),
 		MaxmemoryPolicy: stringPtr(plan.MaxmemoryPolicy),
 		Description:     stringPtr(plan.Description),
+		PortForward:     portForwardCreate(plan.PortForward),
 	}
 	if tags != nil {
 		body.Tags = &tags
@@ -309,6 +316,7 @@ func (r *keyValueCacheResource) Update(ctx context.Context, req resource.UpdateR
 		Maxmemory:       stringPtr(plan.Maxmemory),
 		MaxmemoryPolicy: stringPtr(plan.MaxmemoryPolicy),
 		Description:     stringPtr(plan.Description),
+		PortForward:     portForwardChange(plan.PortForward, state.PortForward),
 	}
 	if tags != nil {
 		body.Tags = &tags
@@ -415,6 +423,8 @@ func (r *keyValueCacheResource) readInto(ctx context.Context, id string) (keyVal
 		Description:           optString(c.Description),
 		Tags:                  tags,
 		Resources:             cacheResourcesObject(spec.Resources),
+		PortForward:           optBool(spec.PortForward),
+		PortForwardAllowed:    optBool(spec.PortForwardAllowed),
 		Host:                  optString(c.Host),
 		Port:                  optInt64FromInt32(c.Port),
 		CredentialsSecretName: optString(c.CredentialsSecretName),

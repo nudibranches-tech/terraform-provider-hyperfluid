@@ -28,7 +28,7 @@ func fakeCaches(t *testing.T) (*fakeAPI, *keyValueCacheResource) {
 			Id: uuid.New(), HarborId: f.env, OrganizationId: f.org, Name: req.Name, Slug: req.Name, Image: "valkey:8",
 			Host: &host, Port: &port, Tags: []string{}, CreatedAt: time.Now(), UpdatedAt: time.Now(),
 		}
-		spec = console.HfKeyValueCacheCrdSpecResponse{Image: "valkey:8", Resources: req.Resources}
+		spec = console.HfKeyValueCacheCrdSpecResponse{Image: "valkey:8", Resources: req.Resources, PortForward: req.PortForward}
 		return 201, c
 	})
 	f.on("GET", `/hf-key-value-caches/[^/]+/crd`, func(string, []byte) (int, any) { return 200, spec })
@@ -37,6 +37,9 @@ func fakeCaches(t *testing.T) (*fakeAPI, *keyValueCacheResource) {
 		req := decodeInto[console.PatchHfKeyValueCacheCrdRequestBody](t, raw)
 		if req.Resources != nil {
 			spec.Resources = req.Resources
+		}
+		if req.PortForward != nil {
+			spec.PortForward = req.PortForward
 		}
 		return 200, nil
 	})

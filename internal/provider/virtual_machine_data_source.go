@@ -47,6 +47,9 @@ type virtualMachineDataSourceModel struct {
 	Phase              types.String `tfsdk:"phase"`
 	IPAddress          types.String `tfsdk:"ip_address"`
 	InstallMedia       types.String `tfsdk:"install_media"`
+	PortForward        types.Bool   `tfsdk:"port_forward"`
+	PortForwardAllowed types.Bool   `tfsdk:"port_forward_allowed"`
+	VolumeBackup       types.Object `tfsdk:"volume_backup"`
 }
 
 func (d *virtualMachineDataSource) Metadata(_ context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -57,6 +60,7 @@ func (d *virtualMachineDataSource) Schema(_ context.Context, _ datasource.Schema
 	cs := func(desc string) schema.StringAttribute {
 		return schema.StringAttribute{Computed: true, MarkdownDescription: desc}
 	}
+	portForward, portForwardAllowed := portForwardDataSourceAttributes()
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Look up a virtual machine by name within an environment.",
 		Attributes: map[string]schema.Attribute{
@@ -76,6 +80,9 @@ func (d *virtualMachineDataSource) Schema(_ context.Context, _ datasource.Schema
 			"phase":                 cs("Lifecycle phase."),
 			"ip_address":            cs("Primary IP address of the guest."),
 			"install_media":         cs("`Attached` or `Removed` for an installer image; null for a disk image."),
+			"port_forward":          portForward,
+			"port_forward_allowed":  portForwardAllowed,
+			"volume_backup":         volumeBackupDataSourceAttribute("the root disk is"),
 		},
 	}
 }
@@ -108,12 +115,24 @@ func (d *virtualMachineDataSource) Read(ctx context.Context, req datasource.Read
 		addGatedError(&resp.Diagnostics, "Failed to look up virtual machine", featureVMs, err)
 		return
 	}
-	m, diags := virtualMachineFrom(ctx, vm)
+	// The list the lookup reads does not carry the backup choice; the single read does.
+	vm, err = d.p.API.GetVirtualMachine(ctx, d.p.OrgID, vm.Id.String())
+	if err != nil {
+		addGatedError(&resp.Diagnostics, "Failed to read virtual machine", featureVMs, err)
+		return
+	}
+	m, diags := (&virtualMachineResource{p: d.p}).modelFrom(ctx, vm, virtualMachineKeep{
+		RootDiskVolumeBackend: types.StringNull(), VolumeBackup: types.ObjectNull(volumeBackupType.AttrTypes),
+	})
 	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	out := virtualMachineDataSourceModel{
 		ID: m.ID, Env: m.Env, Name: m.Name, Description: m.Description, Tags: m.Tags, CPU: m.CPU, Memory: m.Memory,
 		Disk: m.Disk, ImageSourceRef: m.ImageSourceRef, ImageKey: m.ImageKey, UserDataSecretName: m.UserDataSecretName,
 		Running: m.Running, Slug: m.Slug, Phase: m.Phase, IPAddress: m.IPAddress, InstallMedia: m.InstallMedia,
+		PortForward: m.PortForward, PortForwardAllowed: m.PortForwardAllowed, VolumeBackup: m.VolumeBackup,
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &out)...)
 }

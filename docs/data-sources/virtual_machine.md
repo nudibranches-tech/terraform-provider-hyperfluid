@@ -43,7 +43,18 @@ data "hyperfluid_virtual_machine" "web" {
 - `ip_address` (String) Primary IP address of the guest.
 - `memory` (String) Guest memory.
 - `phase` (String) Lifecycle phase.
+- `port_forward` (Boolean) Whether port forwarding is turned on for it.
+- `port_forward_allowed` (Boolean) Whether the platform allows port forwarding for this organization.
 - `running` (Boolean) Whether the virtual machine is meant to run.
 - `slug` (String) Derived slug.
 - `tags` (List of String) User-defined tags.
 - `user_data_secret_name` (String) Secret holding the cloud-init user-data, if any.
+- `volume_backup` (Attributes) Whether the root disk is backed up, and where the restore points go. (see [below for nested schema](#nestedatt--volume_backup))
+
+<a id="nestedatt--volume_backup"></a>
+### Nested Schema for `volume_backup`
+
+Read-Only:
+
+- `backup_target_id` (String) Id of the backup target that receives the restore points, null for the platform's placement.
+- `enabled` (Boolean) Whether the volumes are backed up.

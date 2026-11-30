@@ -72,9 +72,12 @@ output "ip_address" {
 
 - `description` (String) Free-form description.
 - `install_media_removed` (Boolean) Set to `true` once the guest is installed, to detach the media of an installer image at the next restart. It cannot be set back to `false`.
+- `port_forward` (Boolean) Whether principals holding `virtual_machine:port_forward` on it may open `hfctl port-forward` tunnels to its ports. Defaults to false. `true` is refused while a platform administrator keeps port forwarding for virtual machines off (see `port_forward_allowed`).
+- `root_disk_volume_backend` (String) Volume backend of the root disk; it must be granted to the environment and serve virtual machines. Left out, the platform chooses (the environment, organization or platform default). Not recovered by import. Changing this forces a new virtual machine.
 - `running` (Boolean) Whether the virtual machine runs; `false` stops it. Omitted, it starts.
 - `tags` (List of String) User-defined tags.
 - `user_data_secret_name` (String) Name of an organization-wide plaintext `hyperfluid_secret` holding cloud-init user-data. Changing this forces a new virtual machine.
+- `volume_backup` (Attributes) Whether the root disk is backed up, and where the restore points go. Left out at creation, the platform decides: no backups, unless the organization's `volume_backups_required` security rule is on. Left out afterwards, the current choice is kept: set `enabled = false` to turn backups off, which the platform refuses while that rule is on. (see [below for nested schema](#nestedatt--volume_backup))
 
 ### Read-Only
 
@@ -82,7 +85,19 @@ output "ip_address" {
 - `install_media` (String) `Attached` or `Removed` for an installer image; null for a disk image.
 - `ip_address` (String) Primary IP address of the guest, once it runs.
 - `phase` (String) Lifecycle phase, e.g. `Running` or `Stopped`.
+- `port_forward_allowed` (Boolean) Whether the platform allows port forwarding for this organization. While false, tunnels stay closed whatever `port_forward` says.
 - `slug` (String) Derived slug.
+
+<a id="nestedatt--volume_backup"></a>
+### Nested Schema for `volume_backup`
+
+Required:
+
+- `enabled` (Boolean) `true` backs the volumes up.
+
+Optional:
+
+- `backup_target_id` (String) Id of a `hyperfluid_backup_target` of the same environment that receives the restore points. It must be ready and the organization's own. Left out, they go to the platform's placement.
 
 ## Import
 

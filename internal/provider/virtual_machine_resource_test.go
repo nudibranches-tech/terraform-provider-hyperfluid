@@ -27,11 +27,18 @@ type fakeVirtualMachine struct {
 	gone      bool
 	deniedGet bool // a GET answers 403, as the console does for an id it cannot resolve
 	failWith  string
+	targets   fakeTargetList
+	// What the single read reports and the list does not.
+	backupEnabled *bool
+	backupTarget  *string
 }
 
 func newFakeVirtualMachine(t *testing.T) (*fakeVirtualMachine, *virtualMachineResource) {
 	f, pd := newFakeAPI(t)
 	fv := &fakeVirtualMachine{fakeAPI: f}
+	fv.targets.serve(f)
+	off := false
+	fv.backupEnabled = &off
 	settle := func() {
 		phase := "Stopped"
 		if fv.vm.Running {
@@ -69,7 +76,10 @@ func newFakeVirtualMachine(t *testing.T) (*fakeVirtualMachine, *virtualMachineRe
 			Cpu: req.Cpu, Memory: req.Memory, Disk: req.Disk, ImageSourceRef: req.ImageSourceRef, ImageKey: req.ImageKey,
 			UserDataSecretName: req.UserDataSecretName, Running: req.Running == nil || *req.Running,
 			Description: req.Description, Tags: derefStrings(req.Tags), Phase: &provisioning,
-			CreatedAt: time.Now(), UpdatedAt: time.Now(),
+			CreatedAt: time.Now(), UpdatedAt: time.Now(), PortForward: req.PortForward,
+		}
+		if req.VolumeBackup != nil {
+			fv.backupEnabled, fv.backupTarget = &req.VolumeBackup.Enabled, fv.targets.slugOf(req.VolumeBackup.BackupTargetId)
 		}
 		if strings.HasSuffix(req.ImageKey, ".iso") {
 			attached := console.InstallMediaAttached
@@ -90,7 +100,9 @@ func newFakeVirtualMachine(t *testing.T) (*fakeVirtualMachine, *virtualMachineRe
 			ip := "192.0.2.10"
 			fv.vm.IpAddress = &ip
 		}
-		return 200, fv.vm
+		single := fv.vm
+		single.VolumeBackupEnabled, single.VolumeBackupTarget = fv.backupEnabled, fv.backupTarget
+		return 200, single
 	})
 	f.on("PATCH", `/virtual-machines/[^/]+/crd`, func(_ string, raw []byte) (int, any) {
 		req := decodeInto[console.PatchVirtualMachineCrdRequestBody](t, raw)
@@ -107,6 +119,12 @@ func newFakeVirtualMachine(t *testing.T) (*fakeVirtualMachine, *virtualMachineRe
 		}
 		if req.Tags != nil {
 			fv.vm.Tags = *req.Tags
+		}
+		if req.PortForward != nil {
+			fv.vm.PortForward = req.PortForward
+		}
+		if req.VolumeBackup != nil {
+			fv.backupEnabled, fv.backupTarget = &req.VolumeBackup.Enabled, fv.targets.slugOf(req.VolumeBackup.BackupTargetId)
 		}
 		return 204, nil
 	})
@@ -125,6 +143,8 @@ func virtualMachinePlan(f *fakeAPI) virtualMachineModel {
 		ImageKey: types.StringValue("ubuntu-24.04.qcow2"), Running: types.BoolUnknown(),
 		InstallMediaRemoved: types.BoolUnknown(), Slug: types.StringUnknown(), Phase: types.StringUnknown(),
 		IPAddress: types.StringUnknown(), InstallMedia: types.StringUnknown(),
+		PortForward: types.BoolValue(false), VolumeBackup: types.ObjectUnknown(volumeBackupType.AttrTypes),
+		PortForwardAllowed: types.BoolUnknown(),
 	}
 }
 
@@ -325,6 +345,7 @@ func TestVirtualMachineDataSources(t *testing.T) {
 
 	got, d := readDataSource(t, &virtualMachineDataSource{p: r.p}, virtualMachineDataSourceModel{
 		Env: types.StringValue(f.env.String()), Name: types.StringValue("web"), Tags: types.ListNull(types.StringType),
+		VolumeBackup: types.ObjectNull(volumeBackupType.AttrTypes),
 	})
 	mustSucceed(t, d)
 	if got.ID != created.ID || got.Phase.ValueString() != "Running" || got.Memory.ValueString() != "4Gi" {
@@ -332,6 +353,7 @@ func TestVirtualMachineDataSources(t *testing.T) {
 	}
 	_, d = readDataSource(t, &virtualMachineDataSource{p: r.p}, virtualMachineDataSourceModel{
 		Env: types.StringValue(f.env.String()), Name: types.StringValue("absent"), Tags: types.ListNull(types.StringType),
+		VolumeBackup: types.ObjectNull(volumeBackupType.AttrTypes),
 	})
 	mustFail(t, d, "no virtual machine named absent")
 

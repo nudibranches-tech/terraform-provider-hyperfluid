@@ -74,6 +74,8 @@ type containerAppModel struct {
 	Replicas         types.Int64  `tfsdk:"replicas"`
 	Enabled          types.Bool   `tfsdk:"enabled"`
 	ExposeToInternet types.Bool   `tfsdk:"expose_to_internet"`
+	PortForward      types.Bool   `tfsdk:"port_forward"`
+	VolumeBackup     types.Object `tfsdk:"volume_backup"`
 	ResourceTier     types.String `tfsdk:"resource_tier"`
 	HealthCheckPath  types.String `tfsdk:"health_check_path"`
 	HealthCheckPort  types.Int64  `tfsdk:"health_check_port"`
@@ -88,6 +90,8 @@ type containerAppModel struct {
 	Endpoint          types.String `tfsdk:"endpoint"`
 	DesiredReplicas   types.Int64  `tfsdk:"desired_replicas"`
 	AvailableReplicas types.Int64  `tfsdk:"available_replicas"`
+
+	PortForwardAllowed types.Bool `tfsdk:"port_forward_allowed"`
 
 	// A framework type, not a Go slice: `ports` is Optional+Computed, so it is
 	// unknown in the plan whenever the config leaves it out, and only these types
@@ -270,6 +274,10 @@ func (r *containerAppResource) Schema(_ context.Context, _ resource.SchemaReques
 					"`HTTP` port. Defaults to false: reachable in-cluster only. An app with `ports = []` cannot be exposed.",
 				Default: booldefault.StaticBool(false),
 			},
+			"port_forward": portForwardAttribute("its TCP ports", "container_app:port_forward",
+				"the `container_apps_port_forward` security rule"),
+			"port_forward_allowed": portForwardAllowedAttribute(),
+			"volume_backup":        volumeBackupAttribute("the app's volumes are"),
 			"resource_tier": schema.StringAttribute{
 				Optional:            true,
 				MarkdownDescription: "Size of each replica: `nano`, `micro`, `small`, `medium`, `large` or `xlarge`. Conflicts with `custom_resources`.",
@@ -539,6 +547,8 @@ func (r *containerAppResource) Create(ctx context.Context, req resource.CreateRe
 	resp.Diagnostics.Append(d...)
 	scaling, d := scalingInputsFor(ctx, plan, nil)
 	resp.Diagnostics.Append(d...)
+	volumeBackup, d := volumeBackupInput(ctx, plan.VolumeBackup)
+	resp.Diagnostics.Append(d...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -563,6 +573,8 @@ func (r *containerAppResource) Create(ctx context.Context, req resource.CreateRe
 		ImageTag:         stringPtr(plan.ImageTag),
 		Enabled:          enabledOrDefault(plan.Enabled),
 		ExposeToInternet: boolPtr(plan.ExposeToInternet),
+		PortForward:      portForwardCreate(plan.PortForward),
+		VolumeBackup:     volumeBackup,
 		Port:             int32PtrFromInt64(plan.Port),
 		Replicas:         int32PtrFromInt64(plan.Replicas),
 		HealthCheckPath:  stringPtr(plan.HealthCheckPath),
@@ -669,6 +681,8 @@ func (r *containerAppResource) Update(ctx context.Context, req resource.UpdateRe
 	resp.Diagnostics.Append(d...)
 	scaling, d := scalingInputsFor(ctx, plan, &state)
 	resp.Diagnostics.Append(d...)
+	volumeBackup, d := volumeBackupChange(ctx, plan.VolumeBackup, state.VolumeBackup)
+	resp.Diagnostics.Append(d...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -678,6 +692,8 @@ func (r *containerAppResource) Update(ctx context.Context, req resource.UpdateRe
 	body := console.PatchContainerAppCrdRequestBody{
 		Enabled:          boolPtr(plan.Enabled),
 		ExposeToInternet: boolPtr(plan.ExposeToInternet),
+		PortForward:      portForwardChange(plan.PortForward, state.PortForward),
+		VolumeBackup:     volumeBackup,
 		Port:             int32PtrFromInt64(plan.Port),
 		Replicas:         int32PtrFromInt64(plan.Replicas),
 		HealthCheckPath:  stringPtr(plan.HealthCheckPath),
@@ -1047,6 +1063,7 @@ func importedApp() containerAppModel {
 		ResourceTier:    types.StringNull(),
 		ImageSource:     nullImageSource(),
 		CustomResources: types.ObjectNull(containerAppCustomResourcesTypes()),
+		VolumeBackup:    types.ObjectNull(volumeBackupType.AttrTypes),
 	}
 }
 
@@ -1100,6 +1117,11 @@ func (r *containerAppResource) readInto(ctx context.Context, appID string, prior
 	if priorTier.IsUnknown() {
 		priorTier = types.StringNull()
 	}
+	volumeBackup, err := volumeBackupObject(ctx, r.p.API, r.p.OrgID, status.HarborId.String(),
+		spec.VolumeBackupEnabled, spec.VolumeBackupTarget, prior.VolumeBackup)
+	if err != nil {
+		return containerAppModel{}, err
+	}
 
 	m := containerAppModel{
 		ID:                   types.StringValue(appID),
@@ -1115,6 +1137,9 @@ func (r *containerAppResource) readInto(ctx context.Context, appID string, prior
 		Replicas:             types.Int64Value(int64(spec.Replicas)),
 		Enabled:              types.BoolValue(spec.Enabled),
 		ExposeToInternet:     types.BoolValue(spec.ExposeToInternet),
+		PortForward:          optBool(spec.PortForward),
+		PortForwardAllowed:   optBool(spec.PortForwardAllowed),
+		VolumeBackup:         volumeBackup,
 		ResourceTier:         priorTier,
 		HealthCheckPath:      optString(spec.HealthCheckPath),
 		HealthCheckPort:      optInt64FromInt32(spec.HealthCheckPort),

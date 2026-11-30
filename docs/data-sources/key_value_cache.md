@@ -46,6 +46,8 @@ output "cache_host" {
 - `maxmemory_policy` (String) Eviction policy.
 - `phase` (String) Current lifecycle phase.
 - `port` (Number) Connection port.
+- `port_forward` (Boolean) Whether port forwarding is turned on for it.
+- `port_forward_allowed` (Boolean) Whether the platform allows port forwarding for this organization.
 - `resources` (Attributes) CPU and memory requests and limits of the cache's container, or null when it sets none. (see [below for nested schema](#nestedatt--resources))
 - `slug` (String) Derived slug.
 - `tags` (List of String) User-defined tags.

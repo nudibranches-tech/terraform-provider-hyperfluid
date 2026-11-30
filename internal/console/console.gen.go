@@ -157,6 +157,54 @@ func (e AiAgentWidgetPhaseDto) Valid() bool {
 	}
 }
 
+// Defines values for AiUsageModelKind.
+const (
+	AiUsageModelKindExternal     AiUsageModelKind = "external"
+	AiUsageModelKindOrganization AiUsageModelKind = "organization"
+	AiUsageModelKindShared       AiUsageModelKind = "shared"
+	AiUsageModelKindUnknown      AiUsageModelKind = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the AiUsageModelKind enum.
+func (e AiUsageModelKind) Valid() bool {
+	switch e {
+	case AiUsageModelKindExternal:
+		return true
+	case AiUsageModelKindOrganization:
+		return true
+	case AiUsageModelKindShared:
+		return true
+	case AiUsageModelKindUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AiUsagePrincipalType.
+const (
+	AiUsagePrincipalTypeApiKey         AiUsagePrincipalType = "api_key"
+	AiUsagePrincipalTypeServiceAccount AiUsagePrincipalType = "service_account"
+	AiUsagePrincipalTypeUnknown        AiUsagePrincipalType = "unknown"
+	AiUsagePrincipalTypeUser           AiUsagePrincipalType = "user"
+)
+
+// Valid indicates whether the value is a known member of the AiUsagePrincipalType enum.
+func (e AiUsagePrincipalType) Valid() bool {
+	switch e {
+	case AiUsagePrincipalTypeApiKey:
+		return true
+	case AiUsagePrincipalTypeServiceAccount:
+		return true
+	case AiUsagePrincipalTypeUnknown:
+		return true
+	case AiUsagePrincipalTypeUser:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AirflowLinkKind.
 const (
 	AirflowLinkKindContainerApp      AirflowLinkKind = "ContainerApp"
@@ -573,13 +621,13 @@ func (e AuditLogEvent7Type) Valid() bool {
 
 // Defines values for AuditLogEvent8Type.
 const (
-	AuditLogEvent8TypeAuthzOrganizationPolicyRevoked AuditLogEvent8Type = "authz_organization_policy_revoked"
+	AuditLogEvent8TypeSftpSession AuditLogEvent8Type = "sftp_session"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent8Type enum.
 func (e AuditLogEvent8Type) Valid() bool {
 	switch e {
-	case AuditLogEvent8TypeAuthzOrganizationPolicyRevoked:
+	case AuditLogEvent8TypeSftpSession:
 		return true
 	default:
 		return false
@@ -588,13 +636,13 @@ func (e AuditLogEvent8Type) Valid() bool {
 
 // Defines values for AuditLogEvent9Type.
 const (
-	AuditLogEvent9TypeAuthzBreakGlassUsed AuditLogEvent9Type = "authz_break_glass_used"
+	AuditLogEvent9TypeAuthzOrganizationPolicyRevoked AuditLogEvent9Type = "authz_organization_policy_revoked"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent9Type enum.
 func (e AuditLogEvent9Type) Valid() bool {
 	switch e {
-	case AuditLogEvent9TypeAuthzBreakGlassUsed:
+	case AuditLogEvent9TypeAuthzOrganizationPolicyRevoked:
 		return true
 	default:
 		return false
@@ -603,13 +651,13 @@ func (e AuditLogEvent9Type) Valid() bool {
 
 // Defines values for AuditLogEvent10Type.
 const (
-	AuditLogEvent10TypePlatformAdminAction AuditLogEvent10Type = "platform_admin_action"
+	AuditLogEvent10TypeAuthzBreakGlassUsed AuditLogEvent10Type = "authz_break_glass_used"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent10Type enum.
 func (e AuditLogEvent10Type) Valid() bool {
 	switch e {
-	case AuditLogEvent10TypePlatformAdminAction:
+	case AuditLogEvent10TypeAuthzBreakGlassUsed:
 		return true
 	default:
 		return false
@@ -618,13 +666,13 @@ func (e AuditLogEvent10Type) Valid() bool {
 
 // Defines values for AuditLogEvent11Type.
 const (
-	AuditLogEvent11TypeRuntimeSecurityAlert AuditLogEvent11Type = "runtime_security_alert"
+	AuditLogEvent11TypePlatformAdminAction AuditLogEvent11Type = "platform_admin_action"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent11Type enum.
 func (e AuditLogEvent11Type) Valid() bool {
 	switch e {
-	case AuditLogEvent11TypeRuntimeSecurityAlert:
+	case AuditLogEvent11TypePlatformAdminAction:
 		return true
 	default:
 		return false
@@ -633,13 +681,13 @@ func (e AuditLogEvent11Type) Valid() bool {
 
 // Defines values for AuditLogEvent12Type.
 const (
-	AuditLogEvent12TypeTrinoQueryCompleted AuditLogEvent12Type = "trino_query_completed"
+	AuditLogEvent12TypeRuntimeSecurityAlert AuditLogEvent12Type = "runtime_security_alert"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent12Type enum.
 func (e AuditLogEvent12Type) Valid() bool {
 	switch e {
-	case AuditLogEvent12TypeTrinoQueryCompleted:
+	case AuditLogEvent12TypeRuntimeSecurityAlert:
 		return true
 	default:
 		return false
@@ -648,13 +696,13 @@ func (e AuditLogEvent12Type) Valid() bool {
 
 // Defines values for AuditLogEvent13Type.
 const (
-	AuditLogEvent13TypeWorkstationAgentRequest AuditLogEvent13Type = "workstation_agent_request"
+	AuditLogEvent13TypeTrinoQueryCompleted AuditLogEvent13Type = "trino_query_completed"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent13Type enum.
 func (e AuditLogEvent13Type) Valid() bool {
 	switch e {
-	case AuditLogEvent13TypeWorkstationAgentRequest:
+	case AuditLogEvent13TypeTrinoQueryCompleted:
 		return true
 	default:
 		return false
@@ -663,13 +711,13 @@ func (e AuditLogEvent13Type) Valid() bool {
 
 // Defines values for AuditLogEvent14Type.
 const (
-	AuditLogEvent14TypeWorkstationTerminalCommand AuditLogEvent14Type = "workstation_terminal_command"
+	AuditLogEvent14TypeWorkstationAgentRequest AuditLogEvent14Type = "workstation_agent_request"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent14Type enum.
 func (e AuditLogEvent14Type) Valid() bool {
 	switch e {
-	case AuditLogEvent14TypeWorkstationTerminalCommand:
+	case AuditLogEvent14TypeWorkstationAgentRequest:
 		return true
 	default:
 		return false
@@ -678,13 +726,13 @@ func (e AuditLogEvent14Type) Valid() bool {
 
 // Defines values for AuditLogEvent15Type.
 const (
-	AuditLogEvent15TypeWorkstationPreviewSession AuditLogEvent15Type = "workstation_preview_session"
+	AuditLogEvent15TypeWorkstationTerminalCommand AuditLogEvent15Type = "workstation_terminal_command"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent15Type enum.
 func (e AuditLogEvent15Type) Valid() bool {
 	switch e {
-	case AuditLogEvent15TypeWorkstationPreviewSession:
+	case AuditLogEvent15TypeWorkstationTerminalCommand:
 		return true
 	default:
 		return false
@@ -693,13 +741,13 @@ func (e AuditLogEvent15Type) Valid() bool {
 
 // Defines values for AuditLogEvent16Type.
 const (
-	AuditLogEvent16TypeWorkstationFileAccess AuditLogEvent16Type = "workstation_file_access"
+	AuditLogEvent16TypeWorkstationPreviewSession AuditLogEvent16Type = "workstation_preview_session"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent16Type enum.
 func (e AuditLogEvent16Type) Valid() bool {
 	switch e {
-	case AuditLogEvent16TypeWorkstationFileAccess:
+	case AuditLogEvent16TypeWorkstationPreviewSession:
 		return true
 	default:
 		return false
@@ -708,13 +756,13 @@ func (e AuditLogEvent16Type) Valid() bool {
 
 // Defines values for AuditLogEvent17Type.
 const (
-	AuditLogEvent17TypeManagedPostgresqlImportCreated AuditLogEvent17Type = "managed_postgresql_import_created"
+	AuditLogEvent17TypeWorkstationFileAccess AuditLogEvent17Type = "workstation_file_access"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent17Type enum.
 func (e AuditLogEvent17Type) Valid() bool {
 	switch e {
-	case AuditLogEvent17TypeManagedPostgresqlImportCreated:
+	case AuditLogEvent17TypeWorkstationFileAccess:
 		return true
 	default:
 		return false
@@ -723,13 +771,13 @@ func (e AuditLogEvent17Type) Valid() bool {
 
 // Defines values for AuditLogEvent18Type.
 const (
-	AuditLogEvent18TypeVirtualMachineConsoleSession AuditLogEvent18Type = "virtual_machine_console_session"
+	AuditLogEvent18TypeManagedPostgresqlImportCreated AuditLogEvent18Type = "managed_postgresql_import_created"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent18Type enum.
 func (e AuditLogEvent18Type) Valid() bool {
 	switch e {
-	case AuditLogEvent18TypeVirtualMachineConsoleSession:
+	case AuditLogEvent18TypeManagedPostgresqlImportCreated:
 		return true
 	default:
 		return false
@@ -738,13 +786,13 @@ func (e AuditLogEvent18Type) Valid() bool {
 
 // Defines values for AuditLogEvent19Type.
 const (
-	AuditLogEvent19TypeContainerAppImageSynced AuditLogEvent19Type = "container_app_image_synced"
+	AuditLogEvent19TypeVirtualMachineConsoleSession AuditLogEvent19Type = "virtual_machine_console_session"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent19Type enum.
 func (e AuditLogEvent19Type) Valid() bool {
 	switch e {
-	case AuditLogEvent19TypeContainerAppImageSynced:
+	case AuditLogEvent19TypeVirtualMachineConsoleSession:
 		return true
 	default:
 		return false
@@ -753,13 +801,13 @@ func (e AuditLogEvent19Type) Valid() bool {
 
 // Defines values for AuditLogEvent20Type.
 const (
-	AuditLogEvent20TypeObjectStorageOwnerKeyRevealed AuditLogEvent20Type = "object_storage_owner_key_revealed"
+	AuditLogEvent20TypeContainerAppImageSynced AuditLogEvent20Type = "container_app_image_synced"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent20Type enum.
 func (e AuditLogEvent20Type) Valid() bool {
 	switch e {
-	case AuditLogEvent20TypeObjectStorageOwnerKeyRevealed:
+	case AuditLogEvent20TypeContainerAppImageSynced:
 		return true
 	default:
 		return false
@@ -768,13 +816,13 @@ func (e AuditLogEvent20Type) Valid() bool {
 
 // Defines values for AuditLogEvent21Type.
 const (
-	AuditLogEvent21TypeObjectStorageUsageCollected AuditLogEvent21Type = "object_storage_usage_collected"
+	AuditLogEvent21TypeObjectStorageOwnerKeyRevealed AuditLogEvent21Type = "object_storage_owner_key_revealed"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent21Type enum.
 func (e AuditLogEvent21Type) Valid() bool {
 	switch e {
-	case AuditLogEvent21TypeObjectStorageUsageCollected:
+	case AuditLogEvent21TypeObjectStorageOwnerKeyRevealed:
 		return true
 	default:
 		return false
@@ -783,13 +831,13 @@ func (e AuditLogEvent21Type) Valid() bool {
 
 // Defines values for AuditLogEvent22Type.
 const (
-	AuditLogEvent22TypeObjectStorageReplicated AuditLogEvent22Type = "object_storage_replicated"
+	AuditLogEvent22TypeObjectStorageUsageCollected AuditLogEvent22Type = "object_storage_usage_collected"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent22Type enum.
 func (e AuditLogEvent22Type) Valid() bool {
 	switch e {
-	case AuditLogEvent22TypeObjectStorageReplicated:
+	case AuditLogEvent22TypeObjectStorageUsageCollected:
 		return true
 	default:
 		return false
@@ -798,13 +846,13 @@ func (e AuditLogEvent22Type) Valid() bool {
 
 // Defines values for AuditLogEvent23Type.
 const (
-	AuditLogEvent23TypeScmCredentialChanged AuditLogEvent23Type = "scm_credential_changed"
+	AuditLogEvent23TypeObjectStorageReplicated AuditLogEvent23Type = "object_storage_replicated"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent23Type enum.
 func (e AuditLogEvent23Type) Valid() bool {
 	switch e {
-	case AuditLogEvent23TypeScmCredentialChanged:
+	case AuditLogEvent23TypeObjectStorageReplicated:
 		return true
 	default:
 		return false
@@ -813,13 +861,13 @@ func (e AuditLogEvent23Type) Valid() bool {
 
 // Defines values for AuditLogEvent24Type.
 const (
-	AuditLogEvent24TypeAiAgentMatrixReloginRequested AuditLogEvent24Type = "ai_agent_matrix_relogin_requested"
+	AuditLogEvent24TypeScmCredentialChanged AuditLogEvent24Type = "scm_credential_changed"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent24Type enum.
 func (e AuditLogEvent24Type) Valid() bool {
 	switch e {
-	case AuditLogEvent24TypeAiAgentMatrixReloginRequested:
+	case AuditLogEvent24TypeScmCredentialChanged:
 		return true
 	default:
 		return false
@@ -828,13 +876,13 @@ func (e AuditLogEvent24Type) Valid() bool {
 
 // Defines values for AuditLogEvent25Type.
 const (
-	AuditLogEvent25TypeMatrixBotReloginRequested AuditLogEvent25Type = "matrix_bot_relogin_requested"
+	AuditLogEvent25TypeAiAgentMatrixReloginRequested AuditLogEvent25Type = "ai_agent_matrix_relogin_requested"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent25Type enum.
 func (e AuditLogEvent25Type) Valid() bool {
 	switch e {
-	case AuditLogEvent25TypeMatrixBotReloginRequested:
+	case AuditLogEvent25TypeAiAgentMatrixReloginRequested:
 		return true
 	default:
 		return false
@@ -843,13 +891,13 @@ func (e AuditLogEvent25Type) Valid() bool {
 
 // Defines values for AuditLogEvent26Type.
 const (
-	AuditLogEvent26TypeVolumeBackupWorkspaceAccessed AuditLogEvent26Type = "volume_backup_workspace_accessed"
+	AuditLogEvent26TypeMatrixBotReloginRequested AuditLogEvent26Type = "matrix_bot_relogin_requested"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent26Type enum.
 func (e AuditLogEvent26Type) Valid() bool {
 	switch e {
-	case AuditLogEvent26TypeVolumeBackupWorkspaceAccessed:
+	case AuditLogEvent26TypeMatrixBotReloginRequested:
 		return true
 	default:
 		return false
@@ -858,13 +906,13 @@ func (e AuditLogEvent26Type) Valid() bool {
 
 // Defines values for AuditLogEvent27Type.
 const (
-	AuditLogEvent27TypeVolumeBackupAction AuditLogEvent27Type = "volume_backup_action"
+	AuditLogEvent27TypeVolumeBackupWorkspaceAccessed AuditLogEvent27Type = "volume_backup_workspace_accessed"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent27Type enum.
 func (e AuditLogEvent27Type) Valid() bool {
 	switch e {
-	case AuditLogEvent27TypeVolumeBackupAction:
+	case AuditLogEvent27TypeVolumeBackupWorkspaceAccessed:
 		return true
 	default:
 		return false
@@ -873,13 +921,13 @@ func (e AuditLogEvent27Type) Valid() bool {
 
 // Defines values for AuditLogEvent28Type.
 const (
-	AuditLogEvent28TypeServiceLinkCreated AuditLogEvent28Type = "service_link_created"
+	AuditLogEvent28TypeVolumeBackupAction AuditLogEvent28Type = "volume_backup_action"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent28Type enum.
 func (e AuditLogEvent28Type) Valid() bool {
 	switch e {
-	case AuditLogEvent28TypeServiceLinkCreated:
+	case AuditLogEvent28TypeVolumeBackupAction:
 		return true
 	default:
 		return false
@@ -888,13 +936,13 @@ func (e AuditLogEvent28Type) Valid() bool {
 
 // Defines values for AuditLogEvent29Type.
 const (
-	AuditLogEvent29TypeServiceLinkDeleted AuditLogEvent29Type = "service_link_deleted"
+	AuditLogEvent29TypeServiceLinkCreated AuditLogEvent29Type = "service_link_created"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent29Type enum.
 func (e AuditLogEvent29Type) Valid() bool {
 	switch e {
-	case AuditLogEvent29TypeServiceLinkDeleted:
+	case AuditLogEvent29TypeServiceLinkCreated:
 		return true
 	default:
 		return false
@@ -903,13 +951,13 @@ func (e AuditLogEvent29Type) Valid() bool {
 
 // Defines values for AuditLogEvent30Type.
 const (
-	AuditLogEvent30TypeNetworkEdgeCut AuditLogEvent30Type = "network_edge_cut"
+	AuditLogEvent30TypeServiceLinkDeleted AuditLogEvent30Type = "service_link_deleted"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent30Type enum.
 func (e AuditLogEvent30Type) Valid() bool {
 	switch e {
-	case AuditLogEvent30TypeNetworkEdgeCut:
+	case AuditLogEvent30TypeServiceLinkDeleted:
 		return true
 	default:
 		return false
@@ -918,13 +966,13 @@ func (e AuditLogEvent30Type) Valid() bool {
 
 // Defines values for AuditLogEvent31Type.
 const (
-	AuditLogEvent31TypeNetworkEdgeRestored AuditLogEvent31Type = "network_edge_restored"
+	AuditLogEvent31TypeNetworkEdgeCut AuditLogEvent31Type = "network_edge_cut"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent31Type enum.
 func (e AuditLogEvent31Type) Valid() bool {
 	switch e {
-	case AuditLogEvent31TypeNetworkEdgeRestored:
+	case AuditLogEvent31TypeNetworkEdgeCut:
 		return true
 	default:
 		return false
@@ -933,13 +981,13 @@ func (e AuditLogEvent31Type) Valid() bool {
 
 // Defines values for AuditLogEvent32Type.
 const (
-	AuditLogEvent32TypeVolumeLifecycle AuditLogEvent32Type = "volume_lifecycle"
+	AuditLogEvent32TypeNetworkEdgeRestored AuditLogEvent32Type = "network_edge_restored"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent32Type enum.
 func (e AuditLogEvent32Type) Valid() bool {
 	switch e {
-	case AuditLogEvent32TypeVolumeLifecycle:
+	case AuditLogEvent32TypeNetworkEdgeRestored:
 		return true
 	default:
 		return false
@@ -948,13 +996,13 @@ func (e AuditLogEvent32Type) Valid() bool {
 
 // Defines values for AuditLogEvent33Type.
 const (
-	AuditLogEvent33TypePortForward AuditLogEvent33Type = "port_forward"
+	AuditLogEvent33TypeVolumeLifecycle AuditLogEvent33Type = "volume_lifecycle"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent33Type enum.
 func (e AuditLogEvent33Type) Valid() bool {
 	switch e {
-	case AuditLogEvent33TypePortForward:
+	case AuditLogEvent33TypeVolumeLifecycle:
 		return true
 	default:
 		return false
@@ -963,13 +1011,13 @@ func (e AuditLogEvent33Type) Valid() bool {
 
 // Defines values for AuditLogEvent34Type.
 const (
-	AuditLogEvent34TypeServiceAccountCredentialsIssued AuditLogEvent34Type = "service_account_credentials_issued"
+	AuditLogEvent34TypePortForward AuditLogEvent34Type = "port_forward"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent34Type enum.
 func (e AuditLogEvent34Type) Valid() bool {
 	switch e {
-	case AuditLogEvent34TypeServiceAccountCredentialsIssued:
+	case AuditLogEvent34TypePortForward:
 		return true
 	default:
 		return false
@@ -978,13 +1026,13 @@ func (e AuditLogEvent34Type) Valid() bool {
 
 // Defines values for AuditLogEvent35Type.
 const (
-	AuditLogEvent35TypeRedTeamRepositoryRegistered AuditLogEvent35Type = "red_team_repository_registered"
+	AuditLogEvent35TypePlatformUplinkEvent AuditLogEvent35Type = "platform_uplink_event"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent35Type enum.
 func (e AuditLogEvent35Type) Valid() bool {
 	switch e {
-	case AuditLogEvent35TypeRedTeamRepositoryRegistered:
+	case AuditLogEvent35TypePlatformUplinkEvent:
 		return true
 	default:
 		return false
@@ -993,13 +1041,13 @@ func (e AuditLogEvent35Type) Valid() bool {
 
 // Defines values for AuditLogEvent36Type.
 const (
-	AuditLogEvent36TypeRedTeamRunRequested AuditLogEvent36Type = "red_team_run_requested"
+	AuditLogEvent36TypeServiceAccountCredentialsIssued AuditLogEvent36Type = "service_account_credentials_issued"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent36Type enum.
 func (e AuditLogEvent36Type) Valid() bool {
 	switch e {
-	case AuditLogEvent36TypeRedTeamRunRequested:
+	case AuditLogEvent36TypeServiceAccountCredentialsIssued:
 		return true
 	default:
 		return false
@@ -1008,13 +1056,13 @@ func (e AuditLogEvent36Type) Valid() bool {
 
 // Defines values for AuditLogEvent37Type.
 const (
-	AuditLogEvent37TypeRedTeamRunCancelled AuditLogEvent37Type = "red_team_run_cancelled"
+	AuditLogEvent37TypeRedTeamRepositoryRegistered AuditLogEvent37Type = "red_team_repository_registered"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent37Type enum.
 func (e AuditLogEvent37Type) Valid() bool {
 	switch e {
-	case AuditLogEvent37TypeRedTeamRunCancelled:
+	case AuditLogEvent37TypeRedTeamRepositoryRegistered:
 		return true
 	default:
 		return false
@@ -1023,13 +1071,13 @@ func (e AuditLogEvent37Type) Valid() bool {
 
 // Defines values for AuditLogEvent38Type.
 const (
-	AuditLogEvent38TypeRedTeamFindingTriaged AuditLogEvent38Type = "red_team_finding_triaged"
+	AuditLogEvent38TypeRedTeamRunRequested AuditLogEvent38Type = "red_team_run_requested"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent38Type enum.
 func (e AuditLogEvent38Type) Valid() bool {
 	switch e {
-	case AuditLogEvent38TypeRedTeamFindingTriaged:
+	case AuditLogEvent38TypeRedTeamRunRequested:
 		return true
 	default:
 		return false
@@ -1038,13 +1086,13 @@ func (e AuditLogEvent38Type) Valid() bool {
 
 // Defines values for AuditLogEvent39Type.
 const (
-	AuditLogEvent39TypeRedTeamFindingsExported AuditLogEvent39Type = "red_team_findings_exported"
+	AuditLogEvent39TypeRedTeamRunCancelled AuditLogEvent39Type = "red_team_run_cancelled"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent39Type enum.
 func (e AuditLogEvent39Type) Valid() bool {
 	switch e {
-	case AuditLogEvent39TypeRedTeamFindingsExported:
+	case AuditLogEvent39TypeRedTeamRunCancelled:
 		return true
 	default:
 		return false
@@ -1053,13 +1101,13 @@ func (e AuditLogEvent39Type) Valid() bool {
 
 // Defines values for AuditLogEvent40Type.
 const (
-	AuditLogEvent40TypeRedTeamFindingHandedOff AuditLogEvent40Type = "red_team_finding_handed_off"
+	AuditLogEvent40TypeRedTeamFindingTriaged AuditLogEvent40Type = "red_team_finding_triaged"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent40Type enum.
 func (e AuditLogEvent40Type) Valid() bool {
 	switch e {
-	case AuditLogEvent40TypeRedTeamFindingHandedOff:
+	case AuditLogEvent40TypeRedTeamFindingTriaged:
 		return true
 	default:
 		return false
@@ -1068,13 +1116,13 @@ func (e AuditLogEvent40Type) Valid() bool {
 
 // Defines values for AuditLogEvent41Type.
 const (
-	AuditLogEvent41TypeRedTeamSettingsChanged AuditLogEvent41Type = "red_team_settings_changed"
+	AuditLogEvent41TypeRedTeamFindingsExported AuditLogEvent41Type = "red_team_findings_exported"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent41Type enum.
 func (e AuditLogEvent41Type) Valid() bool {
 	switch e {
-	case AuditLogEvent41TypeRedTeamSettingsChanged:
+	case AuditLogEvent41TypeRedTeamFindingsExported:
 		return true
 	default:
 		return false
@@ -1083,13 +1131,13 @@ func (e AuditLogEvent41Type) Valid() bool {
 
 // Defines values for AuditLogEvent42Type.
 const (
-	AuditLogEvent42TypeRedTeamScheduleDisabled AuditLogEvent42Type = "red_team_schedule_disabled"
+	AuditLogEvent42TypeRedTeamFindingHandedOff AuditLogEvent42Type = "red_team_finding_handed_off"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent42Type enum.
 func (e AuditLogEvent42Type) Valid() bool {
 	switch e {
-	case AuditLogEvent42TypeRedTeamScheduleDisabled:
+	case AuditLogEvent42TypeRedTeamFindingHandedOff:
 		return true
 	default:
 		return false
@@ -1098,13 +1146,13 @@ func (e AuditLogEvent42Type) Valid() bool {
 
 // Defines values for AuditLogEvent43Type.
 const (
-	AuditLogEvent43TypeBucketCreated AuditLogEvent43Type = "bucket_created"
+	AuditLogEvent43TypeRedTeamSettingsChanged AuditLogEvent43Type = "red_team_settings_changed"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent43Type enum.
 func (e AuditLogEvent43Type) Valid() bool {
 	switch e {
-	case AuditLogEvent43TypeBucketCreated:
+	case AuditLogEvent43TypeRedTeamSettingsChanged:
 		return true
 	default:
 		return false
@@ -1113,13 +1161,13 @@ func (e AuditLogEvent43Type) Valid() bool {
 
 // Defines values for AuditLogEvent44Type.
 const (
-	AuditLogEvent44TypeBucketObjectLockUpdated AuditLogEvent44Type = "bucket_object_lock_updated"
+	AuditLogEvent44TypeRedTeamScheduleDisabled AuditLogEvent44Type = "red_team_schedule_disabled"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent44Type enum.
 func (e AuditLogEvent44Type) Valid() bool {
 	switch e {
-	case AuditLogEvent44TypeBucketObjectLockUpdated:
+	case AuditLogEvent44TypeRedTeamScheduleDisabled:
 		return true
 	default:
 		return false
@@ -1128,13 +1176,133 @@ func (e AuditLogEvent44Type) Valid() bool {
 
 // Defines values for AuditLogEvent45Type.
 const (
-	AuditLogEvent45TypeBucketLifecycleUpdated AuditLogEvent45Type = "bucket_lifecycle_updated"
+	AuditLogEvent45TypeBucketCreated AuditLogEvent45Type = "bucket_created"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEvent45Type enum.
 func (e AuditLogEvent45Type) Valid() bool {
 	switch e {
-	case AuditLogEvent45TypeBucketLifecycleUpdated:
+	case AuditLogEvent45TypeBucketCreated:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AuditLogEvent46Type.
+const (
+	AuditLogEvent46TypeBucketObjectLockUpdated AuditLogEvent46Type = "bucket_object_lock_updated"
+)
+
+// Valid indicates whether the value is a known member of the AuditLogEvent46Type enum.
+func (e AuditLogEvent46Type) Valid() bool {
+	switch e {
+	case AuditLogEvent46TypeBucketObjectLockUpdated:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AuditLogEvent47Type.
+const (
+	AuditLogEvent47TypeBucketLifecycleUpdated AuditLogEvent47Type = "bucket_lifecycle_updated"
+)
+
+// Valid indicates whether the value is a known member of the AuditLogEvent47Type enum.
+func (e AuditLogEvent47Type) Valid() bool {
+	switch e {
+	case AuditLogEvent47TypeBucketLifecycleUpdated:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AuditLogEvent48Type.
+const (
+	AuditLogEvent48TypeSftpExposureChanged AuditLogEvent48Type = "sftp_exposure_changed"
+)
+
+// Valid indicates whether the value is a known member of the AuditLogEvent48Type enum.
+func (e AuditLogEvent48Type) Valid() bool {
+	switch e {
+	case AuditLogEvent48TypeSftpExposureChanged:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AuditLogEvent49Type.
+const (
+	AuditLogEvent49TypeSftpAccountCreated AuditLogEvent49Type = "sftp_account_created"
+)
+
+// Valid indicates whether the value is a known member of the AuditLogEvent49Type enum.
+func (e AuditLogEvent49Type) Valid() bool {
+	switch e {
+	case AuditLogEvent49TypeSftpAccountCreated:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AuditLogEvent50Type.
+const (
+	AuditLogEvent50TypeSftpAccountDeleted AuditLogEvent50Type = "sftp_account_deleted"
+)
+
+// Valid indicates whether the value is a known member of the AuditLogEvent50Type enum.
+func (e AuditLogEvent50Type) Valid() bool {
+	switch e {
+	case AuditLogEvent50TypeSftpAccountDeleted:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AuditLogEvent51Type.
+const (
+	AuditLogEvent51TypeSftpAccountUpdated AuditLogEvent51Type = "sftp_account_updated"
+)
+
+// Valid indicates whether the value is a known member of the AuditLogEvent51Type enum.
+func (e AuditLogEvent51Type) Valid() bool {
+	switch e {
+	case AuditLogEvent51TypeSftpAccountUpdated:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AuditLogEvent52Type.
+const (
+	AuditLogEvent52TypeSftpKeyAdded AuditLogEvent52Type = "sftp_key_added"
+)
+
+// Valid indicates whether the value is a known member of the AuditLogEvent52Type enum.
+func (e AuditLogEvent52Type) Valid() bool {
+	switch e {
+	case AuditLogEvent52TypeSftpKeyAdded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AuditLogEvent53Type.
+const (
+	AuditLogEvent53TypeSftpKeyRevoked AuditLogEvent53Type = "sftp_key_revoked"
+)
+
+// Valid indicates whether the value is a known member of the AuditLogEvent53Type enum.
+func (e AuditLogEvent53Type) Valid() bool {
+	switch e {
+	case AuditLogEvent53TypeSftpKeyRevoked:
 		return true
 	default:
 		return false
@@ -1160,6 +1328,7 @@ const (
 	AuditLogEventTypeObjectStorageReplicated         AuditLogEventType = "object_storage_replicated"
 	AuditLogEventTypeObjectStorageUsageCollected     AuditLogEventType = "object_storage_usage_collected"
 	AuditLogEventTypePlatformAdminAction             AuditLogEventType = "platform_admin_action"
+	AuditLogEventTypePlatformUplinkEvent             AuditLogEventType = "platform_uplink_event"
 	AuditLogEventTypePortForward                     AuditLogEventType = "port_forward"
 	AuditLogEventTypeRedTeamFindingHandedOff         AuditLogEventType = "red_team_finding_handed_off"
 	AuditLogEventTypeRedTeamFindingTriaged           AuditLogEventType = "red_team_finding_triaged"
@@ -1180,6 +1349,13 @@ const (
 	AuditLogEventTypeServiceAccountCredentialsIssued AuditLogEventType = "service_account_credentials_issued"
 	AuditLogEventTypeServiceLinkCreated              AuditLogEventType = "service_link_created"
 	AuditLogEventTypeServiceLinkDeleted              AuditLogEventType = "service_link_deleted"
+	AuditLogEventTypeSftpAccountCreated              AuditLogEventType = "sftp_account_created"
+	AuditLogEventTypeSftpAccountDeleted              AuditLogEventType = "sftp_account_deleted"
+	AuditLogEventTypeSftpAccountUpdated              AuditLogEventType = "sftp_account_updated"
+	AuditLogEventTypeSftpExposureChanged             AuditLogEventType = "sftp_exposure_changed"
+	AuditLogEventTypeSftpKeyAdded                    AuditLogEventType = "sftp_key_added"
+	AuditLogEventTypeSftpKeyRevoked                  AuditLogEventType = "sftp_key_revoked"
+	AuditLogEventTypeSftpSession                     AuditLogEventType = "sftp_session"
 	AuditLogEventTypeTrinoQueryCompleted             AuditLogEventType = "trino_query_completed"
 	AuditLogEventTypeVirtualMachineConsoleSession    AuditLogEventType = "virtual_machine_console_session"
 	AuditLogEventTypeVolumeBackupAction              AuditLogEventType = "volume_backup_action"
@@ -1228,6 +1404,8 @@ func (e AuditLogEventType) Valid() bool {
 		return true
 	case AuditLogEventTypePlatformAdminAction:
 		return true
+	case AuditLogEventTypePlatformUplinkEvent:
+		return true
 	case AuditLogEventTypePortForward:
 		return true
 	case AuditLogEventTypeRedTeamFindingHandedOff:
@@ -1268,6 +1446,20 @@ func (e AuditLogEventType) Valid() bool {
 		return true
 	case AuditLogEventTypeServiceLinkDeleted:
 		return true
+	case AuditLogEventTypeSftpAccountCreated:
+		return true
+	case AuditLogEventTypeSftpAccountDeleted:
+		return true
+	case AuditLogEventTypeSftpAccountUpdated:
+		return true
+	case AuditLogEventTypeSftpExposureChanged:
+		return true
+	case AuditLogEventTypeSftpKeyAdded:
+		return true
+	case AuditLogEventTypeSftpKeyRevoked:
+		return true
+	case AuditLogEventTypeSftpSession:
+		return true
 	case AuditLogEventTypeTrinoQueryCompleted:
 		return true
 	case AuditLogEventTypeVirtualMachineConsoleSession:
@@ -1285,6 +1477,24 @@ func (e AuditLogEventType) Valid() bool {
 	case AuditLogEventTypeWorkstationPreviewSession:
 		return true
 	case AuditLogEventTypeWorkstationTerminalCommand:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AuditLogProtocol.
+const (
+	AuditLogProtocolS3   AuditLogProtocol = "s3"
+	AuditLogProtocolSftp AuditLogProtocol = "sftp"
+)
+
+// Valid indicates whether the value is a known member of the AuditLogProtocol enum.
+func (e AuditLogProtocol) Valid() bool {
+	switch e {
+	case AuditLogProtocolS3:
+		return true
+	case AuditLogProtocolSftp:
 		return true
 	default:
 		return false
@@ -1959,8 +2169,10 @@ const (
 	ConsoleConfigFeatureFlagSapienceAgentEnabled     ConsoleConfigFeatureFlag = "sapience_agent_enabled"
 	ConsoleConfigFeatureFlagSapienceResourcesEnabled ConsoleConfigFeatureFlag = "sapience_resources_enabled"
 	ConsoleConfigFeatureFlagScheduledQueriesEnabled  ConsoleConfigFeatureFlag = "scheduled_queries_enabled"
+	ConsoleConfigFeatureFlagSftpEnabled              ConsoleConfigFeatureFlag = "sftp_enabled"
 	ConsoleConfigFeatureFlagShowDemoBanner           ConsoleConfigFeatureFlag = "show_demo_banner"
 	ConsoleConfigFeatureFlagShowMarketing            ConsoleConfigFeatureFlag = "show_marketing"
+	ConsoleConfigFeatureFlagShowSignupPage           ConsoleConfigFeatureFlag = "show_signup_page"
 	ConsoleConfigFeatureFlagSourceControlEnabled     ConsoleConfigFeatureFlag = "source_control_enabled"
 	ConsoleConfigFeatureFlagSqlEngineEnabled         ConsoleConfigFeatureFlag = "sql_engine_enabled"
 	ConsoleConfigFeatureFlagTinyQueryEnabled         ConsoleConfigFeatureFlag = "tiny_query_enabled"
@@ -2018,9 +2230,13 @@ func (e ConsoleConfigFeatureFlag) Valid() bool {
 		return true
 	case ConsoleConfigFeatureFlagScheduledQueriesEnabled:
 		return true
+	case ConsoleConfigFeatureFlagSftpEnabled:
+		return true
 	case ConsoleConfigFeatureFlagShowDemoBanner:
 		return true
 	case ConsoleConfigFeatureFlagShowMarketing:
+		return true
+	case ConsoleConfigFeatureFlagShowSignupPage:
 		return true
 	case ConsoleConfigFeatureFlagSourceControlEnabled:
 		return true
@@ -4543,6 +4759,24 @@ func (e OcrProviderConfig1Type) Valid() bool {
 	}
 }
 
+// Defines values for OrgAiUsageGroupBy.
+const (
+	OrgAiUsageGroupByModel     OrgAiUsageGroupBy = "model"
+	OrgAiUsageGroupByPrincipal OrgAiUsageGroupBy = "principal"
+)
+
+// Valid indicates whether the value is a known member of the OrgAiUsageGroupBy enum.
+func (e OrgAiUsageGroupBy) Valid() bool {
+	switch e {
+	case OrgAiUsageGroupByModel:
+		return true
+	case OrgAiUsageGroupByPrincipal:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for OrgFeature.
 const (
 	OrgFeatureAiGatewayEnabled         OrgFeature = "ai_gateway_enabled"
@@ -4569,6 +4803,7 @@ const (
 	OrgFeatureSapienceAgentEnabled     OrgFeature = "sapience_agent_enabled"
 	OrgFeatureSapienceResourcesEnabled OrgFeature = "sapience_resources_enabled"
 	OrgFeatureScheduledQueriesEnabled  OrgFeature = "scheduled_queries_enabled"
+	OrgFeatureSftpEnabled              OrgFeature = "sftp_enabled"
 	OrgFeatureSourceControlEnabled     OrgFeature = "source_control_enabled"
 	OrgFeatureSqlEngineEnabled         OrgFeature = "sql_engine_enabled"
 	OrgFeatureTinyQueryEnabled         OrgFeature = "tiny_query_enabled"
@@ -4625,6 +4860,8 @@ func (e OrgFeature) Valid() bool {
 	case OrgFeatureSapienceResourcesEnabled:
 		return true
 	case OrgFeatureScheduledQueriesEnabled:
+		return true
+	case OrgFeatureSftpEnabled:
 		return true
 	case OrgFeatureSourceControlEnabled:
 		return true
@@ -4741,6 +4978,7 @@ const (
 	PermissionKeyBackupTargetRead                PermissionKey = "backup_target:read"
 	PermissionKeyBackupTargetUpdate              PermissionKey = "backup_target:update"
 	PermissionKeyBucketCreate                    PermissionKey = "bucket:create"
+	PermissionKeyBucketCreateObjects             PermissionKey = "bucket:create_objects"
 	PermissionKeyBucketCredentialsRead           PermissionKey = "bucket:credentials_read"
 	PermissionKeyBucketDelete                    PermissionKey = "bucket:delete"
 	PermissionKeyBucketDeleteObjectVersions      PermissionKey = "bucket:delete_object_versions"
@@ -4761,6 +4999,7 @@ const (
 	PermissionKeyComputeDockUpdate               PermissionKey = "compute_dock:update"
 	PermissionKeyContainerAppCreate              PermissionKey = "container_app:create"
 	PermissionKeyContainerAppDelete              PermissionKey = "container_app:delete"
+	PermissionKeyContainerAppPortForward         PermissionKey = "container_app:port_forward"
 	PermissionKeyContainerAppRead                PermissionKey = "container_app:read"
 	PermissionKeyContainerAppRestart             PermissionKey = "container_app:restart"
 	PermissionKeyContainerAppUpdate              PermissionKey = "container_app:update"
@@ -4798,6 +5037,7 @@ const (
 	PermissionKeyHarborDelete                    PermissionKey = "harbor:delete"
 	PermissionKeyHarborRead                      PermissionKey = "harbor:read"
 	PermissionKeyHfKeyValueCacheManage           PermissionKey = "hf_key_value_cache:manage"
+	PermissionKeyHfKeyValueCachePortForward      PermissionKey = "hf_key_value_cache:port_forward"
 	PermissionKeyHfKeyValueCacheRead             PermissionKey = "hf_key_value_cache:read"
 	PermissionKeyHfRabbitmqManage                PermissionKey = "hf_rabbitmq:manage"
 	PermissionKeyHfRabbitmqRead                  PermissionKey = "hf_rabbitmq:read"
@@ -4822,6 +5062,7 @@ const (
 	PermissionKeyManagedPostgresqlImportCreate   PermissionKey = "managed_postgresql_import:create"
 	PermissionKeyManagedPostgresqlImportDelete   PermissionKey = "managed_postgresql_import:delete"
 	PermissionKeyManagedPostgresqlImportRead     PermissionKey = "managed_postgresql_import:read"
+	PermissionKeyManagedPostgresqlPortForward    PermissionKey = "managed_postgresql:port_forward"
 	PermissionKeyManagedPostgresqlRead           PermissionKey = "managed_postgresql:read"
 	PermissionKeyManagedPostgresqlUpdate         PermissionKey = "managed_postgresql:update"
 	PermissionKeyManagedPostgresqlUserCreate     PermissionKey = "managed_postgresql_user:create"
@@ -5005,6 +5246,8 @@ func (e PermissionKey) Valid() bool {
 		return true
 	case PermissionKeyBucketCreate:
 		return true
+	case PermissionKeyBucketCreateObjects:
+		return true
 	case PermissionKeyBucketCredentialsRead:
 		return true
 	case PermissionKeyBucketDelete:
@@ -5044,6 +5287,8 @@ func (e PermissionKey) Valid() bool {
 	case PermissionKeyContainerAppCreate:
 		return true
 	case PermissionKeyContainerAppDelete:
+		return true
+	case PermissionKeyContainerAppPortForward:
 		return true
 	case PermissionKeyContainerAppRead:
 		return true
@@ -5119,6 +5364,8 @@ func (e PermissionKey) Valid() bool {
 		return true
 	case PermissionKeyHfKeyValueCacheManage:
 		return true
+	case PermissionKeyHfKeyValueCachePortForward:
+		return true
 	case PermissionKeyHfKeyValueCacheRead:
 		return true
 	case PermissionKeyHfRabbitmqManage:
@@ -5166,6 +5413,8 @@ func (e PermissionKey) Valid() bool {
 	case PermissionKeyManagedPostgresqlImportDelete:
 		return true
 	case PermissionKeyManagedPostgresqlImportRead:
+		return true
+	case PermissionKeyManagedPostgresqlPortForward:
 		return true
 	case PermissionKeyManagedPostgresqlRead:
 		return true
@@ -5605,6 +5854,120 @@ func (e PipelineType) Valid() bool {
 	case PipelineTypePageSplitter:
 		return true
 	case PipelineTypeSharePointConnector:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PlatformUplinkAction.
+const (
+	PlatformUplinkActionCapacitySent              PlatformUplinkAction = "capacity_sent"
+	PlatformUplinkActionClassesAccepted           PlatformUplinkAction = "classes_accepted"
+	PlatformUplinkActionConnected                 PlatformUplinkAction = "connected"
+	PlatformUplinkActionCreated                   PlatformUplinkAction = "created"
+	PlatformUplinkActionDaySent                   PlatformUplinkAction = "day_sent"
+	PlatformUplinkActionDeleted                   PlatformUplinkAction = "deleted"
+	PlatformUplinkActionDisconnected              PlatformUplinkAction = "disconnected"
+	PlatformUplinkActionKeyCreated                PlatformUplinkAction = "key_created"
+	PlatformUplinkActionKeyDeleted                PlatformUplinkAction = "key_deleted"
+	PlatformUplinkActionKeyPromoted               PlatformUplinkAction = "key_promoted"
+	PlatformUplinkActionKeyPromotionIgnored       PlatformUplinkAction = "key_promotion_ignored"
+	PlatformUplinkActionKeyPromotionRequested     PlatformUplinkAction = "key_promotion_requested"
+	PlatformUplinkActionKeyPromotionRolledBack    PlatformUplinkAction = "key_promotion_rolled_back"
+	PlatformUplinkActionKeyRotationIgnoredPending PlatformUplinkAction = "key_rotation_ignored_pending"
+	PlatformUplinkActionKeyRotationRequested      PlatformUplinkAction = "key_rotation_requested"
+	PlatformUplinkActionKeyStaged                 PlatformUplinkAction = "key_staged"
+	PlatformUplinkActionOrganizationsSent         PlatformUplinkAction = "organizations_sent"
+	PlatformUplinkActionPaired                    PlatformUplinkAction = "paired"
+	PlatformUplinkActionPaused                    PlatformUplinkAction = "paused"
+	PlatformUplinkActionProtocolViolation         PlatformUplinkAction = "protocol_violation"
+	PlatformUplinkActionQuotasSent                PlatformUplinkAction = "quotas_sent"
+	PlatformUplinkActionRejected                  PlatformUplinkAction = "rejected"
+	PlatformUplinkActionResumed                   PlatformUplinkAction = "resumed"
+	PlatformUplinkActionResyncReceived            PlatformUplinkAction = "resync_received"
+	PlatformUplinkActionSpecObserved              PlatformUplinkAction = "spec_observed"
+	PlatformUplinkActionUpdated                   PlatformUplinkAction = "updated"
+	PlatformUplinkActionUplinkRead                PlatformUplinkAction = "uplink_read"
+)
+
+// Valid indicates whether the value is a known member of the PlatformUplinkAction enum.
+func (e PlatformUplinkAction) Valid() bool {
+	switch e {
+	case PlatformUplinkActionCapacitySent:
+		return true
+	case PlatformUplinkActionClassesAccepted:
+		return true
+	case PlatformUplinkActionConnected:
+		return true
+	case PlatformUplinkActionCreated:
+		return true
+	case PlatformUplinkActionDaySent:
+		return true
+	case PlatformUplinkActionDeleted:
+		return true
+	case PlatformUplinkActionDisconnected:
+		return true
+	case PlatformUplinkActionKeyCreated:
+		return true
+	case PlatformUplinkActionKeyDeleted:
+		return true
+	case PlatformUplinkActionKeyPromoted:
+		return true
+	case PlatformUplinkActionKeyPromotionIgnored:
+		return true
+	case PlatformUplinkActionKeyPromotionRequested:
+		return true
+	case PlatformUplinkActionKeyPromotionRolledBack:
+		return true
+	case PlatformUplinkActionKeyRotationIgnoredPending:
+		return true
+	case PlatformUplinkActionKeyRotationRequested:
+		return true
+	case PlatformUplinkActionKeyStaged:
+		return true
+	case PlatformUplinkActionOrganizationsSent:
+		return true
+	case PlatformUplinkActionPaired:
+		return true
+	case PlatformUplinkActionPaused:
+		return true
+	case PlatformUplinkActionProtocolViolation:
+		return true
+	case PlatformUplinkActionQuotasSent:
+		return true
+	case PlatformUplinkActionRejected:
+		return true
+	case PlatformUplinkActionResumed:
+		return true
+	case PlatformUplinkActionResyncReceived:
+		return true
+	case PlatformUplinkActionSpecObserved:
+		return true
+	case PlatformUplinkActionUpdated:
+		return true
+	case PlatformUplinkActionUplinkRead:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PlatformUplinkActorKind.
+const (
+	PlatformUplinkActorKindConsole       PlatformUplinkActorKind = "console"
+	PlatformUplinkActorKindPlatformAdmin PlatformUplinkActorKind = "platform_admin"
+	PlatformUplinkActorKindUplink        PlatformUplinkActorKind = "uplink"
+)
+
+// Valid indicates whether the value is a known member of the PlatformUplinkActorKind enum.
+func (e PlatformUplinkActorKind) Valid() bool {
+	switch e {
+	case PlatformUplinkActorKindConsole:
+		return true
+	case PlatformUplinkActorKindPlatformAdmin:
+		return true
+	case PlatformUplinkActorKindUplink:
 		return true
 	default:
 		return false
@@ -6083,6 +6446,7 @@ func (e RedTeamFinding2Verdict) Valid() bool {
 const (
 	RedTeamIncompleteReasonAgentDeadline                   RedTeamIncompleteReason = "agent_deadline"
 	RedTeamIncompleteReasonBudgetExhausted                 RedTeamIncompleteReason = "budget_exhausted"
+	RedTeamIncompleteReasonCoverageInvalid                 RedTeamIncompleteReason = "coverage_invalid"
 	RedTeamIncompleteReasonEngineExited                    RedTeamIncompleteReason = "engine_exited"
 	RedTeamIncompleteReasonOther                           RedTeamIncompleteReason = "other"
 	RedTeamIncompleteReasonParentEndedWithoutTerminalState RedTeamIncompleteReason = "parent_ended_without_terminal_state"
@@ -6094,6 +6458,8 @@ func (e RedTeamIncompleteReason) Valid() bool {
 	case RedTeamIncompleteReasonAgentDeadline:
 		return true
 	case RedTeamIncompleteReasonBudgetExhausted:
+		return true
+	case RedTeamIncompleteReasonCoverageInvalid:
 		return true
 	case RedTeamIncompleteReasonEngineExited:
 		return true
@@ -7761,11 +8127,17 @@ func (e SecurityDecision) Valid() bool {
 
 // Defines values for SecurityPolicy.
 const (
+	SecurityPolicyAllowedImages                      SecurityPolicy = "allowed_images"
+	SecurityPolicyAllowedImagesOrgAdditions          SecurityPolicy = "allowed_images_org_additions"
 	SecurityPolicyContainerAppsCommandOverride       SecurityPolicy = "container_apps_command_override"
 	SecurityPolicyContainerAppsGitAutoSync           SecurityPolicy = "container_apps_git_auto_sync"
+	SecurityPolicyContainerAppsPortForward           SecurityPolicy = "container_apps_port_forward"
+	SecurityPolicyCrdDocs                            SecurityPolicy = "crd_docs"
 	SecurityPolicyDatabasesInternetExposure          SecurityPolicy = "databases_internet_exposure"
 	SecurityPolicyDevWorkstationsServiceLinkConsumer SecurityPolicy = "dev_workstations_service_link_consumer"
 	SecurityPolicyInvitationLinks                    SecurityPolicy = "invitation_links"
+	SecurityPolicyKeyValueCachesPortForward          SecurityPolicy = "key_value_caches_port_forward"
+	SecurityPolicyManagedPostgresqlPortForward       SecurityPolicy = "managed_postgresql_port_forward"
 	SecurityPolicyPortForward                        SecurityPolicy = "port_forward"
 	SecurityPolicyRedTeamAllowedModels               SecurityPolicy = "red_team_allowed_models"
 	SecurityPolicyRedTeamBranchRuns                  SecurityPolicy = "red_team_branch_runs"
@@ -7775,6 +8147,7 @@ const (
 	SecurityPolicyRedTeamPublicRepositories          SecurityPolicy = "red_team_public_repositories"
 	SecurityPolicyRedTeamScheduledRuns               SecurityPolicy = "red_team_scheduled_runs"
 	SecurityPolicyRedTeamServiceAccountRuns          SecurityPolicy = "red_team_service_account_runs"
+	SecurityPolicySignedImagesOnly                   SecurityPolicy = "signed_images_only"
 	SecurityPolicyVirtualMachinesPortForward         SecurityPolicy = "virtual_machines_port_forward"
 	SecurityPolicyVolumeBackupsRequired              SecurityPolicy = "volume_backups_required"
 )
@@ -7782,15 +8155,27 @@ const (
 // Valid indicates whether the value is a known member of the SecurityPolicy enum.
 func (e SecurityPolicy) Valid() bool {
 	switch e {
+	case SecurityPolicyAllowedImages:
+		return true
+	case SecurityPolicyAllowedImagesOrgAdditions:
+		return true
 	case SecurityPolicyContainerAppsCommandOverride:
 		return true
 	case SecurityPolicyContainerAppsGitAutoSync:
+		return true
+	case SecurityPolicyContainerAppsPortForward:
+		return true
+	case SecurityPolicyCrdDocs:
 		return true
 	case SecurityPolicyDatabasesInternetExposure:
 		return true
 	case SecurityPolicyDevWorkstationsServiceLinkConsumer:
 		return true
 	case SecurityPolicyInvitationLinks:
+		return true
+	case SecurityPolicyKeyValueCachesPortForward:
+		return true
+	case SecurityPolicyManagedPostgresqlPortForward:
 		return true
 	case SecurityPolicyPortForward:
 		return true
@@ -7809,6 +8194,8 @@ func (e SecurityPolicy) Valid() bool {
 	case SecurityPolicyRedTeamScheduledRuns:
 		return true
 	case SecurityPolicyRedTeamServiceAccountRuns:
+		return true
+	case SecurityPolicySignedImagesOnly:
 		return true
 	case SecurityPolicyVirtualMachinesPortForward:
 		return true
@@ -8125,6 +8512,132 @@ func (e Severity) Valid() bool {
 	case SeverityMedium:
 		return true
 	case SeverityUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SftpAccess.
+const (
+	SftpAccessReadOnly   SftpAccess = "read_only"
+	SftpAccessReadWrite  SftpAccess = "read_write"
+	SftpAccessUploadOnly SftpAccess = "upload_only"
+)
+
+// Valid indicates whether the value is a known member of the SftpAccess enum.
+func (e SftpAccess) Valid() bool {
+	switch e {
+	case SftpAccessReadOnly:
+		return true
+	case SftpAccessReadWrite:
+		return true
+	case SftpAccessUploadOnly:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SftpAccessSetting.
+const (
+	SftpAccessSettingReadOnly   SftpAccessSetting = "read_only"
+	SftpAccessSettingReadWrite  SftpAccessSetting = "read_write"
+	SftpAccessSettingUploadOnly SftpAccessSetting = "upload_only"
+)
+
+// Valid indicates whether the value is a known member of the SftpAccessSetting enum.
+func (e SftpAccessSetting) Valid() bool {
+	switch e {
+	case SftpAccessSettingReadOnly:
+		return true
+	case SftpAccessSettingReadWrite:
+		return true
+	case SftpAccessSettingUploadOnly:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SftpClientAddress.
+const (
+	SftpClientAddressPreserved     SftpClientAddress = "preserved"
+	SftpClientAddressProxyProtocol SftpClientAddress = "proxy_protocol"
+	SftpClientAddressUntrusted     SftpClientAddress = "untrusted"
+)
+
+// Valid indicates whether the value is a known member of the SftpClientAddress enum.
+func (e SftpClientAddress) Valid() bool {
+	switch e {
+	case SftpClientAddressPreserved:
+		return true
+	case SftpClientAddressProxyProtocol:
+		return true
+	case SftpClientAddressUntrusted:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SftpExposure.
+const (
+	SftpExposureNone     SftpExposure = "none"
+	SftpExposureTcpRoute SftpExposure = "tcp_route"
+)
+
+// Valid indicates whether the value is a known member of the SftpExposure enum.
+func (e SftpExposure) Valid() bool {
+	switch e {
+	case SftpExposureNone:
+		return true
+	case SftpExposureTcpRoute:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SftpExposureSetting.
+const (
+	SftpExposureSettingNone     SftpExposureSetting = "none"
+	SftpExposureSettingTcpRoute SftpExposureSetting = "tcp_route"
+)
+
+// Valid indicates whether the value is a known member of the SftpExposureSetting enum.
+func (e SftpExposureSetting) Valid() bool {
+	switch e {
+	case SftpExposureSettingNone:
+		return true
+	case SftpExposureSettingTcpRoute:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SftpSessionEventKind.
+const (
+	SftpSessionEventKindAuthFailed      SftpSessionEventKind = "auth_failed"
+	SftpSessionEventKindAuthSucceeded   SftpSessionEventKind = "auth_succeeded"
+	SftpSessionEventKindBanned          SftpSessionEventKind = "banned"
+	SftpSessionEventKindDisconnected    SftpSessionEventKind = "disconnected"
+	SftpSessionEventKindPreauthRejected SftpSessionEventKind = "preauth_rejected"
+)
+
+// Valid indicates whether the value is a known member of the SftpSessionEventKind enum.
+func (e SftpSessionEventKind) Valid() bool {
+	switch e {
+	case SftpSessionEventKindAuthFailed:
+		return true
+	case SftpSessionEventKindAuthSucceeded:
+		return true
+	case SftpSessionEventKindBanned:
+		return true
+	case SftpSessionEventKindDisconnected:
+		return true
+	case SftpSessionEventKindPreauthRejected:
 		return true
 	default:
 		return false
@@ -8991,7 +9504,9 @@ const (
 	VolumeBackupPointOriginFinal      VolumeBackupPointOrigin = "Final"
 	VolumeBackupPointOriginManual     VolumeBackupPointOrigin = "Manual"
 	VolumeBackupPointOriginPreRestore VolumeBackupPointOrigin = "PreRestore"
+	VolumeBackupPointOriginPreUpdate  VolumeBackupPointOrigin = "PreUpdate"
 	VolumeBackupPointOriginScheduled  VolumeBackupPointOrigin = "Scheduled"
+	VolumeBackupPointOriginStopped    VolumeBackupPointOrigin = "Stopped"
 )
 
 // Valid indicates whether the value is a known member of the VolumeBackupPointOrigin enum.
@@ -9003,7 +9518,11 @@ func (e VolumeBackupPointOrigin) Valid() bool {
 		return true
 	case VolumeBackupPointOriginPreRestore:
 		return true
+	case VolumeBackupPointOriginPreUpdate:
+		return true
 	case VolumeBackupPointOriginScheduled:
+		return true
+	case VolumeBackupPointOriginStopped:
 		return true
 	default:
 		return false
@@ -9042,16 +9561,25 @@ func (e VolumeBackupPointPhase) Valid() bool {
 
 // Defines values for VolumeBackupSourceKind.
 const (
-	VolumeBackupSourceKindContainerApp   VolumeBackupSourceKind = "ContainerApp"
-	VolumeBackupSourceKindDevWorkstation VolumeBackupSourceKind = "DevWorkstation"
+	VolumeBackupSourceKindComputeDock      VolumeBackupSourceKind = "ComputeDock"
+	VolumeBackupSourceKindContainerApp     VolumeBackupSourceKind = "ContainerApp"
+	VolumeBackupSourceKindDevWorkstation   VolumeBackupSourceKind = "DevWorkstation"
+	VolumeBackupSourceKindHfVirtualMachine VolumeBackupSourceKind = "HfVirtualMachine"
+	VolumeBackupSourceKindHfVolume         VolumeBackupSourceKind = "HfVolume"
 )
 
 // Valid indicates whether the value is a known member of the VolumeBackupSourceKind enum.
 func (e VolumeBackupSourceKind) Valid() bool {
 	switch e {
+	case VolumeBackupSourceKindComputeDock:
+		return true
 	case VolumeBackupSourceKindContainerApp:
 		return true
 	case VolumeBackupSourceKindDevWorkstation:
+		return true
+	case VolumeBackupSourceKindHfVirtualMachine:
+		return true
+	case VolumeBackupSourceKindHfVolume:
 		return true
 	default:
 		return false
@@ -10495,6 +11023,148 @@ type AiEditResponse struct {
 	Model string `json:"model"`
 }
 
+// AiUsageBreakdownResponse defines model for AiUsageBreakdownResponse.
+type AiUsageBreakdownResponse struct {
+	// Rows By total tokens, descending; at most 500.
+	Rows []AiUsageBreakdownRow `json:"rows"`
+
+	// Source Which store backs a consumption read.
+	//
+	// `Realtime` computes the window live from VictoriaMetrics (fresh to the last
+	// scrape, bounded by its retention). `History` reads the durable Postgres
+	// rollup (≤1h latency, survives TSDB eviction), the accounting source the PDF
+	// report is pinned to. Unless the caller names one, a read takes the live
+	// store when it still holds the whole window.
+	Source UsageSource `json:"source"`
+}
+
+// AiUsageBreakdownRow defines model for AiUsageBreakdownRow.
+type AiUsageBreakdownRow struct {
+	// ClientErrorCount 4xx answers, guardrail blocks included. `null` on the hourly source.
+	ClientErrorCount *int64 `json:"client_error_count,omitempty"`
+	Decisions        int64  `json:"decisions"`
+
+	// ErrorCount `null` on the hourly source.
+	ErrorCount  *int64 `json:"error_count,omitempty"`
+	InputTokens int64  `json:"input_tokens"`
+	Key         string `json:"key"`
+
+	// Kind Which catalog a model name belongs to.
+	Kind  *AiUsageModelKind `json:"kind,omitempty"`
+	Label string            `json:"label"`
+
+	// LatencyP95Ms `null` on the hourly source.
+	LatencyP95Ms     *float64            `json:"latency_p95_ms,omitempty"`
+	OrganizationId   *openapi_types.UUID `json:"organization_id,omitempty"`
+	OrganizationName *string             `json:"organization_name,omitempty"`
+	OutputTokens     int64               `json:"output_tokens"`
+	PrincipalId      *string             `json:"principal_id,omitempty"`
+
+	// PrincipalType Principal kinds the gateway attributes usage to.
+	PrincipalType *AiUsagePrincipalType `json:"principal_type,omitempty"`
+	RequestCount  int64                 `json:"request_count"`
+
+	// ServerErrorCount 5xx answers and upstream failures. `null` on the hourly source.
+	ServerErrorCount *int64 `json:"server_error_count,omitempty"`
+
+	// Sublabel Organization slug, or the key prefix of an API key.
+	Sublabel *string `json:"sublabel,omitempty"`
+}
+
+// AiUsageModelKind Which catalog a model name belongs to.
+type AiUsageModelKind string
+
+// AiUsagePoint defines model for AiUsagePoint.
+type AiUsagePoint struct {
+	InputTokens  int64     `json:"input_tokens"`
+	OutputTokens int64     `json:"output_tokens"`
+	RequestCount int64     `json:"request_count"`
+	Ts           time.Time `json:"ts"`
+}
+
+// AiUsagePrincipalType Principal kinds the gateway attributes usage to.
+type AiUsagePrincipalType string
+
+// AiUsageSeries defines model for AiUsageSeries.
+type AiUsageSeries struct {
+	// Key Organization id, model name or `{principal_type}:{principal_id}`;
+	// `__other__` for the folded remainder.
+	Key   string `json:"key"`
+	Label string `json:"label"`
+
+	// Points One point per step of the window, ascending, zero-filled.
+	Points []AiUsagePoint `json:"points"`
+}
+
+// AiUsageSummaryResponse defines model for AiUsageSummaryResponse.
+type AiUsageSummaryResponse struct {
+	// Current Totals of one window.
+	Current AiUsageTotals `json:"current"`
+	From    time.Time     `json:"from"`
+
+	// Previous Totals of one window.
+	Previous *AiUsageTotals `json:"previous,omitempty"`
+
+	// Source Which store backs a consumption read.
+	//
+	// `Realtime` computes the window live from VictoriaMetrics (fresh to the last
+	// scrape, bounded by its retention). `History` reads the durable Postgres
+	// rollup (≤1h latency, survives TSDB eviction), the accounting source the PDF
+	// report is pinned to. Unless the caller names one, a read takes the live
+	// store when it still holds the whole window.
+	Source UsageSource `json:"source"`
+	To     time.Time   `json:"to"`
+}
+
+// AiUsageTimeseriesResponse defines model for AiUsageTimeseriesResponse.
+type AiUsageTimeseriesResponse struct {
+	Series []AiUsageSeries `json:"series"`
+
+	// Source Which store backs a consumption read.
+	//
+	// `Realtime` computes the window live from VictoriaMetrics (fresh to the last
+	// scrape, bounded by its retention). `History` reads the durable Postgres
+	// rollup (≤1h latency, survives TSDB eviction), the accounting source the PDF
+	// report is pinned to. Unless the caller names one, a read takes the live
+	// store when it still holds the whole window.
+	Source      UsageSource `json:"source"`
+	StepSeconds int64       `json:"step_seconds"`
+}
+
+// AiUsageTotals Totals of one window.
+type AiUsageTotals struct {
+	// ActiveOrganizations Organizations with at least one request in the window.
+	ActiveOrganizations int64 `json:"active_organizations"`
+
+	// ClientErrorCount The part of `error_count` the caller caused: a 4xx, a guardrail block
+	// included. `null` on the hourly source.
+	ClientErrorCount *int64 `json:"client_error_count,omitempty"`
+
+	// Decisions Decisions answered on the public decision route.
+	Decisions int64 `json:"decisions"`
+
+	// ErrorCount Requests that did not succeed: any `status` other than 2xx and
+	// `client_disconnect`. `null` on the hourly source, which keeps no status.
+	ErrorCount  *int64 `json:"error_count,omitempty"`
+	InputTokens int64  `json:"input_tokens"`
+
+	// LatencyP50Ms `null` on the hourly source.
+	LatencyP50Ms *float64 `json:"latency_p50_ms,omitempty"`
+
+	// LatencyP95Ms `null` on the hourly source.
+	LatencyP95Ms *float64 `json:"latency_p95_ms,omitempty"`
+	OutputTokens int64    `json:"output_tokens"`
+	RequestCount int64    `json:"request_count"`
+
+	// ServerErrorCount The part of `error_count` the platform or the model caused: a 5xx, an
+	// upstream timeout or failure. `null` on the hourly source.
+	ServerErrorCount *int64 `json:"server_error_count,omitempty"`
+	TotalTokens      int64  `json:"total_tokens"`
+
+	// TtftP95Ms Time to first token. `null` on the hourly source.
+	TtftP95Ms *float64 `json:"ttft_p95_ms,omitempty"`
+}
+
 // AirflowConnectionConditionResponse defines model for AirflowConnectionConditionResponse.
 type AirflowConnectionConditionResponse struct {
 	Message *string `json:"message,omitempty"`
@@ -11666,87 +12336,109 @@ type AuditLogEvent7 struct {
 // AuditLogEvent7Type defines model for AuditLogEvent.7.Type.
 type AuditLogEvent7Type string
 
-// AuditLogEvent8 A guardrail (`organization_policy`) was removed by cascade-GC when its
-// resource subtree was deleted. Audited because dropping a deny-unless
-// guardrail *widens* access.
+// AuditLogEvent8 A connection-level event of the SFTP front (login, failed login, ban,
+// pre-auth refusal, disconnect), attributed to the organization whose
+// endpoint received the connection.
 type AuditLogEvent8 struct {
-	// Data Audit payload for a guardrail removed by cascade-GC on resource delete.
-	// One entry is written per removed guardrail.
-	Data AuthzOrganizationPolicyRevokedLog `json:"data"`
-	Type AuditLogEvent8Type                `json:"type"`
+	// Data A connection-level event of the SFTP front: a login, a failed login, a ban, a
+	// pre-auth refusal or a disconnect (s0 ADR-014 D13, `path = sftp/session`).
+	//
+	// `organization_id` is the organization whose **endpoint** received the
+	// connection, read from the gateway-set label, never from `login` or `tenant`
+	// (both are client claims on a failed login). `suppressed_since_last` is a
+	// count of budgeted events s0 did not record: it is stored as is, never
+	// multiplied into events.
+	Data SftpSessionEventLog `json:"data"`
+	Type AuditLogEvent8Type  `json:"type"`
 }
 
 // AuditLogEvent8Type defines model for AuditLogEvent.8.Type.
 type AuditLogEvent8Type string
 
-// AuditLogEvent9 A request was allowed via the platform break-glass bypass. Audited
-// unconditionally: this is the one path that overrides deny and guardrails.
+// AuditLogEvent9 A guardrail (`organization_policy`) was removed by cascade-GC when its
+// resource subtree was deleted. Audited because dropping a deny-unless
+// guardrail *widens* access.
 type AuditLogEvent9 struct {
-	// Data Audit payload for a break-glass bypass. One entry per authorized request that
-	// resolved via the platform recovery subject.
-	Data AuthzBreakGlassUsedLog `json:"data"`
-	Type AuditLogEvent9Type     `json:"type"`
+	// Data Audit payload for a guardrail removed by cascade-GC on resource delete.
+	// One entry is written per removed guardrail.
+	Data AuthzOrganizationPolicyRevokedLog `json:"data"`
+	Type AuditLogEvent9Type                `json:"type"`
 }
 
 // AuditLogEvent9Type defines model for AuditLogEvent.9.Type.
 type AuditLogEvent9Type string
 
-// AuditLogEvent10 A platform administrator changed org-level commercial state from the
-// cockpit (plan, quota overrides, feature toggles). The actor is the
-// VALIDATED platform-realm JWT subject, recorded at the mutation site.
+// AuditLogEvent10 A request was allowed via the platform break-glass bypass. Audited
+// unconditionally: this is the one path that overrides deny and guardrails.
 type AuditLogEvent10 struct {
-	// Data Audit payload for a cockpit mutation. `actor` is the platform admin's
-	// email (fallback: Keycloak sub); `action` is a stable machine key
-	// (`quota_profile_assigned`, `custom_limits_updated`, `feature_override_set`,
-	// `feature_override_cleared`); `details` carries the action-specific payload
-	// as string key/values (new plan slug, the limits written, the flag…) —
-	// stringly-typed so the event enum keeps its `Eq` derive.
-	Data PlatformAdminActionLog `json:"data"`
+	// Data Audit payload for a break-glass bypass. One entry per authorized request that
+	// resolved via the platform recovery subject.
+	Data AuthzBreakGlassUsedLog `json:"data"`
 	Type AuditLogEvent10Type    `json:"type"`
 }
 
 // AuditLogEvent10Type defines model for AuditLogEvent.10.Type.
 type AuditLogEvent10Type string
 
-// AuditLogEvent11 A runtime-security detection fired on a node. Emitted by Falco and
+// AuditLogEvent11 A platform administrator changed org-level commercial state from the
+// cockpit (plan, quota overrides, feature toggles). The actor is the
+// VALIDATED platform-realm JWT subject, recorded at the mutation site.
+type AuditLogEvent11 struct {
+	// Data Audit payload for a cockpit mutation. `actor` is the platform admin's
+	// validated token subject (`sub`); the email, when the token carries one, is
+	// beside it in `actor_email`. Rows written before `actor_email` existed hold
+	// the email (or the subject) in `actor` and no `actor_email`, and so do the rows of the
+	// internal CVE policy routes until #5896; `action` is a stable machine key
+	// (`quota_profile_assigned`, `custom_limits_updated`, `feature_override_set`,
+	// `feature_override_cleared`); `details` carries the action-specific payload
+	// as string key/values (new plan slug, the limits written, the flag…) —
+	// stringly-typed so the event enum keeps its `Eq` derive.
+	Data PlatformAdminActionLog `json:"data"`
+	Type AuditLogEvent11Type    `json:"type"`
+}
+
+// AuditLogEvent11Type defines model for AuditLogEvent.11.Type.
+type AuditLogEvent11Type string
+
+// AuditLogEvent12 A runtime-security detection fired on a node. Emitted by Falco and
 // ingested through the internal runtime-security router.
 //
 // Attribution is best-effort: the enclosing request's `organization_id`
 // is `None` for platform namespaces and for anything the namespace-label
 // resolver could not place. Those are surfaced as "unattributed", never
 // silently dropped — see `runtime_security::attribution`.
-type AuditLogEvent11 struct {
+type AuditLogEvent12 struct {
 	// Data One Falco detection, after redaction, dedup and attribution — the shape
 	// actually persisted. Fields Falco's `output_fields` may omit (rule
 	// dependent — see falcosidekick's own docs) are `Option`; forcing them
 	// non-optional would make ingestion brittle to Falco's own rule authoring.
 	Data RuntimeSecurityAlertLog `json:"data"`
-	Type AuditLogEvent11Type     `json:"type"`
-}
-
-// AuditLogEvent11Type defines model for AuditLogEvent.11.Type.
-type AuditLogEvent11Type string
-
-// AuditLogEvent12 A Trino query completed — the SQL + outcome trace root beyond OPA
-// (ADR-0040 roadmap item 4), from the coordinator's built-in HTTP event
-// listener.
-type AuditLogEvent12 struct {
-	// Data A query-completion event, distilled from Trino's `QueryCompletedEvent`.
-	Data TrinoQueryCompletedLog `json:"data"`
-	Type AuditLogEvent12Type    `json:"type"`
+	Type AuditLogEvent12Type     `json:"type"`
 }
 
 // AuditLogEvent12Type defines model for AuditLogEvent.12.Type.
 type AuditLogEvent12Type string
 
-// AuditLogEvent13 A request a user made of the agent inside a dev workstation, recorded
+// AuditLogEvent13 A Trino query completed — the SQL + outcome trace root beyond OPA
+// (ADR-0040 roadmap item 4), from the coordinator's built-in HTTP event
+// listener.
+type AuditLogEvent13 struct {
+	// Data A query-completion event, distilled from Trino's `QueryCompletedEvent`.
+	Data TrinoQueryCompletedLog `json:"data"`
+	Type AuditLogEvent13Type    `json:"type"`
+}
+
+// AuditLogEvent13Type defines model for AuditLogEvent.13.Type.
+type AuditLogEvent13Type string
+
+// AuditLogEvent14 A request a user made of the agent inside a dev workstation, recorded
 // because the organization is in workstation audit mode.
 //
 // Content, not a decision. Not part of the tenant audit trail: it is
 // served only by the workstation transcript endpoint, behind
 // `Permission::DevWorkstationAuditRead`, and is filtered out of
 // `GET /api/v1/audit-logs` the way platform-admin actions are.
-type AuditLogEvent13 struct {
+type AuditLogEvent14 struct {
 	// Data Audit payload for a request made of the agent inside a dev workstation.
 	//
 	// The prompt is stored verbatim. Unlike terminal input there is no echo to
@@ -11754,15 +12446,15 @@ type AuditLogEvent13 struct {
 	// into a chat box and sent to a third-party model, so recording it discloses
 	// nothing to the organization that the model provider was not already given.
 	Data WorkstationAgentRequestLog `json:"data"`
-	Type AuditLogEvent13Type        `json:"type"`
+	Type AuditLogEvent14Type        `json:"type"`
 }
 
-// AuditLogEvent13Type defines model for AuditLogEvent.13.Type.
-type AuditLogEvent13Type string
+// AuditLogEvent14Type defines model for AuditLogEvent.14.Type.
+type AuditLogEvent14Type string
 
-// AuditLogEvent14 A command line submitted in a dev workstation terminal. Same audience
+// AuditLogEvent15 A command line submitted in a dev workstation terminal. Same audience
 // and same exclusion as [`Self::WorkstationAgentRequest`].
-type AuditLogEvent14 struct {
+type AuditLogEvent15 struct {
 	// Data Audit payload for one command line submitted in a workstation terminal.
 	//
 	// METADATA ONLY, and that is a deliberate contract rather than a limitation
@@ -11776,17 +12468,17 @@ type AuditLogEvent14 struct {
 	// what volume. What they do not get: what was run. Do not describe this event
 	// as a command history.
 	Data WorkstationTerminalCommandLog `json:"data"`
-	Type AuditLogEvent14Type           `json:"type"`
+	Type AuditLogEvent15Type           `json:"type"`
 }
 
-// AuditLogEvent14Type defines model for AuditLogEvent.14.Type.
-type AuditLogEvent14Type string
+// AuditLogEvent15Type defines model for AuditLogEvent.15.Type.
+type AuditLogEvent15Type string
 
-// AuditLogEvent15 A preview session was opened into a workstation while the organization
+// AuditLogEvent16 A preview session was opened into a workstation while the organization
 // was in audit mode with `PreviewPosture::Record`. Records that an
 // unrecorded interactive channel was available, and for how long, which
 // is the fact a reviewer needs even without its contents.
-type AuditLogEvent15 struct {
+type AuditLogEvent16 struct {
 	// Data Audit payload for a preview session opened while the organization is in
 	// audit mode with `PreviewPosture::Record`.
 	//
@@ -11795,18 +12487,18 @@ type AuditLogEvent15 struct {
 	// What is recordable, and what a reviewer needs, is that the channel was
 	// opened at all.
 	Data WorkstationPreviewSessionLog `json:"data"`
-	Type AuditLogEvent15Type          `json:"type"`
+	Type AuditLogEvent16Type          `json:"type"`
 }
 
-// AuditLogEvent15Type defines model for AuditLogEvent.15.Type.
-type AuditLogEvent15Type string
+// AuditLogEvent16Type defines model for AuditLogEvent.16.Type.
+type AuditLogEvent16Type string
 
-// AuditLogEvent16 An IDE file operation on a dev workstation (read, write, upload,
+// AuditLogEvent17 An IDE file operation on a dev workstation (read, write, upload,
 // download, move, delete, search), recorded as metadata only because the
 // organization is in workstation audit mode (ADR-0058 D0.4, D10.6). Same
 // audience and same exclusion as [`Self::WorkstationAgentRequest`]: owner
 // transcript only, never a tenant `audit_log:read` listing.
-type AuditLogEvent16 struct {
+type AuditLogEvent17 struct {
 	// Data Audit payload for one IDE file operation on a dev workstation, recorded
 	// while the organization is in audit mode (ADR-0058 U-1).
 	//
@@ -11816,33 +12508,33 @@ type AuditLogEvent16 struct {
 	// sha256 of its query, which lets a reviewer match two searches without
 	// reading either.
 	Data WorkstationFileAccessLog `json:"data"`
-	Type AuditLogEvent16Type      `json:"type"`
+	Type AuditLogEvent17Type      `json:"type"`
 }
 
-// AuditLogEvent16Type defines model for AuditLogEvent.16.Type.
-type AuditLogEvent16Type string
+// AuditLogEvent17Type defines model for AuditLogEvent.17.Type.
+type AuditLogEvent17Type string
 
-// AuditLogEvent17 A principal started loading a staged dump into a managed PostgreSQL
+// AuditLogEvent18 A principal started loading a staged dump into a managed PostgreSQL
 // instance. Recorded because the import replays arbitrary SQL as the
 // chosen database role, which is a write no other trail attributes to a
 // person.
-type AuditLogEvent17 struct {
+type AuditLogEvent18 struct {
 	// Data Audit payload for an import started into a managed PostgreSQL instance.
 	// The actor is the enclosing request's `oauth_id`.
 	//
 	// Identifies what was loaded and as whom; never the object's contents or a
 	// presigned URL.
 	Data ManagedPostgresqlImportCreatedLog `json:"data"`
-	Type AuditLogEvent17Type               `json:"type"`
+	Type AuditLogEvent18Type               `json:"type"`
 }
 
-// AuditLogEvent17Type defines model for AuditLogEvent.17.Type.
-type AuditLogEvent17Type string
+// AuditLogEvent18Type defines model for AuditLogEvent.18.Type.
+type AuditLogEvent18Type string
 
-// AuditLogEvent18 A browser console session (VNC or serial) on a virtual machine was
+// AuditLogEvent19 A browser console session (VNC or serial) on a virtual machine was
 // opened or closed. Recorded at both ends so a session's duration and the
 // reason it ended are on the ledger.
-type AuditLogEvent18 struct {
+type AuditLogEvent19 struct {
 	// Data Audit payload for a browser console session on a virtual machine. The
 	// actor is the enclosing request's `oauth_id`.
 	//
@@ -11850,33 +12542,33 @@ type AuditLogEvent18 struct {
 	// records who attached to which VM and for how long; the bytes relayed are
 	// never captured.
 	Data VirtualMachineConsoleSessionLog `json:"data"`
-	Type AuditLogEvent18Type             `json:"type"`
-}
-
-// AuditLogEvent18Type defines model for AuditLogEvent.18.Type.
-type AuditLogEvent18Type string
-
-// AuditLogEvent19 A ContainerApp's Git source resolved a new image and rolled it out
-// (ADR-0052 §7): pushing to the tracked branch or tag is deploy access, so
-// every such change is attributed to the commit and its author.
-type AuditLogEvent19 struct {
-	// Data Audit payload for an image a Git source rolled out. Written by the console
-	// when it resolves the change, so the actor is the platform (`oauth_id` nil);
-	// the person behind it is the commit author, as the provider reports it.
-	Data ContainerAppImageSyncedLog `json:"data"`
-	Type AuditLogEvent19Type        `json:"type"`
+	Type AuditLogEvent19Type             `json:"type"`
 }
 
 // AuditLogEvent19Type defines model for AuditLogEvent.19.Type.
 type AuditLogEvent19Type string
 
-// AuditLogEvent20 A console-mediated read returned the raw value of a Ceph RGW
+// AuditLogEvent20 A ContainerApp's Git source resolved a new image and rolled it out
+// (ADR-0052 §7): pushing to the tracked branch or tag is deploy access, so
+// every such change is attributed to the commit and its author.
+type AuditLogEvent20 struct {
+	// Data Audit payload for an image a Git source rolled out. Written by the console
+	// when it resolves the change, so the actor is the platform (`oauth_id` nil);
+	// the person behind it is the commit author, as the provider reports it.
+	Data ContainerAppImageSyncedLog `json:"data"`
+	Type AuditLogEvent20Type        `json:"type"`
+}
+
+// AuditLogEvent20Type defines model for AuditLogEvent.20.Type.
+type AuditLogEvent20Type string
+
+// AuditLogEvent21 A console-mediated read returned the raw value of a Ceph RGW
 // tenant-owner key (a Secret-Manager entry named under
 // `services/ceph/<binding>/owner/` or tagged `ceph-harbor-owner-user`).
 // The only observability left once that credential leaves Secret Manager —
 // see `handlers::secrets::read_secret_value`. Recorded through the acked
 // emitter: a reveal that cannot be recorded is refused.
-type AuditLogEvent20 struct {
+type AuditLogEvent21 struct {
 	// Data Audit payload for a console-mediated reveal of a Ceph RGW tenant-owner
 	// key. The actor is the enclosing request's `oauth_id`: the caller for an
 	// externally-authenticated read, or a fixed system actor for the internal
@@ -11886,50 +12578,50 @@ type AuditLogEvent20 struct {
 	// only what identifies which entry was revealed and, when resolvable, which
 	// harbor it belongs to.
 	Data ObjectStorageOwnerKeyRevealedLog `json:"data"`
-	Type AuditLogEvent20Type              `json:"type"`
-}
-
-// AuditLogEvent20Type defines model for AuditLogEvent.20.Type.
-type AuditLogEvent20Type string
-
-// AuditLogEvent21 The platform's usage sweep read the organization's buckets on one
-// backend (ADR-0048 D5: the collector's principal is named, and it is
-// audited like every other job that reads object data). One event per
-// sweep per (organization, backend), reported by the operator through
-// the internal API.
-type AuditLogEvent21 struct {
-	// Data Audit payload for one usage sweep over one organization's buckets on one
-	// backend. It names who read (the collector's principal), where (the
-	// backend and its driver), how much (buckets read, and those whose read
-	// failed) and when; never a bucket's content, key or credential.
-	Data ObjectStorageUsageCollectedLog `json:"data"`
-	Type AuditLogEvent21Type            `json:"type"`
+	Type AuditLogEvent21Type              `json:"type"`
 }
 
 // AuditLogEvent21Type defines model for AuditLogEvent.21.Type.
 type AuditLogEvent21Type string
 
-// AuditLogEvent22 The Replication Manager read one bucket and copied it to the platform
-// backup target (ADR-0047 D6). Its identity reads every tenant's data, so
-// each run is recorded per bucket, reported by the operator once the run
-// ends; s0 records the reads themselves.
+// AuditLogEvent22 The platform's usage sweep read the organization's buckets on one
+// backend (ADR-0048 D5: the collector's principal is named, and it is
+// audited like every other job that reads object data). One event per
+// sweep per (organization, backend), reported by the operator through
+// the internal API.
 type AuditLogEvent22 struct {
-	// Data Audit payload for one bucket of one replication run: who read (the
-	// Replication Manager's principal), which bucket, what reached the backup
-	// target and when; never an object key, its content or a credential.
-	Data ObjectStorageReplicatedLog `json:"data"`
-	Type AuditLogEvent22Type        `json:"type"`
+	// Data Audit payload for one usage sweep over one organization's buckets on one
+	// backend. It names who read (the collector's principal), where (the
+	// backend and its driver), how much (buckets read, and those whose read
+	// failed) and when; never a bucket's content, key or credential.
+	Data ObjectStorageUsageCollectedLog `json:"data"`
+	Type AuditLogEvent22Type            `json:"type"`
 }
 
 // AuditLogEvent22Type defines model for AuditLogEvent.22.Type.
 type AuditLogEvent22Type string
 
-// AuditLogEvent23 The git credential of a dev workstation was rotated, re-picked,
+// AuditLogEvent23 The Replication Manager read one bucket and copied it to the platform
+// backup target (ADR-0047 D6). Its identity reads every tenant's data, so
+// each run is recorded per bucket, reported by the operator once the run
+// ends; s0 records the reads themselves.
+type AuditLogEvent23 struct {
+	// Data Audit payload for one bucket of one replication run: who read (the
+	// Replication Manager's principal), which bucket, what reached the backup
+	// target and when; never an object key, its content or a credential.
+	Data ObjectStorageReplicatedLog `json:"data"`
+	Type AuditLogEvent23Type        `json:"type"`
+}
+
+// AuditLogEvent23Type defines model for AuditLogEvent.23.Type.
+type AuditLogEvent23Type string
+
+// AuditLogEvent24 The git credential of a dev workstation was rotated, re-picked,
 // refreshed or re-minted (ADR-0058 D10.10). Always recorded, workstation
 // audit mode or not: a credential change is a tenant-level security
 // event, unlike the workstation transcript events. Names secrets and
 // logins, never a token.
-type AuditLogEvent23 struct {
+type AuditLogEvent24 struct {
 	// Data Audit payload for a change to a dev workstation's git credential. The actor
 	// is the enclosing request's `oauth_id`.
 	//
@@ -11937,82 +12629,70 @@ type AuditLogEvent23 struct {
 	// secrets involved and, when known, the forge logins, which are what a
 	// reviewer needs to see that a credential moved to another identity.
 	Data ScmCredentialChangedLog `json:"data"`
-	Type AuditLogEvent23Type     `json:"type"`
-}
-
-// AuditLogEvent23Type defines model for AuditLogEvent.23.Type.
-type AuditLogEvent23Type string
-
-// AuditLogEvent24 A user asked for an agent's Matrix bot to log in again (ADR-0058 §6): the
-// operator then mounts the bot's password and recovery key in its channel
-// gateway for a bounded time. Written after every accepted request, best-effort
-// like the audit rows that follow a write already made (a failed write is
-// logged, the request is not undone). Names the agent and the secrets, never a
-// value.
-type AuditLogEvent24 struct {
-	// Data Audit payload for a Matrix re-login request on an AI agent. The actor is the
-	// enclosing request's `oauth_id`.
-	Data AiAgentMatrixReloginRequestedLog `json:"data"`
-	Type AuditLogEvent24Type              `json:"type"`
+	Type AuditLogEvent24Type     `json:"type"`
 }
 
 // AuditLogEvent24Type defines model for AuditLogEvent.24.Type.
 type AuditLogEvent24Type string
 
-// AuditLogEvent25 A user asked for an alert Matrix bot to log in again (ADR-0069 §7): the
-// operator then mounts the bot's password and recovery key in its notifier
-// for a bounded time. Best-effort after the write, like the agent's. Names
-// the bot and the secrets, never a value.
+// AuditLogEvent25 A user asked for an agent's Matrix bot to log in again (ADR-0058 §6): the
+// operator then mounts the bot's password and recovery key in its channel
+// gateway for a bounded time. Written after every accepted request, best-effort
+// like the audit rows that follow a write already made (a failed write is
+// logged, the request is not undone). Names the agent and the secrets, never a
+// value.
 type AuditLogEvent25 struct {
-	// Data Audit payload for a Matrix re-login request on an organization's alert bot
-	// (ADR-0069). The actor is the enclosing request's `oauth_id`.
-	Data MatrixBotReloginRequestedLog `json:"data"`
-	Type AuditLogEvent25Type          `json:"type"`
+	// Data Audit payload for a Matrix re-login request on an AI agent. The actor is the
+	// enclosing request's `oauth_id`.
+	Data AiAgentMatrixReloginRequestedLog `json:"data"`
+	Type AuditLogEvent25Type              `json:"type"`
 }
 
 // AuditLogEvent25Type defines model for AuditLogEvent.25.Type.
 type AuditLogEvent25Type string
 
-// AuditLogEvent26 A principal reached the restore points of another user's workstation through
-// `volume_backup:manage_workspaces` (ADR-0063 D11). Recorded on every such use.
+// AuditLogEvent26 A user asked for an alert Matrix bot to log in again (ADR-0069 §7): the
+// operator then mounts the bot's password and recovery key in its notifier
+// for a bounded time. Best-effort after the write, like the agent's. Names
+// the bot and the secrets, never a value.
 type AuditLogEvent26 struct {
-	// Data Audit payload for a use of `volume_backup:manage_workspaces`. The actor is the enclosing
-	// request's `oauth_id`; the owners are the workstation owners whose points were reached.
-	Data VolumeBackupWorkspaceAccessedLog `json:"data"`
-	Type AuditLogEvent26Type              `json:"type"`
+	// Data Audit payload for a Matrix re-login request on an organization's alert bot
+	// (ADR-0069). The actor is the enclosing request's `oauth_id`.
+	Data MatrixBotReloginRequestedLog `json:"data"`
+	Type AuditLogEvent26Type          `json:"type"`
 }
 
 // AuditLogEvent26Type defines model for AuditLogEvent.26.Type.
 type AuditLogEvent26Type string
 
-// AuditLogEvent27 A principal released a restore's hold on a volume ("start with an empty volume") or
-// deleted an app or workstation without its final restore point (ADR-0063 D9, D11).
+// AuditLogEvent27 A principal reached the restore points of another user's workstation through
+// `volume_backup:manage_workspaces` (ADR-0063 D11). Recorded on every such use.
 type AuditLogEvent27 struct {
-	// Data Audit payload for a volume backup action that gives up data: a restore's hold released, or an
-	// app or workstation deleted without its final point. The actor is the enclosing request's
-	// `oauth_id`.
-	Data VolumeBackupActionLog `json:"data"`
-	Type AuditLogEvent27Type   `json:"type"`
+	// Data Audit payload for a use of `volume_backup:manage_workspaces`. The actor is the enclosing
+	// request's `oauth_id`; the owners are the workstation owners whose points were reached.
+	Data VolumeBackupWorkspaceAccessedLog `json:"data"`
+	Type AuditLogEvent27Type              `json:"type"`
 }
 
 // AuditLogEvent27Type defines model for AuditLogEvent.27.Type.
 type AuditLogEvent27Type string
 
-// AuditLogEvent28 A principal opened a path between two services of an environment by
-// creating a ServiceLink through the console (ADR-0061 D-Z). The decision
-// log alone cannot tell a create from a delete, nor who the grant named.
+// AuditLogEvent28 A principal released a restore's hold on a volume ("start with an empty volume") or
+// deleted an app or workstation without its final restore point (ADR-0063 D9, D11).
 type AuditLogEvent28 struct {
-	// Data Audit payload for a service link created or deleted through the console.
-	// The actor is the enclosing request's `oauth_id`; `actor_kind` says whether
-	// that is a `user` or a `service_account`.
-	Data ServiceLinkAuditLog `json:"data"`
-	Type AuditLogEvent28Type `json:"type"`
+	// Data Audit payload for a volume backup action that gives up data: a restore's hold released, or an
+	// app or workstation deleted without its final point. The actor is the enclosing request's
+	// `oauth_id`.
+	Data VolumeBackupActionLog `json:"data"`
+	Type AuditLogEvent28Type   `json:"type"`
 }
 
 // AuditLogEvent28Type defines model for AuditLogEvent.28.Type.
 type AuditLogEvent28Type string
 
-// AuditLogEvent29 A principal closed such a path.
+// AuditLogEvent29 A principal opened a path between two services of an environment by
+// creating a ServiceLink through the console (ADR-0061 D-Z). The decision
+// log alone cannot tell a create from a delete, nor who the grant named.
 type AuditLogEvent29 struct {
 	// Data Audit payload for a service link created or deleted through the console.
 	// The actor is the enclosing request's `oauth_id`; `actor_kind` says whether
@@ -12024,20 +12704,20 @@ type AuditLogEvent29 struct {
 // AuditLogEvent29Type defines model for AuditLogEvent.29.Type.
 type AuditLogEvent29Type string
 
-// AuditLogEvent30 A principal cut an edge of the network map (#5723): the declaration that
-// allowed the path now revokes it.
+// AuditLogEvent30 A principal closed such a path.
 type AuditLogEvent30 struct {
-	// Data Audit payload for an edge of the network map that was cut or restored
-	// (#5723), by an organization member from the console or a platform
-	// administrator from the cockpit.
-	Data NetworkEdgeAuditLog `json:"data"`
+	// Data Audit payload for a service link created or deleted through the console.
+	// The actor is the enclosing request's `oauth_id`; `actor_kind` says whether
+	// that is a `user` or a `service_account`.
+	Data ServiceLinkAuditLog `json:"data"`
 	Type AuditLogEvent30Type `json:"type"`
 }
 
 // AuditLogEvent30Type defines model for AuditLogEvent.30.Type.
 type AuditLogEvent30Type string
 
-// AuditLogEvent31 A principal restored a cut edge of the network map.
+// AuditLogEvent31 A principal cut an edge of the network map (#5723): the declaration that
+// allowed the path now revokes it.
 type AuditLogEvent31 struct {
 	// Data Audit payload for an edge of the network map that was cut or restored
 	// (#5723), by an organization member from the console or a platform
@@ -12049,25 +12729,37 @@ type AuditLogEvent31 struct {
 // AuditLogEvent31Type defines model for AuditLogEvent.31.Type.
 type AuditLogEvent31Type string
 
-// AuditLogEvent32 A tenant volume was created, resized, attached to or detached from a
-// virtual machine, or deleted (ADR-0060 D-K). The decision log records
-// who called which route; this records what happened to the data.
+// AuditLogEvent32 A principal restored a cut edge of the network map.
 type AuditLogEvent32 struct {
-	// Data Audit payload for a volume lifecycle change made through the console. The
-	// virtual machine fields are set for `attached` and `detached` only, the
-	// sizes for `created` (`size_gib`) and `resized` (both).
-	Data VolumeLifecycleLog  `json:"data"`
+	// Data Audit payload for an edge of the network map that was cut or restored
+	// (#5723), by an organization member from the console or a platform
+	// administrator from the cockpit.
+	Data NetworkEdgeAuditLog `json:"data"`
 	Type AuditLogEvent32Type `json:"type"`
 }
 
 // AuditLogEvent32Type defines model for AuditLogEvent.32.Type.
 type AuditLogEvent32Type string
 
-// AuditLogEvent33 A port-forward session (ADR-0062) was opened, is still open (a periodic
+// AuditLogEvent33 A tenant volume was created, resized, attached to or detached from a
+// virtual machine, or deleted (ADR-0060 D-K). The decision log records
+// who called which route; this records what happened to the data.
+type AuditLogEvent33 struct {
+	// Data Audit payload for a volume lifecycle change made through the console. The
+	// virtual machine fields are set for `attached` and `detached` only, the
+	// sizes for `created` (`size_gib`) and `resized` (both).
+	Data VolumeLifecycleLog  `json:"data"`
+	Type AuditLogEvent33Type `json:"type"`
+}
+
+// AuditLogEvent33Type defines model for AuditLogEvent.33.Type.
+type AuditLogEvent33Type string
+
+// AuditLogEvent34 A port-forward session (ADR-0062) was opened, is still open (a periodic
 // `active` row with the bytes so far), or closed. Generic across the kinds
 // a tunnel can reach (`target_kind`); the console writes every row from
 // its session table, and a session whose relay vanished is closed `lost`.
-type AuditLogEvent33 struct {
+type AuditLogEvent34 struct {
 	// Data Audit payload for one row of a port-forward session (ADR-0062). The actor
 	// is the enclosing request's `oauth_id` (the caller's Keycloak subject).
 	//
@@ -12075,159 +12767,245 @@ type AuditLogEvent33 struct {
 	// `user_agent` come from the client and are untrusted: grouping and display
 	// only.
 	Data PortForwardLog      `json:"data"`
-	Type AuditLogEvent33Type `json:"type"`
-}
-
-// AuditLogEvent33Type defines model for AuditLogEvent.33.Type.
-type AuditLogEvent33Type string
-
-// AuditLogEvent34 A service account's credentials left the console: downloaded, or a new
-// secret was requested (ADR-0062 S1b). Joins a tunnel opened as that
-// account to the principals who took its secret.
-type AuditLogEvent34 struct {
-	// Data Audit payload for a service account's credentials taken or renewed. The
-	// enclosing request's `oauth_id` is the caller's Keycloak subject.
-	//
-	// Never carries the secret: only who took which account's.
-	Data ServiceAccountCredentialsIssuedLog `json:"data"`
-	Type AuditLogEvent34Type                `json:"type"`
+	Type AuditLogEvent34Type `json:"type"`
 }
 
 // AuditLogEvent34Type defines model for AuditLogEvent.34.Type.
 type AuditLogEvent34Type string
 
-// AuditLogEvent35 A repository was registered for Red Team audits (ADR-0066), with the
-// registrant's attestation that the organization may audit it. Ids and
-// the tracked ref only.
+// AuditLogEvent35 A platform-level record of the platform uplink (ADR-0071): an admin
+// changed an uplink, or the uplink acted. Carries no organization.
 type AuditLogEvent35 struct {
-	// Data Audit payload for a Red Team repository registration (ADR-0066). The actor
-	// is the enclosing request's `oauth_id`; ids and the tracked ref only.
-	Data RedTeamRepositoryRegisteredLog `json:"data"`
-	Type AuditLogEvent35Type            `json:"type"`
+	// Data Audit payload of the platform uplink (ADR-0071). Rows carry no
+	// organization and the nil `oauth_id`: the actor is here.
+	Data PlatformUplinkEventLog `json:"data"`
+	Type AuditLogEvent35Type    `json:"type"`
 }
 
 // AuditLogEvent35Type defines model for AuditLogEvent.35.Type.
 type AuditLogEvent35Type string
 
-// AuditLogEvent36 A Red Team run was requested. Names its lineage and the organization
-// SCM secret the run will use, so every use of the organization's
-// credential names who asked.
+// AuditLogEvent36 A service account's credentials left the console: downloaded, or a new
+// secret was requested (ADR-0062 S1b). Joins a tunnel opened as that
+// account to the principals who took its secret.
 type AuditLogEvent36 struct {
-	// Data Audit payload for a requested Red Team run. Never a finding, a URL or a
-	// ref: the run row holds those.
-	Data RedTeamRunRequestedLog `json:"data"`
-	Type AuditLogEvent36Type    `json:"type"`
+	// Data Audit payload for a service account's credentials taken or renewed. The
+	// enclosing request's `oauth_id` is the caller's Keycloak subject.
+	//
+	// Never carries the secret: only who took which account's.
+	Data ServiceAccountCredentialsIssuedLog `json:"data"`
+	Type AuditLogEvent36Type                `json:"type"`
 }
 
 // AuditLogEvent36Type defines model for AuditLogEvent.36.Type.
 type AuditLogEvent36Type string
 
-// AuditLogEvent37 A Red Team run was cancelled by a member.
+// AuditLogEvent37 A repository was registered for Red Team audits (ADR-0066), with the
+// registrant's attestation that the organization may audit it. Ids and
+// the tracked ref only.
 type AuditLogEvent37 struct {
-	// Data Audit payload for a cancelled Red Team run.
-	Data RedTeamRunCancelledLog `json:"data"`
-	Type AuditLogEvent37Type    `json:"type"`
+	// Data Audit payload for a Red Team repository registration (ADR-0066). The actor
+	// is the enclosing request's `oauth_id`; ids and the tracked ref only.
+	Data RedTeamRepositoryRegisteredLog `json:"data"`
+	Type AuditLogEvent37Type            `json:"type"`
 }
 
 // AuditLogEvent37Type defines model for AuditLogEvent.37.Type.
 type AuditLogEvent37Type string
 
-// AuditLogEvent38 A member changed a Red Team finding's triage state, or recorded their
-// validation of a `needs_validation` lead. Ids and states only: the
-// reason stays in the module's triage trail.
+// AuditLogEvent38 A Red Team run was requested. Names its lineage and the organization
+// SCM secret the run will use, so every use of the organization's
+// credential names who asked.
 type AuditLogEvent38 struct {
-	// Data Audit payload for a member's triage of a Red Team finding (ADR-0066 S6).
-	// Ids, states and the acceptance date only: never the finding's text, and
-	// never the member's reason (the module's triage trail holds it).
-	Data RedTeamFindingTriagedLog `json:"data"`
-	Type AuditLogEvent38Type      `json:"type"`
+	// Data Audit payload for a requested Red Team run. Never a finding, a URL or a
+	// ref: the run row holds those.
+	Data RedTeamRunRequestedLog `json:"data"`
+	Type AuditLogEvent38Type    `json:"type"`
 }
 
 // AuditLogEvent38Type defines model for AuditLogEvent.38.Type.
 type AuditLogEvent38Type string
 
-// AuditLogEvent39 A Red Team run's findings were exported (SARIF or JSON). Ids, the
-// format and a count: never a finding.
+// AuditLogEvent39 A Red Team run was cancelled by a member.
 type AuditLogEvent39 struct {
-	// Data Audit payload for an export of a Red Team run's findings. The actor is
-	// the enclosing request's `oauth_id`.
-	Data RedTeamFindingsExportedLog `json:"data"`
-	Type AuditLogEvent39Type        `json:"type"`
+	// Data Audit payload for a cancelled Red Team run.
+	Data RedTeamRunCancelledLog `json:"data"`
+	Type AuditLogEvent39Type    `json:"type"`
 }
 
 // AuditLogEvent39Type defines model for AuditLogEvent.39.Type.
 type AuditLogEvent39Type string
 
-// AuditLogEvent40 defines model for .
+// AuditLogEvent40 A member changed a Red Team finding's triage state, or recorded their
+// validation of a `needs_validation` lead. Ids and states only: the
+// reason stays in the module's triage trail.
 type AuditLogEvent40 struct {
-	// Data Audit payload for a Red Team finding handed to a coding agent in the
-	// caller's workstation (ADR-0066 S10). Ids only: never the finding's text,
-	// never the prompt. The actor is the enclosing request's `oauth_id`.
-	Data RedTeamFindingHandedOffLog `json:"data"`
-	Type AuditLogEvent40Type        `json:"type"`
+	// Data Audit payload for a member's triage of a Red Team finding (ADR-0066 S6).
+	// Ids, states and the acceptance date only: never the finding's text, and
+	// never the member's reason (the module's triage trail holds it).
+	Data RedTeamFindingTriagedLog `json:"data"`
+	Type AuditLogEvent40Type      `json:"type"`
 }
 
 // AuditLogEvent40Type defines model for AuditLogEvent.40.Type.
 type AuditLogEvent40Type string
 
-// AuditLogEvent41 defines model for .
+// AuditLogEvent41 A Red Team run's findings were exported (SARIF or JSON). Ids, the
+// format and a count: never a finding.
 type AuditLogEvent41 struct {
-	// Data Audit payload for a change of an environment's Red Team settings.
-	Data RedTeamSettingsChangedLog `json:"data"`
-	Type AuditLogEvent41Type       `json:"type"`
+	// Data Audit payload for an export of a Red Team run's findings. The actor is
+	// the enclosing request's `oauth_id`.
+	Data RedTeamFindingsExportedLog `json:"data"`
+	Type AuditLogEvent41Type        `json:"type"`
 }
 
 // AuditLogEvent41Type defines model for AuditLogEvent.41.Type.
 type AuditLogEvent41Type string
 
-// AuditLogEvent42 A Red Team schedule was disabled because its owner no longer holds
-// `red_team:manage` on its environment (ADR-0066 D8, LIF-7).
+// AuditLogEvent42 defines model for .
 type AuditLogEvent42 struct {
-	// Data Audit payload for a Red Team schedule the console disabled. The actor is
-	// the schedule's owner, the principal who lost the permission.
-	Data RedTeamScheduleDisabledLog `json:"data"`
+	// Data Audit payload for a Red Team finding handed to a coding agent in the
+	// caller's workstation (ADR-0066 S10). Ids only: never the finding's text,
+	// never the prompt. The actor is the enclosing request's `oauth_id`.
+	Data RedTeamFindingHandedOffLog `json:"data"`
 	Type AuditLogEvent42Type        `json:"type"`
 }
 
 // AuditLogEvent42Type defines model for AuditLogEvent.42.Type.
 type AuditLogEvent42Type string
 
-// AuditLogEvent43 A bucket was created through the console's REST door or s0's
-// delegated `CreateBucket`, with the options it was created with
-// (versioning, tag keys, lifecycle rule ids, Object Lock). Written once
-// the creation succeeded; never for one rolled back.
+// AuditLogEvent43 defines model for .
 type AuditLogEvent43 struct {
-	// Data Audit payload of a bucket creation: who created it, where, and with what.
-	// Tag keys are recorded, never their values.
-	Data BucketCreatedLog    `json:"data"`
-	Type AuditLogEvent43Type `json:"type"`
+	// Data Audit payload for a change of an environment's Red Team settings.
+	Data RedTeamSettingsChangedLog `json:"data"`
+	Type AuditLogEvent43Type       `json:"type"`
 }
 
 // AuditLogEvent43Type defines model for AuditLogEvent.43.Type.
 type AuditLogEvent43Type string
 
-// AuditLogEvent44 A locked bucket's default retention was set, changed or cleared,
-// through the console or s0's delegated `PutObjectLockConfiguration`.
+// AuditLogEvent44 A Red Team schedule was disabled because its owner no longer holds
+// `red_team:manage` on its environment (ADR-0066 D8, LIF-7).
 type AuditLogEvent44 struct {
-	// Data Audit payload of a default retention change on a locked bucket.
-	Data BucketObjectLockUpdatedLog `json:"data"`
+	// Data Audit payload for a Red Team schedule the console disabled. The actor is
+	// the schedule's owner, the principal who lost the permission.
+	Data RedTeamScheduleDisabledLog `json:"data"`
 	Type AuditLogEvent44Type        `json:"type"`
 }
 
 // AuditLogEvent44Type defines model for AuditLogEvent.44.Type.
 type AuditLogEvent44Type string
 
-// AuditLogEvent45 A bucket's lifecycle rules were replaced or removed, through the
-// console or s0's delegated lifecycle operations: rules can delete data,
-// so every change is on the record.
+// AuditLogEvent45 A bucket was created through the console's REST door or s0's
+// delegated `CreateBucket`, with the options it was created with
+// (versioning, tag keys, lifecycle rule ids, Object Lock). Written once
+// the creation succeeded; never for one rolled back.
 type AuditLogEvent45 struct {
-	// Data Audit payload of a lifecycle change: the rules before and after.
-	Data BucketLifecycleUpdatedLog `json:"data"`
-	Type AuditLogEvent45Type       `json:"type"`
+	// Data Audit payload of a bucket creation: who created it, where, and with what.
+	// Tag keys are recorded, never their values.
+	Data BucketCreatedLog    `json:"data"`
+	Type AuditLogEvent45Type `json:"type"`
 }
 
 // AuditLogEvent45Type defines model for AuditLogEvent.45.Type.
 type AuditLogEvent45Type string
+
+// AuditLogEvent46 A locked bucket's default retention was set, changed or cleared,
+// through the console or s0's delegated `PutObjectLockConfiguration`.
+type AuditLogEvent46 struct {
+	// Data Audit payload of a default retention change on a locked bucket.
+	Data BucketObjectLockUpdatedLog `json:"data"`
+	Type AuditLogEvent46Type        `json:"type"`
+}
+
+// AuditLogEvent46Type defines model for AuditLogEvent.46.Type.
+type AuditLogEvent46Type string
+
+// AuditLogEvent47 A bucket's lifecycle rules were replaced or removed, through the
+// console or s0's delegated lifecycle operations: rules can delete data,
+// so every change is on the record.
+type AuditLogEvent47 struct {
+	// Data Audit payload of a lifecycle change: the rules before and after.
+	Data BucketLifecycleUpdatedLog `json:"data"`
+	Type AuditLogEvent47Type       `json:"type"`
+}
+
+// AuditLogEvent47Type defines model for AuditLogEvent.47.Type.
+type AuditLogEvent47Type string
+
+// AuditLogEvent48 An organization admin changed where the organization's SFTP front is
+// reachable from (ADR-0067 D2): publishing it opens the object storage
+// to the internet. Recorded before any zone is written, best-effort like
+// S3 session issuance: a platform without the audit pipeline still lets
+// the change through.
+type AuditLogEvent48 struct {
+	// Data Audit payload for an organization admin's SFTP exposure change. Recorded
+	// once per request that moves at least one zone, before any zone is written;
+	// a request that moves none records nothing.
+	//
+	// Zones can disagree before the change (one written by an earlier request,
+	// another not reached by the feature sync yet), so the previous exposure is
+	// recorded per zone rather than as one value. Zones already at the requested
+	// exposure are left out: they did not change.
+	Data SftpExposureChangedLog `json:"data"`
+	Type AuditLogEvent48Type    `json:"type"`
+}
+
+// AuditLogEvent48Type defines model for AuditLogEvent.48.Type.
+type AuditLogEvent48Type string
+
+// AuditLogEvent49 An SFTP account was created (ADR-0067 D7). Best-effort emitter,
+// recorded before the account is provisioned.
+type AuditLogEvent49 struct {
+	// Data An SFTP account was created, with its first keys.
+	Data SftpAccountCreatedLog `json:"data"`
+	Type AuditLogEvent49Type   `json:"type"`
+}
+
+// AuditLogEvent49Type defines model for AuditLogEvent.49.Type.
+type AuditLogEvent49Type string
+
+// AuditLogEvent50 An SFTP account was deleted.
+type AuditLogEvent50 struct {
+	// Data An SFTP account, its identity and its grants were deleted.
+	Data SftpAccountDeletedLog `json:"data"`
+	Type AuditLogEvent50Type   `json:"type"`
+}
+
+// AuditLogEvent50Type defines model for AuditLogEvent.50.Type.
+type AuditLogEvent50Type string
+
+// AuditLogEvent51 An SFTP account's access, bucket, prefix or source restriction changed.
+type AuditLogEvent51 struct {
+	// Data The access, bucket, prefix or source restriction of an SFTP account
+	// changed. Only the fields the change touches are present, as
+	// `{ previous, current }` pairs.
+	Data SftpAccountUpdatedLog `json:"data"`
+	Type AuditLogEvent51Type   `json:"type"`
+}
+
+// AuditLogEvent51Type defines model for AuditLogEvent.51.Type.
+type AuditLogEvent51Type string
+
+// AuditLogEvent52 An SSH key was authorized on an SFTP account (fingerprint only).
+type AuditLogEvent52 struct {
+	// Data An SSH public key was authorized on an SFTP account.
+	Data SftpKeyAddedLog     `json:"data"`
+	Type AuditLogEvent52Type `json:"type"`
+}
+
+// AuditLogEvent52Type defines model for AuditLogEvent.52.Type.
+type AuditLogEvent52Type string
+
+// AuditLogEvent53 An authorized SSH key of an SFTP account was revoked (fingerprint only).
+type AuditLogEvent53 struct {
+	// Data An authorized key of an SFTP account was revoked.
+	Data SftpKeyRevokedLog   `json:"data"`
+	Type AuditLogEvent53Type `json:"type"`
+}
+
+// AuditLogEvent53Type defines model for AuditLogEvent.53.Type.
+type AuditLogEvent53Type string
 
 // AuditLogEventType defines model for AuditLogEventType.
 type AuditLogEventType string
@@ -12382,6 +13160,10 @@ type AuditLogPageListAuditLogItem struct {
 	// Rows older than this were not searched.
 	WindowStart time.Time `json:"window_start"`
 }
+
+// AuditLogProtocol The protocol an object-storage gateway decision was served over: `sftp` for the SFTP
+// front, `s3` for the S3 API (whose records carry no `protocol` at all).
+type AuditLogProtocol string
 
 // AuthorizePreviewResponse What the caller must do next to hold a usable preview capability.
 type AuthorizePreviewResponse struct {
@@ -12634,9 +13416,9 @@ type BifrostEventsResponse struct {
 	// NextCursor Opaque cursor for the next page; `None` when this was the last page.
 	NextCursor *string `json:"next_cursor,omitempty"`
 
-	// Range Time range selector for metrics and logs queries.
-	Range MetricsRange `json:"range"`
-	Start int64        `json:"start"`
+	// Range The preset read (`1h`…), or `custom` for an explicit `from`/`to`.
+	Range string `json:"range"`
+	Start int64  `json:"start"`
 }
 
 // BifrostFeatureStatusResponse defines model for BifrostFeatureStatusResponse.
@@ -12672,9 +13454,9 @@ type BifrostOverviewResponse struct {
 	P95DurationMs      *float64 `json:"p95_duration_ms,omitempty"`
 	P99DurationMs      *float64 `json:"p99_duration_ms,omitempty"`
 
-	// Range Time range selector for metrics and logs queries.
-	Range MetricsRange `json:"range"`
-	Start int64        `json:"start"`
+	// Range The preset read (`1h`…), or `custom` for an explicit `from`/`to`.
+	Range string `json:"range"`
+	Start int64  `json:"start"`
 
 	// TotalBytes `None` under the same empty-window rule as `total_rows`; also honestly
 	// PARTIAL by construction — `bytes_scanned` is Trino-only (ADR-0022:
@@ -12699,15 +13481,17 @@ type BifrostTimeseriesPointDto struct {
 
 // BifrostTimeseriesResponse defines model for BifrostTimeseriesResponse.
 type BifrostTimeseriesResponse struct {
-	End int64 `json:"end"`
+	// BucketSeconds Seconds one point covers: each `ts` is the start of a bucket this long.
+	BucketSeconds int64 `json:"bucket_seconds"`
+	End           int64 `json:"end"`
 
 	// Metric Which counter `GET .../bifrost/timeseries` buckets over time.
 	Metric TimeseriesMetric            `json:"metric"`
 	Points []BifrostTimeseriesPointDto `json:"points"`
 
-	// Range Time range selector for metrics and logs queries.
-	Range MetricsRange `json:"range"`
-	Start int64        `json:"start"`
+	// Range The preset read (`1h`…), or `custom` for an explicit `from`/`to`.
+	Range string `json:"range"`
+	Start int64  `json:"start"`
 }
 
 // BifrostTopResponse defines model for BifrostTopResponse.
@@ -12724,8 +13508,8 @@ type BifrostTopResponse struct {
 	Dimension TopDimension `json:"dimension"`
 	End       int64        `json:"end"`
 
-	// Range Time range selector for metrics and logs queries.
-	Range MetricsRange       `json:"range"`
+	// Range The preset read (`1h`…), or `custom` for an explicit `from`/`to`.
+	Range string             `json:"range"`
 	Rows  []BifrostTopRowDto `json:"rows"`
 	Start int64              `json:"start"`
 }
@@ -13531,6 +14315,12 @@ type ComputeDockCrdSpecResponse struct {
 	RestApiEnabled         bool                      `json:"rest_api_enabled"`
 	RestApiReplicas        int32                     `json:"rest_api_replicas"`
 	Version                *string                   `json:"version,omitempty"`
+
+	// VolumeBackupEnabled Whether the shared `/home` is backed up (`spec.volumeBackup`).
+	VolumeBackupEnabled bool `json:"volume_backup_enabled"`
+
+	// VolumeBackupTarget The backup target (its name) the `/home` points go to, `null` for the platform's.
+	VolumeBackupTarget *string `json:"volume_backup_target,omitempty"`
 }
 
 // ComputeDockPartitionStatus Live node counts for one partition, mirrored from the CRD status by the
@@ -13824,6 +14614,21 @@ type ContainerAppCrdSpecResponse struct {
 	// `network.port` for an app that predates `ports`. `null` once neither
 	// exists — a raw TCP/UDP app has no port to single out.
 	Port *int32 `json:"port,omitempty"`
+
+	// PortForward Whether port forwarding (`spec.portForward`, ADR-0062) is on for this
+	// app: principals holding `container_app:port_forward` on it can open
+	// tunnels to its TCP ports. Tunnels open only while the platform's rules
+	// allow them too (`port_forward_allowed`). Absent (an older console)
+	// reads as off.
+	PortForward *bool `json:"port_forward,omitempty"`
+
+	// PortForwardAllowed Whether the platform allows port forwarding for this app's
+	// organization: the effective `container_apps_port_forward` security
+	// rule, which folds in the platform-wide `port_forward` rule and the
+	// availability. Off means a platform administrator must allow it before
+	// the owner's flag (`port_forward`) can take effect. Read-only, never
+	// accepted as input. An older console does not send it.
+	PortForwardAllowed *bool `json:"port_forward_allowed,omitempty"`
 
 	// Ports Every port the app publishes, with the deprecated single-`port` form
 	// already folded in — an app that has never been edited since `ports`
@@ -14929,6 +15734,11 @@ type CreateComputeDockCrdRequestBody struct {
 	// granted to the environment, `422` when it is not ready or is not
 	// `ReadWriteMany`.
 	VolumeBackend *string `json:"volume_backend,omitempty"`
+
+	// VolumeBackup Whether the volumes of an app or a workstation are backed up. At creation, omitting it
+	// creates the resource without backups (with them while the `volume_backups_required` rule is
+	// on); on an edit, omitting it leaves the choice unchanged.
+	VolumeBackup *VolumeBackupInput `json:"volume_backup,omitempty"`
 }
 
 // CreateConnectorIngestRequest Connector-based ingest pipeline request: run an opendata connector and load
@@ -15046,6 +15856,13 @@ type CreateContainerAppCrdRequestBody struct {
 	// Port **Deprecated — use `ports`.** With `ports` omitted, it becomes the
 	// app's single `http` port; it is never written to the CR itself.
 	Port *int32 `json:"port,omitempty"`
+
+	// PortForward Port forwarding (ADR-0062): `true` lets principals holding
+	// `container_app:port_forward` on this app open tunnels to its TCP ports
+	// with `hfctl port-forward app/<slug> <port>`. Omit, or `false`, to keep
+	// it off. `true` is refused with 403 `PORT_FORWARD_DISABLED` while the
+	// platform administrator keeps the `container_apps_port_forward` rule off.
+	PortForward *bool `json:"port_forward,omitempty"`
 
 	// Ports Ports the container listens on. When present this replaces `port`.
 	// Omitted along with `port`, or empty, the app listens on no port, which
@@ -15754,6 +16571,14 @@ type CreateHfKeyValueCacheCrdRequestBody struct {
 	// with a letter or digit, only letters/digits/hyphens in between.
 	Name string `json:"name"`
 
+	// PortForward Port forwarding (ADR-0062): `true` lets principals holding
+	// `hf_key_value_cache:port_forward` on this cache open tunnels to its
+	// port with `hfctl port-forward cache/<name> 6379`. Omit, or `false`, to
+	// keep it off (it is never defaulted). `true` is refused with 403
+	// `PORT_FORWARD_DISABLED` while the platform administrator keeps the
+	// `key_value_caches_port_forward` rule off.
+	PortForward *bool `json:"port_forward,omitempty"`
+
 	// Resources Resource requests and limits for the container.
 	//
 	// `limits.cpu` is intentionally omitted from most defaults: an unset CPU limit
@@ -15998,6 +16823,14 @@ type CreateManagedPostgresqlCrdRequestBody struct {
 	// for an *idle* database — a busy one fills segments and ships faster on its
 	// own.
 	Pitr *PitrRequest `json:"pitr,omitempty"`
+
+	// PortForward ADR-0062: lets principals holding `managed_postgresql:port_forward` on
+	// this database open `hfctl port-forward` tunnels to its PostgreSQL port.
+	// Absent is off, and the field stays absent in the resource: it is never
+	// defaulted. `true` is refused with 403 `PORT_FORWARD_DISABLED` while the
+	// platform administrator keeps the `managed_postgresql_port_forward`
+	// security rule off.
+	PortForward *bool `json:"port_forward,omitempty"`
 
 	// Restore Optional restore descriptor: bootstrap the new database from an existing
 	// backup, or from a source database's continuous archive, instead of
@@ -16831,6 +17664,28 @@ type CreateSessionResponse struct {
 	Workspace *SessionWorkspace `json:"workspace,omitempty"`
 }
 
+// CreateSftpAccountRequest defines model for CreateSftpAccountRequest.
+type CreateSftpAccountRequest struct {
+	// Access What an account's login may do in its home. Stored as text, and mapped to
+	// bucket grants by the extension (`hf_console_sftp::domain::access_grants`).
+	Access SftpAccess `json:"access"`
+
+	// AllowedSourceCidrs Absent: no restriction. `[]`: no source allowed.
+	AllowedSourceCidrs *[]string `json:"allowed_source_cidrs,omitempty"`
+
+	// AuthorizedKeys At least one.
+	AuthorizedKeys []SftpKeyInput `json:"authorized_keys"`
+
+	// Bucket An existing bucket of this environment.
+	Bucket string `json:"bucket"`
+
+	// Login `^[a-z0-9][a-z0-9._-]{0,63}$`, unique in the organization, immutable.
+	Login string `json:"login"`
+
+	// Prefix Empty (the whole bucket), or canonical and `/`-terminated.
+	Prefix *string `json:"prefix,omitempty"`
+}
+
 // CreateSharePointPipelineRequest Create a SharePoint connector: copy files from a SharePoint document library
 // into an S3 bucket, optionally extracting their text into an Iceberg table.
 //
@@ -17059,6 +17914,11 @@ type CreateVirtualMachineCrdRequestBody struct {
 	// `PORT_FORWARD_DISABLED` while the platform keeps port forwarding off.
 	PortForward *bool `json:"port_forward,omitempty"`
 
+	// RootDiskVolumeBackend The volume backend of the root disk. Absent lets the platform choose
+	// (the environment, organization or platform default, else the cluster's
+	// default storage class). Fixed at creation.
+	RootDiskVolumeBackend *string `json:"root_disk_volume_backend,omitempty"`
+
 	// Running Whether the VM should be running after creation.
 	Running *bool `json:"running,omitempty"`
 
@@ -17068,6 +17928,11 @@ type CreateVirtualMachineCrdRequestBody struct {
 	// UserDataSecretName Name of a secret-manager entry holding cloud-init user-data. Consumed
 	// once at first boot, so it cannot be changed afterwards.
 	UserDataSecretName *string `json:"user_data_secret_name,omitempty"`
+
+	// VolumeBackup Whether the volumes of an app or a workstation are backed up. At creation, omitting it
+	// creates the resource without backups (with them while the `volume_backups_required` rule is
+	// on); on an edit, omitting it leaves the choice unchanged.
+	VolumeBackup *VolumeBackupInput `json:"volume_backup,omitempty"`
 }
 
 // CreateVirtualMachineUserCrdRequestBody defines model for CreateVirtualMachineUserCrdRequestBody.
@@ -17108,6 +17973,11 @@ type CreateVolumeCrdRequestBody struct {
 	// VolumeBackend The volume backend to place the volume on. Absent lets the platform
 	// choose (the environment, organization or platform default).
 	VolumeBackend *string `json:"volume_backend,omitempty"`
+
+	// VolumeBackup Whether the volumes of an app or a workstation are backed up. At creation, omitting it
+	// creates the resource without backups (with them while the `volume_backups_required` rule is
+	// on); on an edit, omitting it leaves the choice unchanged.
+	VolumeBackup *VolumeBackupInput `json:"volume_backup,omitempty"`
 }
 
 // CreateVolumeRestoreRequest `POST /volume-restores`.
@@ -17372,12 +18242,19 @@ type CustomMetricSeriesDto struct {
 
 // CustomMetricsQueryRequest Body of a custom-metrics query.
 type CustomMetricsQueryRequest struct {
+	// From Start of an explicit window, RFC 3339. Given with `to`.
+	From *time.Time `json:"from,omitempty"`
+
 	// Query A PromQL expression, at most 2000 characters. Every series selector in
 	// it is confined, server-side, to this app's own series.
 	Query string `json:"query"`
 
 	// Range Time range selector for metrics and logs queries.
-	Range MetricsRange `json:"range"`
+	Range *MetricsRange `json:"range,omitempty"`
+
+	// To End of an explicit window, RFC 3339, after `from`. The window is fitted
+	// (read up to now, its newest 30 days, at least one step) and echoed.
+	To *time.Time `json:"to,omitempty"`
 }
 
 // CustomMetricsQueryResponse defines model for CustomMetricsQueryResponse.
@@ -18327,6 +19204,24 @@ type DevWorkstationTranscriptEntry struct {
 	Event      map[string]interface{} `json:"event"`
 	Id         openapi_types.UUID     `json:"id"`
 	RecordedAt time.Time              `json:"recorded_at"`
+}
+
+// DigestSignature The status of one digest, for the registry and workload views.
+type DigestSignature struct {
+	Digest  string   `json:"digest"`
+	Signed  bool     `json:"signed"`
+	Signers []string `json:"signers"`
+}
+
+// DigestSignaturesRequest defines model for DigestSignaturesRequest.
+type DigestSignaturesRequest struct {
+	// Digests Image manifest digests (`sha256:…`), at most 200.
+	Digests []string `json:"digests"`
+}
+
+// DigestSignaturesResponse defines model for DigestSignaturesResponse.
+type DigestSignaturesResponse struct {
+	Signatures []DigestSignature `json:"signatures"`
 }
 
 // DiscardRequest defines model for DiscardRequest.
@@ -20448,6 +21343,21 @@ type HfKeyValueCacheCrdSpecResponse struct {
 	Maxmemory       *string `json:"maxmemory,omitempty"`
 	MaxmemoryPolicy *string `json:"maxmemory_policy,omitempty"`
 
+	// PortForward Whether port forwarding (`spec.portForward`, ADR-0062) is on for this
+	// cache: principals holding `hf_key_value_cache:port_forward` on it can
+	// open a tunnel to its port. Tunnels open only while the platform's rules
+	// allow them too (`port_forward_allowed`). Absent (an older console)
+	// reads as off.
+	PortForward *bool `json:"port_forward,omitempty"`
+
+	// PortForwardAllowed Whether the platform allows port forwarding for this cache's
+	// organization: the effective `key_value_caches_port_forward` security
+	// rule, which folds in the platform-wide `port_forward` rule and the
+	// availability. Off means a platform administrator must allow it before
+	// the owner's flag (`port_forward`) can take effect. Read-only, never
+	// accepted as input.
+	PortForwardAllowed *bool `json:"port_forward_allowed,omitempty"`
+
 	// Resources Resource requests and limits for the container.
 	//
 	// `limits.cpu` is intentionally omitted from most defaults: an unset CPU limit
@@ -22129,10 +23039,24 @@ type ManagedPostgresqlCrdSpecResponse struct {
 
 	// PlatformPlaced The platform chooses its backup target (`spec.backupPlacement:
 	// platform`), whether or not it has placed it on one yet.
-	PlatformPlaced bool    `json:"platform_placed"`
-	StorageClass   *string `json:"storage_class,omitempty"`
-	StorageSize    string  `json:"storage_size"`
-	Version        string  `json:"version"`
+	PlatformPlaced bool `json:"platform_placed"`
+
+	// PortForward ADR-0062: `spec.portForward` is on, so principals holding
+	// `managed_postgresql:port_forward` on this database may open
+	// `hfctl port-forward` tunnels to its PostgreSQL port. `false` when the
+	// owner never set it. Absent (an older console) reads as off.
+	PortForward *bool `json:"port_forward,omitempty"`
+
+	// PortForwardAllowed Whether the effective `managed_postgresql_port_forward` security rule
+	// lets the flag take effect for this organization (it folds in the
+	// platform-wide `port_forward` rule and the availability). Off means
+	// port forwarding is disabled by the platform administrator, whatever
+	// `port_forward` says. Read-only, never accepted as input. An older
+	// console does not send it.
+	PortForwardAllowed *bool   `json:"port_forward_allowed,omitempty"`
+	StorageClass       *string `json:"storage_class,omitempty"`
+	StorageSize        string  `json:"storage_size"`
+	Version            string  `json:"version"`
 }
 
 // ManagedPostgresqlExtensionsResponse defines model for ManagedPostgresqlExtensionsResponse.
@@ -22935,8 +23859,9 @@ type ModelUsage struct {
 
 // ModelUsageTimePoint One point of the consumption-over-time series, for a single model.
 //
-// `ts` is the bucket timestamp (unix secs) — the hour start for the History
-// rollup, the step end for Realtime. A bucket carries one point per model that
+// `ts` is the bucket timestamp (unix secs): the bucket start for History, the
+// step end for Realtime. The bucket width is in the `x-usage-step-seconds`
+// response header. A bucket carries one point per model that
 // saw traffic, so the chart can draw a series per model; a model with no usage
 // in a bucket is simply absent from it.
 type ModelUsageTimePoint struct {
@@ -23521,6 +24446,7 @@ type OPADecisionLog struct {
 	RequestContext *map[string]interface{} `json:"request_context,omitempty"`
 	RequestedBy    string                  `json:"requested_by"`
 	Result         *map[string]interface{} `json:"result,omitempty"`
+	SessionEvent   *map[string]interface{} `json:"session_event,omitempty"`
 	SpanId         *string                 `json:"span_id,omitempty"`
 	Timestamp      string                  `json:"timestamp"`
 	TraceId        *string                 `json:"trace_id,omitempty"`
@@ -23892,6 +24818,9 @@ type Org struct {
 	Name              string `json:"name"`
 	Slug              string `json:"slug"`
 }
+
+// OrgAiUsageGroupBy What an organization's usage is split on.
+type OrgAiUsageGroupBy string
 
 // OrgCvePolicyView An organization's view: what applies to it, and its own rules.
 type OrgCvePolicyView struct {
@@ -24448,6 +25377,11 @@ type PatchComputeDockCrdRequestBody struct {
 
 	// Version Replace the Slinky image tag. `None` leaves it as-is.
 	Version *string `json:"version,omitempty"`
+
+	// VolumeBackup Whether the volumes of an app or a workstation are backed up. At creation, omitting it
+	// creates the resource without backups (with them while the `volume_backups_required` rule is
+	// on); on an edit, omitting it leaves the choice unchanged.
+	VolumeBackup *VolumeBackupInput `json:"volume_backup,omitempty"`
 }
 
 // PatchComputeDockCrdResponse defines model for PatchComputeDockCrdResponse.
@@ -24585,6 +25519,15 @@ type PatchContainerAppCrdRequestBody struct {
 	// never written to the CR itself.
 	Port *int32 `json:"port,omitempty"`
 
+	// PortForward Turn port forwarding (ADR-0062) on (`true`) or off (`false`) for this
+	// app: while on, principals holding `container_app:port_forward` on it can
+	// open tunnels to its TCP ports with `hfctl port-forward app/<slug> <port>`.
+	// Omit to leave it unchanged. `true` is refused with 403
+	// `PORT_FORWARD_DISABLED` while the platform keeps the
+	// `container_apps_port_forward` rule off, and with 400 for an app that
+	// backs a dev workstation; `false` is always accepted.
+	PortForward *bool `json:"port_forward,omitempty"`
+
 	// Ports Ports the container listens on. PATCH semantics: `null` (omit) leaves
 	// existing entries alone; an array replaces the full list and drops the
 	// deprecated `port`, an empty one leaving the app listening on no port,
@@ -24702,6 +25645,12 @@ type PatchHfKeyValueCacheCrdRequestBody struct {
 	// MaxmemoryPolicy Valkey eviction policy.
 	MaxmemoryPolicy *string `json:"maxmemory_policy,omitempty"`
 
+	// PortForward Port forwarding (ADR-0062). `Some(v)` sets `spec.portForward` to `v`
+	// (`false` is written, not dropped); absent leaves it as it is. `true` is
+	// refused with 403 `PORT_FORWARD_DISABLED` while the platform
+	// administrator keeps the `key_value_caches_port_forward` rule off.
+	PortForward *bool `json:"port_forward,omitempty"`
+
 	// Resources Resource requests and limits for the container.
 	//
 	// `limits.cpu` is intentionally omitted from most defaults: an unset CPU limit
@@ -24777,6 +25726,15 @@ type PatchManagedPostgresqlCrdRequestBody struct {
 	// for an *idle* database — a busy one fills segments and ships faster on its
 	// own.
 	Pitr *PitrRequest `json:"pitr,omitempty"`
+
+	// PortForward ADR-0062: `true` lets principals holding
+	// `managed_postgresql:port_forward` on this database open
+	// `hfctl port-forward` tunnels to its PostgreSQL port; `false` turns it
+	// off (written to the resource as `false`). `None` leaves it unchanged.
+	// `true` is refused with 403 `PORT_FORWARD_DISABLED` while the platform
+	// administrator keeps the `managed_postgresql_port_forward` security rule
+	// off; `false` is always accepted.
+	PortForward *bool `json:"port_forward,omitempty"`
 
 	// StorageCapacity Storage capacity in GB (1-30)
 	StorageCapacity *int32 `json:"storage_capacity,omitempty"`
@@ -24893,6 +25851,26 @@ type PatchOrgStorageRequest struct {
 	StorageQuotaGb *int32 `json:"storage_quota_gb,omitempty"`
 }
 
+// PatchSftpAccountRequest defines model for PatchSftpAccountRequest.
+type PatchSftpAccountRequest struct {
+	// Access What an account's login may do in its home. Stored as text, and mapped to
+	// bucket grants by the extension (`hf_console_sftp::domain::access_grants`).
+	Access *SftpAccess `json:"access,omitempty"`
+
+	// AllowedSourceCidrs Absent leaves the restriction alone; `null` lifts it; `[]` allows no
+	// source.
+	AllowedSourceCidrs *[]string `json:"allowed_source_cidrs,omitempty"`
+	Bucket             *string   `json:"bucket,omitempty"`
+	Prefix             *string   `json:"prefix,omitempty"`
+}
+
+// PatchSftpSettingsRequest The organization admin's SFTP choice. The exposure is required: the
+// console never picks one on the caller's behalf.
+type PatchSftpSettingsRequest struct {
+	// Exposure Where an organization's SFTP front is reachable from.
+	Exposure SftpExposure `json:"exposure"`
+}
+
 // PatchVirtualMachineCrdRequestBody defines model for PatchVirtualMachineCrdRequestBody.
 type PatchVirtualMachineCrdRequestBody struct {
 	// Description Optional description (DB-only, not stored in CRD).
@@ -24918,6 +25896,11 @@ type PatchVirtualMachineCrdRequestBody struct {
 
 	// Tags User-defined tags (DB-only, not stored in CRD).
 	Tags *[]string `json:"tags,omitempty"`
+
+	// VolumeBackup Whether the volumes of an app or a workstation are backed up. At creation, omitting it
+	// creates the resource without backups (with them while the `volume_backups_required` rule is
+	// on); on an edit, omitting it leaves the choice unchanged.
+	VolumeBackup *VolumeBackupInput `json:"volume_backup,omitempty"`
 }
 
 // PatchVolumeCrdRequestBody defines model for PatchVolumeCrdRequestBody.
@@ -24928,6 +25911,11 @@ type PatchVolumeCrdRequestBody struct {
 	// SizeGib The new size in GiB. A volume can only grow, and only when its storage
 	// class supports expansion.
 	SizeGib *int32 `json:"size_gib,omitempty"`
+
+	// VolumeBackup Whether the volumes of an app or a workstation are backed up. At creation, omitting it
+	// creates the resource without backups (with them while the `volume_backups_required` rule is
+	// on); on an edit, omitting it leaves the choice unchanged.
+	VolumeBackup *VolumeBackupInput `json:"volume_backup,omitempty"`
 }
 
 // PendingPermission One opencode permission request that is CURRENTLY pending (awaiting a user
@@ -25434,15 +26422,67 @@ type Platform struct {
 }
 
 // PlatformAdminActionLog Audit payload for a cockpit mutation. `actor` is the platform admin's
-// email (fallback: Keycloak sub); `action` is a stable machine key
+// validated token subject (`sub`); the email, when the token carries one, is
+// beside it in `actor_email`. Rows written before `actor_email` existed hold
+// the email (or the subject) in `actor` and no `actor_email`, and so do the rows of the
+// internal CVE policy routes until #5896; `action` is a stable machine key
 // (`quota_profile_assigned`, `custom_limits_updated`, `feature_override_set`,
 // `feature_override_cleared`); `details` carries the action-specific payload
 // as string key/values (new plan slug, the limits written, the flag…) —
 // stringly-typed so the event enum keeps its `Eq` derive.
 type PlatformAdminActionLog struct {
-	Action  string                 `json:"action"`
-	Actor   string                 `json:"actor"`
-	Details map[string]interface{} `json:"details"`
+	Action string `json:"action"`
+	Actor  string `json:"actor"`
+
+	// ActorEmail The platform admin's email when the token carries one: informational,
+	// the IdP lets the user change it.
+	ActorEmail *string                `json:"actor_email,omitempty"`
+	Details    map[string]interface{} `json:"details"`
+}
+
+// PlatformUplinkAction What a [`PlatformUplinkEventLog`] records. Closed: each writer accepts
+// one subset ([`Self::subset`]) and refuses the others.
+type PlatformUplinkAction string
+
+// PlatformUplinkActorKind Who wrote a [`PlatformUplinkEventLog`].
+type PlatformUplinkActorKind string
+
+// PlatformUplinkEventLog Audit payload of the platform uplink (ADR-0071). Rows carry no
+// organization and the nil `oauth_id`: the actor is here.
+type PlatformUplinkEventLog struct {
+	// Action What a [`PlatformUplinkEventLog`] records. Closed: each writer accepts
+	// one subset ([`Self::subset`]) and refuses the others.
+	Action PlatformUplinkAction `json:"action"`
+
+	// Actor The platform admin's validated token subject (`sub`), or the uplink's
+	// ServiceAccount username as the token review reported it.
+	Actor string `json:"actor"`
+
+	// ActorEmail The platform admin's email when the token carries one: informational,
+	// the IdP lets the user change it. Never set for an uplink or the console.
+	ActorEmail *string `json:"actor_email,omitempty"`
+
+	// ActorKind Who wrote a [`PlatformUplinkEventLog`].
+	ActorKind PlatformUplinkActorKind `json:"actor_kind"`
+	CloseCode *int32                  `json:"close_code,omitempty"`
+
+	// DataClass The class of an `uplink_read` or `day_sent` record.
+	DataClass         *string             `json:"data_class,omitempty"`
+	DataClasses       *[]string           `json:"data_classes,omitempty"`
+	Day               *openapi_types.Date `json:"day,omitempty"`
+	EndpointHost      *string             `json:"endpoint_host,omitempty"`
+	Generation        *int64              `json:"generation,omitempty"`
+	KeyId             *string             `json:"key_id,omitempty"`
+	LineCount         *int32              `json:"line_count,omitempty"`
+	OrganizationCount *int32              `json:"organization_count,omitempty"`
+	OrganizationScope *string             `json:"organization_scope,omitempty"`
+	PartCount         *int32              `json:"part_count,omitempty"`
+
+	// Reason `UplinkFailure::as_str()`.
+	Reason    *string `json:"reason,omitempty"`
+	Revision  *int64  `json:"revision,omitempty"`
+	Uplink    string  `json:"uplink"`
+	UplinkUid *string `json:"uplink_uid,omitempty"`
 }
 
 // PolicyMode defines model for PolicyMode.
@@ -26096,6 +27136,21 @@ type QuotaUsageItemResponse struct {
 // tenant.
 type RabbitMqPlugin string
 
+// RedTeamActivityEventResponse One tool call of an audit agent. Tokens only: an agent label of the
+// runner's (`coordinator`, `agent-<n>`), a tool, and what it worked on (a path
+// in the audited repository, or under `out/`, `prior/`, `skill/`; a search
+// pattern; the kind of agent a `task` delegated to). Never the model's prose.
+// Render it as text.
+type RedTeamActivityEventResponse struct {
+	Agent  string    `json:"agent"`
+	At     time.Time `json:"at"`
+	Target *string   `json:"target,omitempty"`
+
+	// Tool `read`, `grep`, `glob`, `list`, `task`, `write`, `edit`, `todowrite`
+	// or `hf_validate`.
+	Tool string `json:"tool"`
+}
+
 // RedTeamCondition defines model for RedTeamCondition.
 type RedTeamCondition struct {
 	Description string        `json:"description"`
@@ -26440,6 +27495,16 @@ type RedTeamRepositoryTrendResponse struct {
 	RepositoryId openapi_types.UUID  `json:"repository_id"`
 }
 
+// RedTeamRunActivityResponse What a running audit's agents did lately, newest last.
+type RedTeamRunActivityResponse struct {
+	// Agents Agents seen so far, the coordinator included.
+	Agents int32                          `json:"agents"`
+	Events []RedTeamActivityEventResponse `json:"events"`
+
+	// FilesRead Distinct files read so far.
+	FilesRead int32 `json:"files_read"`
+}
+
 // RedTeamRunCancelledLog Audit payload for a cancelled Red Team run.
 type RedTeamRunCancelledLog struct {
 	HarborId     openapi_types.UUID `json:"harbor_id"`
@@ -26480,11 +27545,13 @@ type RedTeamRunRequestedLog struct {
 
 // RedTeamRunResponse One run, as `red_team:read` sees it.
 type RedTeamRunResponse struct {
-	AgentsSpent     *int32    `json:"agents_spent,omitempty"`
-	BudgetRequested *int32    `json:"budget_requested,omitempty"`
-	BudgetResolved  *int32    `json:"budget_resolved,omitempty"`
-	CreatedAt       time.Time `json:"created_at"`
-	DeadlineAt      time.Time `json:"deadline_at"`
+	// Activity What a running audit's agents did lately, newest last.
+	Activity        *RedTeamRunActivityResponse `json:"activity,omitempty"`
+	AgentsSpent     *int32                      `json:"agents_spent,omitempty"`
+	BudgetRequested *int32                      `json:"budget_requested,omitempty"`
+	BudgetResolved  *int32                      `json:"budget_resolved,omitempty"`
+	CreatedAt       time.Time                   `json:"created_at"`
+	DeadlineAt      time.Time                   `json:"deadline_at"`
 
 	// FailureReason Why a run failed: the operator's reason, or the console's own.
 	FailureReason *RedTeamRunFailure `json:"failure_reason,omitempty"`
@@ -27134,13 +28201,18 @@ type ResourceLogsResponse struct {
 
 // ResourceMetricsResponse defines model for ResourceMetricsResponse.
 type ResourceMetricsResponse struct {
-	End          int64            `json:"end"`
-	Panels       []MetricPanelDto `json:"panels"`
-	Range        string           `json:"range"`
-	ResourceId   string           `json:"resource_id"`
-	ResourceType string           `json:"resource_type"`
-	Start        int64            `json:"start"`
-	StepSeconds  int64            `json:"step_seconds"`
+	// End End of the window read, unix seconds.
+	End    int64            `json:"end"`
+	Panels []MetricPanelDto `json:"panels"`
+
+	// Range The preset read (`1h`…), or `custom` for an explicit `from`/`to`.
+	Range        string `json:"range"`
+	ResourceId   string `json:"resource_id"`
+	ResourceType string `json:"resource_type"`
+
+	// Start Start of the window read, unix seconds.
+	Start       int64 `json:"start"`
+	StepSeconds int64 `json:"step_seconds"`
 }
 
 // ResourceMode Governs what happens with the CPU rightsizing recommendation (#3635)
@@ -27742,23 +28814,36 @@ type S3GatewayDecisionLog struct {
 	DeniedKeys    []string                `json:"denied_keys"`
 
 	// DeniedVersions The subset of `versions` a multi-delete's policy refused.
-	DeniedVersions *[]S3VersionedKey      `json:"denied_versions,omitempty"`
+	DeniedVersions *[]S3VersionedKey `json:"denied_versions,omitempty"`
+
+	// Login `gateway.session.login`: the login of the SFTP session the decision belongs to.
+	Login          *string                `json:"login,omitempty"`
 	Object         *string                `json:"object,omitempty"`
 	Obligations    map[string]interface{} `json:"obligations"`
 	OrganizationId openapi_types.UUID     `json:"organization_id"`
 	Outcome        string                 `json:"outcome"`
 	Prefix         *string                `json:"prefix,omitempty"`
-	Reason         string                 `json:"reason"`
+
+	// Protocol `input.request.protocol`: `sftp` for a decision of the SFTP front; on an S3
+	// record `s3`, or absent from a gateway that predates the SFTP front.
+	Protocol *string `json:"protocol,omitempty"`
+	Reason   string  `json:"reason"`
 
 	// RequestedRetention The Object Lock state the request asked for (`mode`, `retain_until`,
 	// `retain_days`, `legal_hold`), as s0 put it in the input: present on a
 	// retention or legal-hold request and on a write carrying the inline
 	// lock headers, so the record names the hold or the period.
 	RequestedRetention *map[string]interface{} `json:"requested_retention,omitempty"`
-	SpanId             *string                 `json:"span_id,omitempty"`
-	Subject            string                  `json:"subject"`
-	Tenant             string                  `json:"tenant"`
-	TraceId            *string                 `json:"trace_id,omitempty"`
+
+	// SessionId `gateway.session.session_id`: joins the decision to its [`SftpSessionEventLog`] rows.
+	SessionId *string `json:"session_id,omitempty"`
+
+	// SftpOp `gateway.session.sftp_op`: the SFTP request (`OPEN`, `RENAME`…).
+	SftpOp  *string `json:"sftp_op,omitempty"`
+	SpanId  *string `json:"span_id,omitempty"`
+	Subject string  `json:"subject"`
+	Tenant  string  `json:"tenant"`
+	TraceId *string `json:"trace_id,omitempty"`
 
 	// Versions The (key, version) pairs a versioned delete named.
 	Versions *[]S3VersionedKey `json:"versions,omitempty"`
@@ -28985,6 +30070,352 @@ type SeverityAssessment struct {
 
 	// OverallSeverity The five-step scale of `report-schema.json`, ordered.
 	OverallSeverity RedTeamSeverity `json:"overall_severity"`
+}
+
+// SftpAccess What an account's login may do in its home. Stored as text, and mapped to
+// bucket grants by the extension (`hf_console_sftp::domain::access_grants`).
+type SftpAccess string
+
+// SftpAccessChange An account's access, before and after a change.
+type SftpAccessChange struct {
+	// Current What an SFTP account's login may do, spelled like the console's SFTP
+	// accounts API (`upload_only`, `read_only`, `read_write`).
+	Current SftpAccessSetting `json:"current"`
+
+	// Previous What an SFTP account's login may do, spelled like the console's SFTP
+	// accounts API (`upload_only`, `read_only`, `read_write`).
+	Previous SftpAccessSetting `json:"previous"`
+}
+
+// SftpAccessSetting What an SFTP account's login may do, spelled like the console's SFTP
+// accounts API (`upload_only`, `read_only`, `read_write`).
+type SftpAccessSetting string
+
+// SftpAccountCreatedLog An SFTP account was created, with its first keys.
+type SftpAccountCreatedLog struct {
+	// Access What an SFTP account's login may do, spelled like the console's SFTP
+	// accounts API (`upload_only`, `read_only`, `read_write`).
+	Access    SftpAccessSetting  `json:"access"`
+	AccountId openapi_types.UUID `json:"account_id"`
+
+	// Actor The caller's validated Keycloak subject, the same value as the entry's
+	// `oauth_id`.
+	Actor openapi_types.UUID `json:"actor"`
+
+	// AllowedSourceCidrs `null`: no source restriction; `[]`: no source allowed.
+	AllowedSourceCidrs *[]string          `json:"allowed_source_cidrs,omitempty"`
+	Bucket             string             `json:"bucket"`
+	HarborId           openapi_types.UUID `json:"harbor_id"`
+
+	// KeyFingerprints Fingerprints of the keys the account is created with.
+	KeyFingerprints []string           `json:"key_fingerprints"`
+	Login           string             `json:"login"`
+	OrganizationId  openapi_types.UUID `json:"organization_id"`
+	Prefix          string             `json:"prefix"`
+}
+
+// SftpAccountDeletedLog An SFTP account, its identity and its grants were deleted.
+type SftpAccountDeletedLog struct {
+	AccountId      openapi_types.UUID `json:"account_id"`
+	Actor          openapi_types.UUID `json:"actor"`
+	HarborId       openapi_types.UUID `json:"harbor_id"`
+	Login          string             `json:"login"`
+	OrganizationId openapi_types.UUID `json:"organization_id"`
+}
+
+// SftpAccountUpdatedLog The access, bucket, prefix or source restriction of an SFTP account
+// changed. Only the fields the change touches are present, as
+// `{ previous, current }` pairs.
+type SftpAccountUpdatedLog struct {
+	// Access An account's access, before and after a change.
+	Access    *SftpAccessChange  `json:"access,omitempty"`
+	AccountId openapi_types.UUID `json:"account_id"`
+	Actor     openapi_types.UUID `json:"actor"`
+
+	// AllowedSourceCidrs An account's source restriction, before and after a change. `null` is no
+	// restriction, `[]` no source allowed.
+	AllowedSourceCidrs *SftpSourceCidrsChange `json:"allowed_source_cidrs,omitempty"`
+
+	// Bucket A text field of an account (bucket, prefix), before and after a change.
+	Bucket         *SftpTextChange    `json:"bucket,omitempty"`
+	HarborId       openapi_types.UUID `json:"harbor_id"`
+	Login          string             `json:"login"`
+	OrganizationId openapi_types.UUID `json:"organization_id"`
+
+	// Prefix A text field of an account (bucket, prefix), before and after a change.
+	Prefix *SftpTextChange `json:"prefix,omitempty"`
+}
+
+// SftpAccountView defines model for SftpAccountView.
+type SftpAccountView struct {
+	// Access What an account's login may do in its home. Stored as text, and mapped to
+	// bucket grants by the extension (`hf_console_sftp::domain::access_grants`).
+	Access SftpAccess `json:"access"`
+
+	// AllowedSourceCidrs Absent: no source restriction. An empty list: no source is allowed.
+	AllowedSourceCidrs *[]string     `json:"allowed_source_cidrs,omitempty"`
+	AuthorizedKeys     []SftpKeyView `json:"authorized_keys"`
+
+	// Bucket The bucket's name in the environment (its `HFBucket` name).
+	Bucket    string             `json:"bucket"`
+	CreatedAt time.Time          `json:"created_at"`
+	HarborId  openapi_types.UUID `json:"harbor_id"`
+	Id        openapi_types.UUID `json:"id"`
+
+	// Login The SSH login name.
+	Login string `json:"login"`
+
+	// Prefix Empty, or `/`-terminated: the directory the login lands in.
+	Prefix string `json:"prefix"`
+
+	// ServiceAccountId The console-managed service account that holds the account's grants.
+	ServiceAccountId openapi_types.UUID `json:"service_account_id"`
+
+	// SourceRestrictionUnenforceable The account has a source restriction that the SFTP front of its bucket's
+	// storage zone cannot check (client address `untrusted`, or not published
+	// yet): every login of the account is refused until the site's datapath
+	// preserves the client address. The restriction is kept as set, never
+	// stripped, since dropping it would widen access.
+	SourceRestrictionUnenforceable bool      `json:"source_restriction_unenforceable"`
+	UpdatedAt                      time.Time `json:"updated_at"`
+}
+
+// SftpBucketView A bucket of the environment, as a home for an SFTP account: whether the
+// SFTP front of its storage zone can check a source restriction. What the
+// account form needs, readable by whoever may list the environment's SFTP
+// accounts without the organization's storage settings.
+type SftpBucketView struct {
+	// Bucket The bucket's name in the environment (its `HFBucket` name).
+	Bucket string `json:"bucket"`
+
+	// ClientAddress How the client address reaches the zone's SFTP front, as the operator
+	// published it (`OrgStorage.status.sftpClientAddress`). Source restrictions
+	// are checked under `preserved` and `proxy_protocol`; under `untrusted` s0
+	// refuses every login of a source-restricted account.
+	ClientAddress *SftpClientAddress `json:"client_address,omitempty"`
+
+	// SourceRestrictionsEnforceable Whether an account homed in this bucket may carry a source restriction:
+	// the create and patch routes accept one exactly when this is `true`.
+	SourceRestrictionsEnforceable bool `json:"source_restrictions_enforceable"`
+
+	// ZoneId Catalog id of the bucket's storage zone.
+	ZoneId string `json:"zone_id"`
+}
+
+// SftpClientAddress How the client address reaches the zone's SFTP front, as the operator
+// published it (`OrgStorage.status.sftpClientAddress`). Source restrictions
+// are checked under `preserved` and `proxy_protocol`; under `untrusted` s0
+// refuses every login of a source-restricted account.
+type SftpClientAddress string
+
+// SftpConditionView One of the SFTP conditions the operator sets (`SftpReady`, `SftpExposed`).
+type SftpConditionView struct {
+	LastTransitionTime *time.Time `json:"last_transition_time,omitempty"`
+	Message            *string    `json:"message,omitempty"`
+	Reason             *string    `json:"reason,omitempty"`
+
+	// Status "True" | "False" | "Unknown".
+	Status string `json:"status"`
+	Type   string `json:"type"`
+}
+
+// SftpExposure Where an organization's SFTP front is reachable from.
+type SftpExposure string
+
+// SftpExposureChangedLog Audit payload for an organization admin's SFTP exposure change. Recorded
+// once per request that moves at least one zone, before any zone is written;
+// a request that moves none records nothing.
+//
+// Zones can disagree before the change (one written by an earlier request,
+// another not reached by the feature sync yet), so the previous exposure is
+// recorded per zone rather than as one value. Zones already at the requested
+// exposure are left out: they did not change.
+type SftpExposureChangedLog struct {
+	// Actor The caller's validated Keycloak subject, the same value as the
+	// entry's `oauth_id`.
+	Actor openapi_types.UUID `json:"actor"`
+
+	// Exposure An SFTP exposure as the audit trail records it, spelled like the console's
+	// SFTP settings API (`none`, `tcp_route`), not like the CRD (`tcpRoute`).
+	Exposure       SftpExposureSetting `json:"exposure"`
+	OrganizationId openapi_types.UUID  `json:"organization_id"`
+
+	// Zones The zones the change moves, primary zone first.
+	Zones []SftpZoneExposureChange `json:"zones"`
+}
+
+// SftpExposureSetting An SFTP exposure as the audit trail records it, spelled like the console's
+// SFTP settings API (`none`, `tcp_route`), not like the CRD (`tcpRoute`).
+type SftpExposureSetting string
+
+// SftpKeyAddedLog An SSH public key was authorized on an SFTP account.
+type SftpKeyAddedLog struct {
+	AccountId openapi_types.UUID `json:"account_id"`
+	Actor     openapi_types.UUID `json:"actor"`
+
+	// Fingerprint `SHA256:<base64>` fingerprint of the key. Never the key itself.
+	Fingerprint    string             `json:"fingerprint"`
+	HarborId       openapi_types.UUID `json:"harbor_id"`
+	KeyType        string             `json:"key_type"`
+	Login          string             `json:"login"`
+	OrganizationId openapi_types.UUID `json:"organization_id"`
+}
+
+// SftpKeyInput defines model for SftpKeyInput.
+type SftpKeyInput struct {
+	// Label Shown in the list; the key's own comment when absent.
+	Label *string `json:"label,omitempty"`
+
+	// PublicKey One OpenSSH public key line, `ssh-ed25519` or `ecdsa-sha2-nistp256`.
+	PublicKey string `json:"public_key"`
+}
+
+// SftpKeyRevokedLog An authorized key of an SFTP account was revoked.
+type SftpKeyRevokedLog struct {
+	AccountId openapi_types.UUID `json:"account_id"`
+	Actor     openapi_types.UUID `json:"actor"`
+
+	// Fingerprint `SHA256:<base64>` fingerprint of the key. Never the key itself.
+	Fingerprint    string             `json:"fingerprint"`
+	HarborId       openapi_types.UUID `json:"harbor_id"`
+	KeyType        string             `json:"key_type"`
+	Login          string             `json:"login"`
+	OrganizationId openapi_types.UUID `json:"organization_id"`
+}
+
+// SftpKeyView One authorized public key.
+type SftpKeyView struct {
+	CreatedAt time.Time `json:"created_at"`
+
+	// Fingerprint `SHA256:…`, what `ssh-keygen -lf` prints and what s0 matches.
+	Fingerprint string             `json:"fingerprint"`
+	Id          openapi_types.UUID `json:"id"`
+
+	// KeyType `ssh-ed25519` or `ecdsa-sha2-nistp256`.
+	KeyType string  `json:"key_type"`
+	Label   *string `json:"label,omitempty"`
+
+	// PublicKey The OpenSSH public key text.
+	PublicKey string `json:"public_key"`
+}
+
+// SftpSessionEventKind The connection-level event kinds of the SFTP front (s0 ADR-014 D13).
+type SftpSessionEventKind string
+
+// SftpSessionEventLog A connection-level event of the SFTP front: a login, a failed login, a ban, a
+// pre-auth refusal or a disconnect (s0 ADR-014 D13, `path = sftp/session`).
+//
+// `organization_id` is the organization whose **endpoint** received the
+// connection, read from the gateway-set label, never from `login` or `tenant`
+// (both are client claims on a failed login). `suppressed_since_last` is a
+// count of budgeted events s0 did not record: it is stored as is, never
+// multiplied into events.
+type SftpSessionEventLog struct {
+	Allow bool `json:"allow"`
+
+	// AuthMethod `publickey` | `openssh-cert`.
+	AuthMethod *string `json:"auth_method,omitempty"`
+	BytesIn    *int64  `json:"bytes_in,omitempty"`
+	BytesOut   *int64  `json:"bytes_out,omitempty"`
+	CertKeyId  *string `json:"cert_key_id,omitempty"`
+	ClientIp   string  `json:"client_ip"`
+
+	// ClientIpUntrusted `true` when the gateway cannot see the partner's address (it is the
+	// node's or a load balancer's): do not read `client_ip` as the partner's.
+	ClientIpUntrusted bool `json:"client_ip_untrusted"`
+
+	// CredentialMismatch `auth_failed` only: the credential did not match (counts toward a ban).
+	CredentialMismatch *bool  `json:"credential_mismatch,omitempty"`
+	DecisionId         string `json:"decision_id"`
+
+	// DurationSecs `disconnected` only.
+	DurationSecs *int64 `json:"duration_secs,omitempty"`
+
+	// Event The connection-level event kinds of the SFTP front (s0 ADR-014 D13).
+	Event          SftpSessionEventKind `json:"event"`
+	KeyFingerprint *string              `json:"key_fingerprint,omitempty"`
+	KeyType        *string              `json:"key_type,omitempty"`
+
+	// Login The login the client claimed; unverified unless the event is
+	// `auth_succeeded` or `disconnected`.
+	Login          *string            `json:"login,omitempty"`
+	Operations     *int64             `json:"operations,omitempty"`
+	OrganizationId openapi_types.UUID `json:"organization_id"`
+	Reason         string             `json:"reason"`
+	SessionId      string             `json:"session_id"`
+	SpanId         *string            `json:"span_id,omitempty"`
+
+	// SuppressedSinceLast Budgeted events the gateway did not record since the last one it did;
+	// non-zero means the stream is sampled.
+	SuppressedSinceLast int64   `json:"suppressed_since_last"`
+	Tenant              *string `json:"tenant,omitempty"`
+	TraceId             *string `json:"trace_id,omitempty"`
+}
+
+// SftpSettingsView The organization's SFTP settings, one entry per storage zone.
+type SftpSettingsView struct {
+	Zones []SftpZoneView `json:"zones"`
+}
+
+// SftpSourceCidrsChange An account's source restriction, before and after a change. `null` is no
+// restriction, `[]` no source allowed.
+type SftpSourceCidrsChange struct {
+	Current  *[]string `json:"current,omitempty"`
+	Previous *[]string `json:"previous,omitempty"`
+}
+
+// SftpTextChange A text field of an account (bucket, prefix), before and after a change.
+type SftpTextChange struct {
+	Current  string `json:"current"`
+	Previous string `json:"previous"`
+}
+
+// SftpZoneExposureChange One storage zone whose exposure the change moves.
+type SftpZoneExposureChange struct {
+	// PreviousExposure An SFTP exposure as the audit trail records it, spelled like the console's
+	// SFTP settings API (`none`, `tcp_route`), not like the CRD (`tcpRoute`).
+	PreviousExposure *SftpExposureSetting `json:"previous_exposure,omitempty"`
+
+	// ZoneId Catalog id of the storage zone (`default` for the primary).
+	ZoneId string `json:"zone_id"`
+}
+
+// SftpZoneView A storage zone's SFTP front.
+type SftpZoneView struct {
+	// ClientAddress How the client address reaches the zone's SFTP front, as the operator
+	// published it (`OrgStorage.status.sftpClientAddress`). Source restrictions
+	// are checked under `preserved` and `proxy_protocol`; under `untrusted` s0
+	// refuses every login of a source-restricted account.
+	ClientAddress *SftpClientAddress `json:"client_address,omitempty"`
+
+	// Conditions `SftpReady` and `SftpExposed`, when the operator has set them.
+	Conditions []SftpConditionView `json:"conditions"`
+
+	// Enabled Whether SFTP is on for this zone. Follows the organization's feature;
+	// `false` until the console's feature sync has reached the zone.
+	Enabled bool `json:"enabled"`
+
+	// Endpoint Public `sftp://host:port`, once the front is published.
+	Endpoint *string `json:"endpoint,omitempty"`
+
+	// Exposure Where an organization's SFTP front is reachable from.
+	Exposure *SftpExposure `json:"exposure,omitempty"`
+
+	// HostKeyFingerprints `SHA256:…` host-key fingerprints, for partners to pin.
+	HostKeyFingerprints []string `json:"host_key_fingerprints"`
+
+	// InternalEndpoint In-cluster `host:port`, while SFTP is on.
+	InternalEndpoint *string `json:"internal_endpoint,omitempty"`
+
+	// PublicPort The port allocated on the SFTP gateway, while the exposure exists.
+	PublicPort *int32 `json:"public_port,omitempty"`
+
+	// SourceRestrictionsEnforceable Whether an account of this zone may carry a source restriction: only
+	// when the published mode is `preserved` or `proxy_protocol`.
+	SourceRestrictionsEnforceable bool `json:"source_restrictions_enforceable"`
+
+	// ZoneId Catalog id of the storage zone (`default` for the primary).
+	ZoneId string `json:"zone_id"`
 }
 
 // Sha256HashDedupingStrategy defines model for Sha256HashDedupingStrategy.
@@ -31406,10 +32837,11 @@ type UpsertOptimizeConfigRequest struct {
 
 // UsageSource Which store backs a consumption read.
 //
-// `Realtime` computes the window live from VictoriaMetrics (`increase()` over
-// the gateway counters — fresh to the last scrape, bounded by vmsingle's 30d
-// retention). `History` reads the durable Postgres rollup (≤1h latency,
-// survives TSDB eviction) — the accounting source the PDF report is pinned to.
+// `Realtime` computes the window live from VictoriaMetrics (fresh to the last
+// scrape, bounded by its retention). `History` reads the durable Postgres
+// rollup (≤1h latency, survives TSDB eviction), the accounting source the PDF
+// report is pinned to. Unless the caller names one, a read takes the live
+// store when it still holds the whole window.
 type UsageSource string
 
 // UsageSummary Aggregate token totals for a query window.
@@ -31420,7 +32852,16 @@ type UsageSummary struct {
 	InputTokens  int64 `json:"input_tokens"`
 	OutputTokens int64 `json:"output_tokens"`
 	RequestCount int64 `json:"request_count"`
-	TotalTokens  int64 `json:"total_tokens"`
+
+	// Source Which store backs a consumption read.
+	//
+	// `Realtime` computes the window live from VictoriaMetrics (fresh to the last
+	// scrape, bounded by its retention). `History` reads the durable Postgres
+	// rollup (≤1h latency, survives TSDB eviction), the accounting source the PDF
+	// report is pinned to. Unless the caller names one, a read takes the live
+	// store when it still holds the whole window.
+	Source      UsageSource `json:"source"`
+	TotalTokens int64       `json:"total_tokens"`
 }
 
 // User defines model for User.
@@ -31731,6 +33172,13 @@ type VirtualMachineResponse struct {
 	UpdatedAt          time.Time `json:"updated_at"`
 	UserDataSecretName *string   `json:"user_data_secret_name,omitempty"`
 	VmiName            *string   `json:"vmi_name,omitempty"`
+
+	// VolumeBackupEnabled Whether the root disk is backed up (`spec.volumeBackup`). Set by the single-VM read only;
+	// `null` elsewhere or when the resource could not be read.
+	VolumeBackupEnabled *bool `json:"volume_backup_enabled,omitempty"`
+
+	// VolumeBackupTarget The backup target (its name) the root disk's points go to, `null` for the platform's.
+	VolumeBackupTarget *string `json:"volume_backup_target,omitempty"`
 }
 
 // VirtualMachineServiceState Whether a virtual machine's address is published and enforced.
@@ -32097,6 +33545,13 @@ type VolumeResponse struct {
 	// SizeGib The size the volume was created or last grown to, in GiB.
 	SizeGib   int32     `json:"size_gib"`
 	UpdatedAt time.Time `json:"updated_at"`
+
+	// VolumeBackupEnabled Whether the volume is backed up (`spec.volumeBackup`). Set by the single-volume read
+	// and the patch only; `null` in lists or when the resource could not be read.
+	VolumeBackupEnabled *bool `json:"volume_backup_enabled,omitempty"`
+
+	// VolumeBackupTarget The backup target (its name) the volume's points go to, `null` for the platform's.
+	VolumeBackupTarget *string `json:"volume_backup_target,omitempty"`
 }
 
 // VolumeRestoreMode How the volume comes back.
@@ -33030,15 +34485,15 @@ type GetOptimizeRunLogsParams struct {
 	// (heuristic — see ADR-0020; false positives accepted).
 	Level *LogLevel `form:"level,omitempty" json:"level,omitempty"`
 
-	// Start Optional custom window start (unix epoch SECONDS). When BOTH `start`
-	// and `end` are provided they define the query window and `range` is
-	// ignored; otherwise `range` applies. The effective (possibly
-	// org-retention-clamped) window is echoed back in the response
+	// Start Optional custom window start (unix epoch SECONDS, 1970 to the year
+	// 3000). When BOTH `start` and `end` are provided they define the query
+	// window and `range` is ignored; otherwise `range` applies. The effective
+	// (possibly org-retention-clamped) window is echoed back in the response
 	// `start`/`end` fields.
 	Start *int64 `form:"start,omitempty" json:"start,omitempty"`
 
-	// End Optional custom window end (unix epoch SECONDS). See `start`. May be
-	// slightly in the future (client clock slack); it is clamped to "now".
+	// End Optional custom window end (unix epoch SECONDS). See `start`. The window
+	// is fitted: read up to now, to its newest 30 days, at least a minute.
 	End *int64 `form:"end,omitempty" json:"end,omitempty"`
 
 	// Limit Maximum number of entries to return (clamped to 1..=1000, default 500).
@@ -33155,8 +34610,14 @@ type CreateS3SessionParams struct {
 
 // AnalyticsSlowQueriesHandlerParams defines parameters for AnalyticsSlowQueriesHandler.
 type AnalyticsSlowQueriesHandlerParams struct {
-	// TimeRange Time range: 1h, 6h, 24h, 7d, 30d (default 24h)
+	// TimeRange Trailing window: 1h, 6h, 24h, 7d, 30d (default 24h). Not combined with `from`/`to`
 	TimeRange *string `form:"time_range,omitempty" json:"time_range,omitempty"`
+
+	// From Start of an explicit window, RFC 3339. Given with `to`
+	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
+
+	// To End of an explicit window (exclusive), RFC 3339, after `from`, used as sent. `from` is fitted to the newest 30 days before it and to at least one step
+	To *time.Time `form:"to,omitempty" json:"to,omitempty"`
 
 	// DataDockId Filter by Data Dock
 	DataDockId *openapi_types.UUID `form:"data_dock_id,omitempty" json:"data_dock_id,omitempty"`
@@ -33170,8 +34631,14 @@ type AnalyticsSlowQueriesHandlerParams struct {
 
 // AnalyticsSummaryHandlerParams defines parameters for AnalyticsSummaryHandler.
 type AnalyticsSummaryHandlerParams struct {
-	// TimeRange Time range: 1h, 6h, 24h, 7d, 30d (default 24h)
+	// TimeRange Trailing window: 1h, 6h, 24h, 7d, 30d (default 24h). Not combined with `from`/`to`
 	TimeRange *string `form:"time_range,omitempty" json:"time_range,omitempty"`
+
+	// From Start of an explicit window, RFC 3339. Given with `to`
+	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
+
+	// To End of an explicit window (exclusive), RFC 3339, after `from`, used as sent. `from` is fitted to the newest 30 days before it and to at least one step
+	To *time.Time `form:"to,omitempty" json:"to,omitempty"`
 
 	// DataDockId Filter by Data Dock
 	DataDockId *openapi_types.UUID `form:"data_dock_id,omitempty" json:"data_dock_id,omitempty"`
@@ -33179,8 +34646,14 @@ type AnalyticsSummaryHandlerParams struct {
 
 // AnalyticsTrendsHandlerParams defines parameters for AnalyticsTrendsHandler.
 type AnalyticsTrendsHandlerParams struct {
-	// TimeRange Time range: 1h, 6h, 24h, 7d, 30d (default 24h)
+	// TimeRange Trailing window: 1h, 6h, 24h, 7d, 30d (default 24h). Not combined with `from`/`to`
 	TimeRange *string `form:"time_range,omitempty" json:"time_range,omitempty"`
+
+	// From Start of an explicit window, RFC 3339. Given with `to`
+	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
+
+	// To End of an explicit window (exclusive), RFC 3339, after `from`, used as sent. `from` is fitted to the newest 30 days before it and to at least one step
+	To *time.Time `form:"to,omitempty" json:"to,omitempty"`
 
 	// DataDockId Filter by Data Dock
 	DataDockId *openapi_types.UUID `form:"data_dock_id,omitempty" json:"data_dock_id,omitempty"`
@@ -33573,7 +35046,15 @@ type UploadManagedPostgresqlImportParams struct {
 
 // GetAiAgentMetricsParams defines parameters for GetAiAgentMetrics.
 type GetAiAgentMetricsParams struct {
+	// Range Trailing window ending now (default `1h`). Not combined with `from`/`to`.
 	Range *MetricsRange `form:"range,omitempty" json:"range,omitempty"`
+
+	// From Start of an explicit window, RFC 3339. Given with `to`.
+	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
+
+	// To End of an explicit window, RFC 3339, after `from`. The window is fitted
+	// (read up to now, its newest 30 days, at least one step) and echoed.
+	To *time.Time `form:"to,omitempty" json:"to,omitempty"`
 }
 
 // GetAirflowLogsParams defines parameters for GetAirflowLogs.
@@ -33608,15 +35089,15 @@ type GetAirflowLogsParams struct {
 	// (heuristic — see ADR-0020; false positives accepted).
 	Level *LogLevel `form:"level,omitempty" json:"level,omitempty"`
 
-	// Start Optional custom window start (unix epoch SECONDS). When BOTH `start`
-	// and `end` are provided they define the query window and `range` is
-	// ignored; otherwise `range` applies. The effective (possibly
-	// org-retention-clamped) window is echoed back in the response
+	// Start Optional custom window start (unix epoch SECONDS, 1970 to the year
+	// 3000). When BOTH `start` and `end` are provided they define the query
+	// window and `range` is ignored; otherwise `range` applies. The effective
+	// (possibly org-retention-clamped) window is echoed back in the response
 	// `start`/`end` fields.
 	Start *int64 `form:"start,omitempty" json:"start,omitempty"`
 
-	// End Optional custom window end (unix epoch SECONDS). See `start`. May be
-	// slightly in the future (client clock slack); it is clamped to "now".
+	// End Optional custom window end (unix epoch SECONDS). See `start`. The window
+	// is fitted: read up to now, to its newest 30 days, at least a minute.
 	End *int64 `form:"end,omitempty" json:"end,omitempty"`
 
 	// Limit Maximum number of entries to return (clamped to 1..=1000, default 500).
@@ -33631,7 +35112,15 @@ type GetAirflowLogsParams struct {
 
 // GetBifrostEventsParams defines parameters for GetBifrostEvents.
 type GetBifrostEventsParams struct {
+	// Range Trailing window ending now (default `1h`). Not combined with `from`/`to`.
 	Range *MetricsRange `form:"range,omitempty" json:"range,omitempty"`
+
+	// From Start of an explicit window, RFC 3339. Given with `to`.
+	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
+
+	// To End of an explicit window, RFC 3339, after `from`. The window is fitted
+	// (read up to now, its newest 30 days, at least one step) and echoed.
+	To *time.Time `form:"to,omitempty" json:"to,omitempty"`
 
 	// Search Free-text search, matched case-insensitively as a substring against
 	// the raw event line (fingerprint/table/principal — whichever field the
@@ -33650,19 +35139,43 @@ type GetBifrostEventsParams struct {
 
 // GetBifrostOverviewParams defines parameters for GetBifrostOverview.
 type GetBifrostOverviewParams struct {
+	// Range Trailing window ending now (default `1h`). Not combined with `from`/`to`.
 	Range *MetricsRange `form:"range,omitempty" json:"range,omitempty"`
+
+	// From Start of an explicit window, RFC 3339. Given with `to`.
+	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
+
+	// To End of an explicit window, RFC 3339, after `from`. The window is fitted
+	// (read up to now, its newest 30 days, at least one step) and echoed.
+	To *time.Time `form:"to,omitempty" json:"to,omitempty"`
 }
 
 // GetBifrostTimeseriesParams defines parameters for GetBifrostTimeseries.
 type GetBifrostTimeseriesParams struct {
-	Range  *MetricsRange    `form:"range,omitempty" json:"range,omitempty"`
+	// Range Trailing window ending now (default `1h`). Not combined with `from`/`to`.
+	Range *MetricsRange `form:"range,omitempty" json:"range,omitempty"`
+
+	// From Start of an explicit window, RFC 3339. Given with `to`.
+	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
+
+	// To End of an explicit window, RFC 3339, after `from`. The window is fitted
+	// (read up to now, its newest 30 days, at least one step) and echoed.
+	To     *time.Time       `form:"to,omitempty" json:"to,omitempty"`
 	Metric TimeseriesMetric `form:"metric" json:"metric"`
 }
 
 // GetBifrostTopParams defines parameters for GetBifrostTop.
 type GetBifrostTopParams struct {
-	Range     *MetricsRange `form:"range,omitempty" json:"range,omitempty"`
-	Dimension TopDimension  `form:"dimension" json:"dimension"`
+	// Range Trailing window ending now (default `1h`). Not combined with `from`/`to`.
+	Range *MetricsRange `form:"range,omitempty" json:"range,omitempty"`
+
+	// From Start of an explicit window, RFC 3339. Given with `to`.
+	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
+
+	// To End of an explicit window, RFC 3339, after `from`. The window is fitted
+	// (read up to now, its newest 30 days, at least one step) and echoed.
+	To        *time.Time   `form:"to,omitempty" json:"to,omitempty"`
+	Dimension TopDimension `form:"dimension" json:"dimension"`
 }
 
 // GetComputeDockLogsParams defines parameters for GetComputeDockLogs.
@@ -33697,15 +35210,15 @@ type GetComputeDockLogsParams struct {
 	// (heuristic — see ADR-0020; false positives accepted).
 	Level *LogLevel `form:"level,omitempty" json:"level,omitempty"`
 
-	// Start Optional custom window start (unix epoch SECONDS). When BOTH `start`
-	// and `end` are provided they define the query window and `range` is
-	// ignored; otherwise `range` applies. The effective (possibly
-	// org-retention-clamped) window is echoed back in the response
+	// Start Optional custom window start (unix epoch SECONDS, 1970 to the year
+	// 3000). When BOTH `start` and `end` are provided they define the query
+	// window and `range` is ignored; otherwise `range` applies. The effective
+	// (possibly org-retention-clamped) window is echoed back in the response
 	// `start`/`end` fields.
 	Start *int64 `form:"start,omitempty" json:"start,omitempty"`
 
-	// End Optional custom window end (unix epoch SECONDS). See `start`. May be
-	// slightly in the future (client clock slack); it is clamped to "now".
+	// End Optional custom window end (unix epoch SECONDS). See `start`. The window
+	// is fitted: read up to now, to its newest 30 days, at least a minute.
 	End *int64 `form:"end,omitempty" json:"end,omitempty"`
 
 	// Limit Maximum number of entries to return (clamped to 1..=1000, default 500).
@@ -33720,12 +35233,28 @@ type GetComputeDockLogsParams struct {
 
 // GetComputeDockMetricsParams defines parameters for GetComputeDockMetrics.
 type GetComputeDockMetricsParams struct {
+	// Range Trailing window ending now (default `1h`). Not combined with `from`/`to`.
 	Range *MetricsRange `form:"range,omitempty" json:"range,omitempty"`
+
+	// From Start of an explicit window, RFC 3339. Given with `to`.
+	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
+
+	// To End of an explicit window, RFC 3339, after `from`. The window is fitted
+	// (read up to now, its newest 30 days, at least one step) and echoed.
+	To *time.Time `form:"to,omitempty" json:"to,omitempty"`
 }
 
 // GetContainerAppCustomMetricNamesParams defines parameters for GetContainerAppCustomMetricNames.
 type GetContainerAppCustomMetricNamesParams struct {
+	// Range Trailing window ending now (default `1h`). Not combined with `from`/`to`.
 	Range *MetricsRange `form:"range,omitempty" json:"range,omitempty"`
+
+	// From Start of an explicit window, RFC 3339. Given with `to`.
+	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
+
+	// To End of an explicit window, RFC 3339, after `from`. The window is fitted
+	// (read up to now, its newest 30 days, at least one step) and echoed.
+	To *time.Time `form:"to,omitempty" json:"to,omitempty"`
 }
 
 // GetContainerAppLogsParams defines parameters for GetContainerAppLogs.
@@ -33760,15 +35289,15 @@ type GetContainerAppLogsParams struct {
 	// (heuristic — see ADR-0020; false positives accepted).
 	Level *LogLevel `form:"level,omitempty" json:"level,omitempty"`
 
-	// Start Optional custom window start (unix epoch SECONDS). When BOTH `start`
-	// and `end` are provided they define the query window and `range` is
-	// ignored; otherwise `range` applies. The effective (possibly
-	// org-retention-clamped) window is echoed back in the response
+	// Start Optional custom window start (unix epoch SECONDS, 1970 to the year
+	// 3000). When BOTH `start` and `end` are provided they define the query
+	// window and `range` is ignored; otherwise `range` applies. The effective
+	// (possibly org-retention-clamped) window is echoed back in the response
 	// `start`/`end` fields.
 	Start *int64 `form:"start,omitempty" json:"start,omitempty"`
 
-	// End Optional custom window end (unix epoch SECONDS). See `start`. May be
-	// slightly in the future (client clock slack); it is clamped to "now".
+	// End Optional custom window end (unix epoch SECONDS). See `start`. The window
+	// is fitted: read up to now, to its newest 30 days, at least a minute.
 	End *int64 `form:"end,omitempty" json:"end,omitempty"`
 
 	// Limit Maximum number of entries to return (clamped to 1..=1000, default 500).
@@ -33783,7 +35312,15 @@ type GetContainerAppLogsParams struct {
 
 // GetContainerAppMetricsParams defines parameters for GetContainerAppMetrics.
 type GetContainerAppMetricsParams struct {
+	// Range Trailing window ending now (default `1h`). Not combined with `from`/`to`.
 	Range *MetricsRange `form:"range,omitempty" json:"range,omitempty"`
+
+	// From Start of an explicit window, RFC 3339. Given with `to`.
+	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
+
+	// To End of an explicit window, RFC 3339, after `from`. The window is fitted
+	// (read up to now, its newest 30 days, at least one step) and echoed.
+	To *time.Time `form:"to,omitempty" json:"to,omitempty"`
 }
 
 // GetDataDockLogsParams defines parameters for GetDataDockLogs.
@@ -33818,15 +35355,15 @@ type GetDataDockLogsParams struct {
 	// (heuristic — see ADR-0020; false positives accepted).
 	Level *LogLevel `form:"level,omitempty" json:"level,omitempty"`
 
-	// Start Optional custom window start (unix epoch SECONDS). When BOTH `start`
-	// and `end` are provided they define the query window and `range` is
-	// ignored; otherwise `range` applies. The effective (possibly
-	// org-retention-clamped) window is echoed back in the response
+	// Start Optional custom window start (unix epoch SECONDS, 1970 to the year
+	// 3000). When BOTH `start` and `end` are provided they define the query
+	// window and `range` is ignored; otherwise `range` applies. The effective
+	// (possibly org-retention-clamped) window is echoed back in the response
 	// `start`/`end` fields.
 	Start *int64 `form:"start,omitempty" json:"start,omitempty"`
 
-	// End Optional custom window end (unix epoch SECONDS). See `start`. May be
-	// slightly in the future (client clock slack); it is clamped to "now".
+	// End Optional custom window end (unix epoch SECONDS). See `start`. The window
+	// is fitted: read up to now, to its newest 30 days, at least a minute.
 	End *int64 `form:"end,omitempty" json:"end,omitempty"`
 
 	// Limit Maximum number of entries to return (clamped to 1..=1000, default 500).
@@ -33841,7 +35378,15 @@ type GetDataDockLogsParams struct {
 
 // GetDataDockMetricsParams defines parameters for GetDataDockMetrics.
 type GetDataDockMetricsParams struct {
+	// Range Trailing window ending now (default `1h`). Not combined with `from`/`to`.
 	Range *MetricsRange `form:"range,omitempty" json:"range,omitempty"`
+
+	// From Start of an explicit window, RFC 3339. Given with `to`.
+	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
+
+	// To End of an explicit window, RFC 3339, after `from`. The window is fitted
+	// (read up to now, its newest 30 days, at least one step) and echoed.
+	To *time.Time `form:"to,omitempty" json:"to,omitempty"`
 }
 
 // GetDevWorkstationLogsParams defines parameters for GetDevWorkstationLogs.
@@ -33876,15 +35421,15 @@ type GetDevWorkstationLogsParams struct {
 	// (heuristic — see ADR-0020; false positives accepted).
 	Level *LogLevel `form:"level,omitempty" json:"level,omitempty"`
 
-	// Start Optional custom window start (unix epoch SECONDS). When BOTH `start`
-	// and `end` are provided they define the query window and `range` is
-	// ignored; otherwise `range` applies. The effective (possibly
-	// org-retention-clamped) window is echoed back in the response
+	// Start Optional custom window start (unix epoch SECONDS, 1970 to the year
+	// 3000). When BOTH `start` and `end` are provided they define the query
+	// window and `range` is ignored; otherwise `range` applies. The effective
+	// (possibly org-retention-clamped) window is echoed back in the response
 	// `start`/`end` fields.
 	Start *int64 `form:"start,omitempty" json:"start,omitempty"`
 
-	// End Optional custom window end (unix epoch SECONDS). See `start`. May be
-	// slightly in the future (client clock slack); it is clamped to "now".
+	// End Optional custom window end (unix epoch SECONDS). See `start`. The window
+	// is fitted: read up to now, to its newest 30 days, at least a minute.
 	End *int64 `form:"end,omitempty" json:"end,omitempty"`
 
 	// Limit Maximum number of entries to return (clamped to 1..=1000, default 500).
@@ -33899,12 +35444,28 @@ type GetDevWorkstationLogsParams struct {
 
 // GetDevWorkstationResourceMetricsParams defines parameters for GetDevWorkstationResourceMetrics.
 type GetDevWorkstationResourceMetricsParams struct {
+	// Range Trailing window ending now (default `1h`). Not combined with `from`/`to`.
 	Range *MetricsRange `form:"range,omitempty" json:"range,omitempty"`
+
+	// From Start of an explicit window, RFC 3339. Given with `to`.
+	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
+
+	// To End of an explicit window, RFC 3339, after `from`. The window is fitted
+	// (read up to now, its newest 30 days, at least one step) and echoed.
+	To *time.Time `form:"to,omitempty" json:"to,omitempty"`
 }
 
 // GetContainerAppsUsageParams defines parameters for GetContainerAppsUsage.
 type GetContainerAppsUsageParams struct {
+	// Range Trailing window ending now (default `1h`). Not combined with `from`/`to`.
 	Range *MetricsRange `form:"range,omitempty" json:"range,omitempty"`
+
+	// From Start of an explicit window, RFC 3339. Given with `to`.
+	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
+
+	// To End of an explicit window, RFC 3339, after `from`. The window is fitted
+	// (read up to now, its newest 30 days, at least one step) and echoed.
+	To *time.Time `form:"to,omitempty" json:"to,omitempty"`
 }
 
 // GetGithubRunnerPoolEgressFlowsParams defines parameters for GetGithubRunnerPoolEgressFlows.
@@ -33949,15 +35510,15 @@ type GetGithubRunnerPoolLogsParams struct {
 	// (heuristic — see ADR-0020; false positives accepted).
 	Level *LogLevel `form:"level,omitempty" json:"level,omitempty"`
 
-	// Start Optional custom window start (unix epoch SECONDS). When BOTH `start`
-	// and `end` are provided they define the query window and `range` is
-	// ignored; otherwise `range` applies. The effective (possibly
-	// org-retention-clamped) window is echoed back in the response
+	// Start Optional custom window start (unix epoch SECONDS, 1970 to the year
+	// 3000). When BOTH `start` and `end` are provided they define the query
+	// window and `range` is ignored; otherwise `range` applies. The effective
+	// (possibly org-retention-clamped) window is echoed back in the response
 	// `start`/`end` fields.
 	Start *int64 `form:"start,omitempty" json:"start,omitempty"`
 
-	// End Optional custom window end (unix epoch SECONDS). See `start`. May be
-	// slightly in the future (client clock slack); it is clamped to "now".
+	// End Optional custom window end (unix epoch SECONDS). See `start`. The window
+	// is fitted: read up to now, to its newest 30 days, at least a minute.
 	End *int64 `form:"end,omitempty" json:"end,omitempty"`
 
 	// Limit Maximum number of entries to return (clamped to 1..=1000, default 500).
@@ -33972,12 +35533,28 @@ type GetGithubRunnerPoolLogsParams struct {
 
 // GetGithubRunnerPoolMetricsParams defines parameters for GetGithubRunnerPoolMetrics.
 type GetGithubRunnerPoolMetricsParams struct {
+	// Range Trailing window ending now (default `1h`). Not combined with `from`/`to`.
 	Range *MetricsRange `form:"range,omitempty" json:"range,omitempty"`
+
+	// From Start of an explicit window, RFC 3339. Given with `to`.
+	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
+
+	// To End of an explicit window, RFC 3339, after `from`. The window is fitted
+	// (read up to now, its newest 30 days, at least one step) and echoed.
+	To *time.Time `form:"to,omitempty" json:"to,omitempty"`
 }
 
 // GetVirtualMachinesUsageParams defines parameters for GetVirtualMachinesUsage.
 type GetVirtualMachinesUsageParams struct {
+	// Range Trailing window ending now (default `1h`). Not combined with `from`/`to`.
 	Range *MetricsRange `form:"range,omitempty" json:"range,omitempty"`
+
+	// From Start of an explicit window, RFC 3339. Given with `to`.
+	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
+
+	// To End of an explicit window, RFC 3339, after `from`. The window is fitted
+	// (read up to now, its newest 30 days, at least one step) and echoed.
+	To *time.Time `form:"to,omitempty" json:"to,omitempty"`
 }
 
 // GetHfKeyValueCacheLogsParams defines parameters for GetHfKeyValueCacheLogs.
@@ -34012,15 +35589,15 @@ type GetHfKeyValueCacheLogsParams struct {
 	// (heuristic — see ADR-0020; false positives accepted).
 	Level *LogLevel `form:"level,omitempty" json:"level,omitempty"`
 
-	// Start Optional custom window start (unix epoch SECONDS). When BOTH `start`
-	// and `end` are provided they define the query window and `range` is
-	// ignored; otherwise `range` applies. The effective (possibly
-	// org-retention-clamped) window is echoed back in the response
+	// Start Optional custom window start (unix epoch SECONDS, 1970 to the year
+	// 3000). When BOTH `start` and `end` are provided they define the query
+	// window and `range` is ignored; otherwise `range` applies. The effective
+	// (possibly org-retention-clamped) window is echoed back in the response
 	// `start`/`end` fields.
 	Start *int64 `form:"start,omitempty" json:"start,omitempty"`
 
-	// End Optional custom window end (unix epoch SECONDS). See `start`. May be
-	// slightly in the future (client clock slack); it is clamped to "now".
+	// End Optional custom window end (unix epoch SECONDS). See `start`. The window
+	// is fitted: read up to now, to its newest 30 days, at least a minute.
 	End *int64 `form:"end,omitempty" json:"end,omitempty"`
 
 	// Limit Maximum number of entries to return (clamped to 1..=1000, default 500).
@@ -34035,7 +35612,15 @@ type GetHfKeyValueCacheLogsParams struct {
 
 // GetHfKeyValueCacheMetricsParams defines parameters for GetHfKeyValueCacheMetrics.
 type GetHfKeyValueCacheMetricsParams struct {
+	// Range Trailing window ending now (default `1h`). Not combined with `from`/`to`.
 	Range *MetricsRange `form:"range,omitempty" json:"range,omitempty"`
+
+	// From Start of an explicit window, RFC 3339. Given with `to`.
+	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
+
+	// To End of an explicit window, RFC 3339, after `from`. The window is fitted
+	// (read up to now, its newest 30 days, at least one step) and echoed.
+	To *time.Time `form:"to,omitempty" json:"to,omitempty"`
 }
 
 // GetHfRabbitmqLogsParams defines parameters for GetHfRabbitmqLogs.
@@ -34070,15 +35655,15 @@ type GetHfRabbitmqLogsParams struct {
 	// (heuristic — see ADR-0020; false positives accepted).
 	Level *LogLevel `form:"level,omitempty" json:"level,omitempty"`
 
-	// Start Optional custom window start (unix epoch SECONDS). When BOTH `start`
-	// and `end` are provided they define the query window and `range` is
-	// ignored; otherwise `range` applies. The effective (possibly
-	// org-retention-clamped) window is echoed back in the response
+	// Start Optional custom window start (unix epoch SECONDS, 1970 to the year
+	// 3000). When BOTH `start` and `end` are provided they define the query
+	// window and `range` is ignored; otherwise `range` applies. The effective
+	// (possibly org-retention-clamped) window is echoed back in the response
 	// `start`/`end` fields.
 	Start *int64 `form:"start,omitempty" json:"start,omitempty"`
 
-	// End Optional custom window end (unix epoch SECONDS). See `start`. May be
-	// slightly in the future (client clock slack); it is clamped to "now".
+	// End Optional custom window end (unix epoch SECONDS). See `start`. The window
+	// is fitted: read up to now, to its newest 30 days, at least a minute.
 	End *int64 `form:"end,omitempty" json:"end,omitempty"`
 
 	// Limit Maximum number of entries to return (clamped to 1..=1000, default 500).
@@ -34093,7 +35678,15 @@ type GetHfRabbitmqLogsParams struct {
 
 // GetHfRabbitmqMetricsParams defines parameters for GetHfRabbitmqMetrics.
 type GetHfRabbitmqMetricsParams struct {
+	// Range Trailing window ending now (default `1h`). Not combined with `from`/`to`.
 	Range *MetricsRange `form:"range,omitempty" json:"range,omitempty"`
+
+	// From Start of an explicit window, RFC 3339. Given with `to`.
+	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
+
+	// To End of an explicit window, RFC 3339, after `from`. The window is fitted
+	// (read up to now, its newest 30 days, at least one step) and echoed.
+	To *time.Time `form:"to,omitempty" json:"to,omitempty"`
 }
 
 // GetKafkaLogsParams defines parameters for GetKafkaLogs.
@@ -34128,15 +35721,15 @@ type GetKafkaLogsParams struct {
 	// (heuristic — see ADR-0020; false positives accepted).
 	Level *LogLevel `form:"level,omitempty" json:"level,omitempty"`
 
-	// Start Optional custom window start (unix epoch SECONDS). When BOTH `start`
-	// and `end` are provided they define the query window and `range` is
-	// ignored; otherwise `range` applies. The effective (possibly
-	// org-retention-clamped) window is echoed back in the response
+	// Start Optional custom window start (unix epoch SECONDS, 1970 to the year
+	// 3000). When BOTH `start` and `end` are provided they define the query
+	// window and `range` is ignored; otherwise `range` applies. The effective
+	// (possibly org-retention-clamped) window is echoed back in the response
 	// `start`/`end` fields.
 	Start *int64 `form:"start,omitempty" json:"start,omitempty"`
 
-	// End Optional custom window end (unix epoch SECONDS). See `start`. May be
-	// slightly in the future (client clock slack); it is clamped to "now".
+	// End Optional custom window end (unix epoch SECONDS). See `start`. The window
+	// is fitted: read up to now, to its newest 30 days, at least a minute.
 	End *int64 `form:"end,omitempty" json:"end,omitempty"`
 
 	// Limit Maximum number of entries to return (clamped to 1..=1000, default 500).
@@ -34151,7 +35744,15 @@ type GetKafkaLogsParams struct {
 
 // GetKafkaMetricsParams defines parameters for GetKafkaMetrics.
 type GetKafkaMetricsParams struct {
+	// Range Trailing window ending now (default `1h`). Not combined with `from`/`to`.
 	Range *MetricsRange `form:"range,omitempty" json:"range,omitempty"`
+
+	// From Start of an explicit window, RFC 3339. Given with `to`.
+	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
+
+	// To End of an explicit window, RFC 3339, after `from`. The window is fitted
+	// (read up to now, its newest 30 days, at least one step) and echoed.
+	To *time.Time `form:"to,omitempty" json:"to,omitempty"`
 }
 
 // GetMonitoringLogsParams defines parameters for GetMonitoringLogs.
@@ -34186,15 +35787,15 @@ type GetMonitoringLogsParams struct {
 	// (heuristic — see ADR-0020; false positives accepted).
 	Level *LogLevel `form:"level,omitempty" json:"level,omitempty"`
 
-	// Start Optional custom window start (unix epoch SECONDS). When BOTH `start`
-	// and `end` are provided they define the query window and `range` is
-	// ignored; otherwise `range` applies. The effective (possibly
-	// org-retention-clamped) window is echoed back in the response
+	// Start Optional custom window start (unix epoch SECONDS, 1970 to the year
+	// 3000). When BOTH `start` and `end` are provided they define the query
+	// window and `range` is ignored; otherwise `range` applies. The effective
+	// (possibly org-retention-clamped) window is echoed back in the response
 	// `start`/`end` fields.
 	Start *int64 `form:"start,omitempty" json:"start,omitempty"`
 
-	// End Optional custom window end (unix epoch SECONDS). See `start`. May be
-	// slightly in the future (client clock slack); it is clamped to "now".
+	// End Optional custom window end (unix epoch SECONDS). See `start`. The window
+	// is fitted: read up to now, to its newest 30 days, at least a minute.
 	End *int64 `form:"end,omitempty" json:"end,omitempty"`
 
 	// Limit Maximum number of entries to return (clamped to 1..=1000, default 500).
@@ -34239,15 +35840,15 @@ type GetPostgresLogsParams struct {
 	// (heuristic — see ADR-0020; false positives accepted).
 	Level *LogLevel `form:"level,omitempty" json:"level,omitempty"`
 
-	// Start Optional custom window start (unix epoch SECONDS). When BOTH `start`
-	// and `end` are provided they define the query window and `range` is
-	// ignored; otherwise `range` applies. The effective (possibly
-	// org-retention-clamped) window is echoed back in the response
+	// Start Optional custom window start (unix epoch SECONDS, 1970 to the year
+	// 3000). When BOTH `start` and `end` are provided they define the query
+	// window and `range` is ignored; otherwise `range` applies. The effective
+	// (possibly org-retention-clamped) window is echoed back in the response
 	// `start`/`end` fields.
 	Start *int64 `form:"start,omitempty" json:"start,omitempty"`
 
-	// End Optional custom window end (unix epoch SECONDS). See `start`. May be
-	// slightly in the future (client clock slack); it is clamped to "now".
+	// End Optional custom window end (unix epoch SECONDS). See `start`. The window
+	// is fitted: read up to now, to its newest 30 days, at least a minute.
 	End *int64 `form:"end,omitempty" json:"end,omitempty"`
 
 	// Limit Maximum number of entries to return (clamped to 1..=1000, default 500).
@@ -34262,7 +35863,15 @@ type GetPostgresLogsParams struct {
 
 // GetPostgresMetricsParams defines parameters for GetPostgresMetrics.
 type GetPostgresMetricsParams struct {
+	// Range Trailing window ending now (default `1h`). Not combined with `from`/`to`.
 	Range *MetricsRange `form:"range,omitempty" json:"range,omitempty"`
+
+	// From Start of an explicit window, RFC 3339. Given with `to`.
+	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
+
+	// To End of an explicit window, RFC 3339, after `from`. The window is fitted
+	// (read up to now, its newest 30 days, at least one step) and echoed.
+	To *time.Time `form:"to,omitempty" json:"to,omitempty"`
 }
 
 // GetModelLogsParams defines parameters for GetModelLogs.
@@ -34297,15 +35906,15 @@ type GetModelLogsParams struct {
 	// (heuristic — see ADR-0020; false positives accepted).
 	Level *LogLevel `form:"level,omitempty" json:"level,omitempty"`
 
-	// Start Optional custom window start (unix epoch SECONDS). When BOTH `start`
-	// and `end` are provided they define the query window and `range` is
-	// ignored; otherwise `range` applies. The effective (possibly
-	// org-retention-clamped) window is echoed back in the response
+	// Start Optional custom window start (unix epoch SECONDS, 1970 to the year
+	// 3000). When BOTH `start` and `end` are provided they define the query
+	// window and `range` is ignored; otherwise `range` applies. The effective
+	// (possibly org-retention-clamped) window is echoed back in the response
 	// `start`/`end` fields.
 	Start *int64 `form:"start,omitempty" json:"start,omitempty"`
 
-	// End Optional custom window end (unix epoch SECONDS). See `start`. May be
-	// slightly in the future (client clock slack); it is clamped to "now".
+	// End Optional custom window end (unix epoch SECONDS). See `start`. The window
+	// is fitted: read up to now, to its newest 30 days, at least a minute.
 	End *int64 `form:"end,omitempty" json:"end,omitempty"`
 
 	// Limit Maximum number of entries to return (clamped to 1..=1000, default 500).
@@ -34320,7 +35929,15 @@ type GetModelLogsParams struct {
 
 // GetModelMetricsParams defines parameters for GetModelMetrics.
 type GetModelMetricsParams struct {
+	// Range Trailing window ending now (default `1h`). Not combined with `from`/`to`.
 	Range *MetricsRange `form:"range,omitempty" json:"range,omitempty"`
+
+	// From Start of an explicit window, RFC 3339. Given with `to`.
+	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
+
+	// To End of an explicit window, RFC 3339, after `from`. The window is fitted
+	// (read up to now, its newest 30 days, at least one step) and echoed.
+	To *time.Time `form:"to,omitempty" json:"to,omitempty"`
 }
 
 // GetNextflowRunLogsParams defines parameters for GetNextflowRunLogs.
@@ -34355,15 +35972,15 @@ type GetNextflowRunLogsParams struct {
 	// (heuristic — see ADR-0020; false positives accepted).
 	Level *LogLevel `form:"level,omitempty" json:"level,omitempty"`
 
-	// Start Optional custom window start (unix epoch SECONDS). When BOTH `start`
-	// and `end` are provided they define the query window and `range` is
-	// ignored; otherwise `range` applies. The effective (possibly
-	// org-retention-clamped) window is echoed back in the response
+	// Start Optional custom window start (unix epoch SECONDS, 1970 to the year
+	// 3000). When BOTH `start` and `end` are provided they define the query
+	// window and `range` is ignored; otherwise `range` applies. The effective
+	// (possibly org-retention-clamped) window is echoed back in the response
 	// `start`/`end` fields.
 	Start *int64 `form:"start,omitempty" json:"start,omitempty"`
 
-	// End Optional custom window end (unix epoch SECONDS). See `start`. May be
-	// slightly in the future (client clock slack); it is clamped to "now".
+	// End Optional custom window end (unix epoch SECONDS). See `start`. The window
+	// is fitted: read up to now, to its newest 30 days, at least a minute.
 	End *int64 `form:"end,omitempty" json:"end,omitempty"`
 
 	// Limit Maximum number of entries to return (clamped to 1..=1000, default 500).
@@ -34382,12 +35999,28 @@ type GetNextflowRunLogsParams struct {
 
 // GetMonitoringOverviewParams defines parameters for GetMonitoringOverview.
 type GetMonitoringOverviewParams struct {
+	// Range Trailing window ending now (default `1h`). Not combined with `from`/`to`.
 	Range *MetricsRange `form:"range,omitempty" json:"range,omitempty"`
+
+	// From Start of an explicit window, RFC 3339. Given with `to`.
+	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
+
+	// To End of an explicit window, RFC 3339, after `from`. The window is fitted
+	// (read up to now, its newest 30 days, at least one step) and echoed.
+	To *time.Time `form:"to,omitempty" json:"to,omitempty"`
 }
 
 // GetScheduledQueryMetricsParams defines parameters for GetScheduledQueryMetrics.
 type GetScheduledQueryMetricsParams struct {
+	// Range Trailing window ending now (default `1h`). Not combined with `from`/`to`.
 	Range *MetricsRange `form:"range,omitempty" json:"range,omitempty"`
+
+	// From Start of an explicit window, RFC 3339. Given with `to`.
+	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
+
+	// To End of an explicit window, RFC 3339, after `from`. The window is fitted
+	// (read up to now, its newest 30 days, at least one step) and echoed.
+	To *time.Time `form:"to,omitempty" json:"to,omitempty"`
 }
 
 // StreamNextflowRunLogsParams defines parameters for StreamNextflowRunLogs.
@@ -34475,15 +36108,15 @@ type ListPipelineLogsParams struct {
 	// (heuristic — see ADR-0020; false positives accepted).
 	Level *LogLevel `form:"level,omitempty" json:"level,omitempty"`
 
-	// Start Optional custom window start (unix epoch SECONDS). When BOTH `start`
-	// and `end` are provided they define the query window and `range` is
-	// ignored; otherwise `range` applies. The effective (possibly
-	// org-retention-clamped) window is echoed back in the response
+	// Start Optional custom window start (unix epoch SECONDS, 1970 to the year
+	// 3000). When BOTH `start` and `end` are provided they define the query
+	// window and `range` is ignored; otherwise `range` applies. The effective
+	// (possibly org-retention-clamped) window is echoed back in the response
 	// `start`/`end` fields.
 	Start *int64 `form:"start,omitempty" json:"start,omitempty"`
 
-	// End Optional custom window end (unix epoch SECONDS). See `start`. May be
-	// slightly in the future (client clock slack); it is clamped to "now".
+	// End Optional custom window end (unix epoch SECONDS). See `start`. The window
+	// is fitted: read up to now, to its newest 30 days, at least a minute.
 	End *int64 `form:"end,omitempty" json:"end,omitempty"`
 
 	// Limit Maximum number of entries to return (clamped to 1..=1000, default 500).
@@ -34494,6 +36127,66 @@ type ListPipelineLogsParams struct {
 	// (the two facet queries; `entries` is empty and `skipped`). The answer's
 	// `parts` field says what each part holds (ADR-0064 §4.1).
 	Include *LogsInclude `form:"include,omitempty" json:"include,omitempty"`
+}
+
+// GetOrgAiUsageBreakdownParams defines parameters for GetOrgAiUsageBreakdown.
+type GetOrgAiUsageBreakdownParams struct {
+	// From Start of the window, RFC 3339.
+	From time.Time `form:"from" json:"from"`
+
+	// To End of the window (exclusive), RFC 3339, after `from`. The window is fitted
+	// (read up to now, its newest 400 days) and echoed by the answer.
+	To time.Time `form:"to" json:"to"`
+
+	// Models Comma-separated model names, matched exactly.
+	Models *string `form:"models,omitempty" json:"models,omitempty"`
+
+	// PrincipalType With `principal_id`: restrict to one principal.
+	PrincipalType *AiUsagePrincipalType `form:"principal_type,omitempty" json:"principal_type,omitempty"`
+	PrincipalId   *string               `form:"principal_id,omitempty" json:"principal_id,omitempty"`
+	GroupBy       OrgAiUsageGroupBy     `form:"group_by" json:"group_by"`
+}
+
+// GetOrgAiUsageSummaryParams defines parameters for GetOrgAiUsageSummary.
+type GetOrgAiUsageSummaryParams struct {
+	// From Start of the window, RFC 3339.
+	From time.Time `form:"from" json:"from"`
+
+	// To End of the window (exclusive), RFC 3339, after `from`. The window is fitted
+	// (read up to now, its newest 400 days) and echoed by the answer.
+	To time.Time `form:"to" json:"to"`
+
+	// Models Comma-separated model names, matched exactly.
+	Models *string `form:"models,omitempty" json:"models,omitempty"`
+
+	// PrincipalType With `principal_id`: restrict to one principal.
+	PrincipalType *AiUsagePrincipalType `form:"principal_type,omitempty" json:"principal_type,omitempty"`
+	PrincipalId   *string               `form:"principal_id,omitempty" json:"principal_id,omitempty"`
+
+	// Compare Also answer for the window of the same length ending at `from`.
+	Compare *bool `form:"compare,omitempty" json:"compare,omitempty"`
+}
+
+// GetOrgAiUsageTimeseriesParams defines parameters for GetOrgAiUsageTimeseries.
+type GetOrgAiUsageTimeseriesParams struct {
+	// From Start of the window, RFC 3339.
+	From time.Time `form:"from" json:"from"`
+
+	// To End of the window (exclusive), RFC 3339, after `from`. The window is fitted
+	// (read up to now, its newest 400 days) and echoed by the answer.
+	To time.Time `form:"to" json:"to"`
+
+	// Models Comma-separated model names, matched exactly.
+	Models *string `form:"models,omitempty" json:"models,omitempty"`
+
+	// PrincipalType With `principal_id`: restrict to one principal.
+	PrincipalType *AiUsagePrincipalType `form:"principal_type,omitempty" json:"principal_type,omitempty"`
+	PrincipalId   *string               `form:"principal_id,omitempty" json:"principal_id,omitempty"`
+	GroupBy       OrgAiUsageGroupBy     `form:"group_by" json:"group_by"`
+
+	// Limit Series kept before the rest is summed into `__other__`: 1 to 20,
+	// default 8.
+	Limit *int32 `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // GetCreditLedgerParams defines parameters for GetCreditLedger.
@@ -34512,37 +36205,87 @@ type GetModelCatalogParams struct {
 
 // GetTokenUsageByModelParams defines parameters for GetTokenUsageByModel.
 type GetTokenUsageByModelParams struct {
-	Range  *MetricsRange `form:"range,omitempty" json:"range,omitempty"`
-	Source *UsageSource  `form:"source,omitempty" json:"source,omitempty"`
+	// Range Trailing window ending now. Not combined with `from`/`to`.
+	Range *MetricsRange `form:"range,omitempty" json:"range,omitempty"`
+
+	// From Start of the window, RFC 3339. Given with `to`.
+	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
+
+	// To End of the window (exclusive), RFC 3339, after `from`. The window is fitted
+	// (read up to now, its newest 400 days) and echoed by the answer.
+	To *time.Time `form:"to,omitempty" json:"to,omitempty"`
+
+	// Source Force a store. Without it, the live one answers when it still holds the
+	// whole window, the hourly rollup otherwise.
+	Source *UsageSource `form:"source,omitempty" json:"source,omitempty"`
 }
 
 // GetTokenUsageByPrincipalParams defines parameters for GetTokenUsageByPrincipal.
 type GetTokenUsageByPrincipalParams struct {
-	Range  *MetricsRange `form:"range,omitempty" json:"range,omitempty"`
-	Source *UsageSource  `form:"source,omitempty" json:"source,omitempty"`
-}
-
-// GetTokenUsageReportParams defines parameters for GetTokenUsageReport.
-type GetTokenUsageReportParams struct {
+	// Range Trailing window ending now. Not combined with `from`/`to`.
 	Range *MetricsRange `form:"range,omitempty" json:"range,omitempty"`
+
+	// From Start of the window, RFC 3339. Given with `to`.
+	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
+
+	// To End of the window (exclusive), RFC 3339, after `from`. The window is fitted
+	// (read up to now, its newest 400 days) and echoed by the answer.
+	To *time.Time `form:"to,omitempty" json:"to,omitempty"`
+
+	// Source Force a store. Without it, the live one answers when it still holds the
+	// whole window, the hourly rollup otherwise.
+	Source *UsageSource `form:"source,omitempty" json:"source,omitempty"`
 }
 
 // GetTokenUsageSummaryParams defines parameters for GetTokenUsageSummary.
 type GetTokenUsageSummaryParams struct {
-	Range  *MetricsRange `form:"range,omitempty" json:"range,omitempty"`
-	Source *UsageSource  `form:"source,omitempty" json:"source,omitempty"`
+	// Range Trailing window ending now. Not combined with `from`/`to`.
+	Range *MetricsRange `form:"range,omitempty" json:"range,omitempty"`
+
+	// From Start of the window, RFC 3339. Given with `to`.
+	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
+
+	// To End of the window (exclusive), RFC 3339, after `from`. The window is fitted
+	// (read up to now, its newest 400 days) and echoed by the answer.
+	To *time.Time `form:"to,omitempty" json:"to,omitempty"`
+
+	// Source Force a store. Without it, the live one answers when it still holds the
+	// whole window, the hourly rollup otherwise.
+	Source *UsageSource `form:"source,omitempty" json:"source,omitempty"`
 }
 
 // GetTokenUsageTimeseriesByModelParams defines parameters for GetTokenUsageTimeseriesByModel.
 type GetTokenUsageTimeseriesByModelParams struct {
-	Range  *MetricsRange `form:"range,omitempty" json:"range,omitempty"`
-	Source *UsageSource  `form:"source,omitempty" json:"source,omitempty"`
+	// Range Trailing window ending now. Not combined with `from`/`to`.
+	Range *MetricsRange `form:"range,omitempty" json:"range,omitempty"`
+
+	// From Start of the window, RFC 3339. Given with `to`.
+	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
+
+	// To End of the window (exclusive), RFC 3339, after `from`. The window is fitted
+	// (read up to now, its newest 400 days) and echoed by the answer.
+	To *time.Time `form:"to,omitempty" json:"to,omitempty"`
+
+	// Source Force a store. Without it, the live one answers when it still holds the
+	// whole window, the hourly rollup otherwise.
+	Source *UsageSource `form:"source,omitempty" json:"source,omitempty"`
 }
 
 // GetTokenUsageTimeseriesByPrincipalParams defines parameters for GetTokenUsageTimeseriesByPrincipal.
 type GetTokenUsageTimeseriesByPrincipalParams struct {
-	Range  *MetricsRange `form:"range,omitempty" json:"range,omitempty"`
-	Source *UsageSource  `form:"source,omitempty" json:"source,omitempty"`
+	// Range Trailing window ending now. Not combined with `from`/`to`.
+	Range *MetricsRange `form:"range,omitempty" json:"range,omitempty"`
+
+	// From Start of the window, RFC 3339. Given with `to`.
+	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
+
+	// To End of the window (exclusive), RFC 3339, after `from`. The window is fitted
+	// (read up to now, its newest 400 days) and echoed by the answer.
+	To *time.Time `form:"to,omitempty" json:"to,omitempty"`
+
+	// Source Force a store. Without it, the live one answers when it still holds the
+	// whole window, the hourly rollup otherwise.
+	Source *UsageSource `form:"source,omitempty" json:"source,omitempty"`
 }
 
 // ListSecretsParams defines parameters for ListSecrets.
@@ -34678,6 +36421,18 @@ type GetAuditLogHandlerParams struct {
 
 	// Platform Actor: all of the platform's own provisioned clients in this org; ignored if `user_id` or `service_account_id` is set
 	Platform *bool `form:"platform,omitempty" json:"platform,omitempty"`
+
+	// EventType Only rows of this event type; any type but `data_dock_opa_evaluation` excludes query rows
+	EventType *AuditLogEventType `form:"event_type,omitempty" json:"event_type,omitempty"`
+
+	// Protocol Only object-storage gateway decisions served over this protocol (`s3` or `sftp`)
+	Protocol *AuditLogProtocol `form:"protocol,omitempty" json:"protocol,omitempty"`
+
+	// Login Only SFTP session events and SFTP decisions of this login (as recorded, verified or not); empty is a 400
+	Login *string `form:"login,omitempty" json:"login,omitempty"`
+
+	// SessionId Only SFTP session events and SFTP decisions of this session; empty is a 400
+	SessionId *string `form:"session_id,omitempty" json:"session_id,omitempty"`
 
 	// From Start of the time window (ISO 8601). Defaults to 7 days before `to` (or now); the response's `window_start` says what was applied
 	From *string `form:"from,omitempty" json:"from,omitempty"`
@@ -35086,6 +36841,15 @@ type IssueS3KeyJSONRequestBody = IssueS3KeyRequest
 // IssueScopedS3KeyJSONRequestBody defines body for IssueScopedS3Key for application/json ContentType.
 type IssueScopedS3KeyJSONRequestBody = IssueScopedS3KeyRequest
 
+// CreateSftpAccountJSONRequestBody defines body for CreateSftpAccount for application/json ContentType.
+type CreateSftpAccountJSONRequestBody = CreateSftpAccountRequest
+
+// PatchSftpAccountJSONRequestBody defines body for PatchSftpAccount for application/json ContentType.
+type PatchSftpAccountJSONRequestBody = PatchSftpAccountRequest
+
+// AddSftpKeyJSONRequestBody defines body for AddSftpKey for application/json ContentType.
+type AddSftpKeyJSONRequestBody = SftpKeyInput
+
 // EnableSqlEngineJSONRequestBody defines body for EnableSqlEngine for application/json ContentType.
 type EnableSqlEngineJSONRequestBody = EnableSqlEngineRequest
 
@@ -35458,6 +37222,9 @@ type PatchOrgStorageJSONRequestBody = PatchOrgStorageRequest
 // PatchHarborBindingJSONRequestBody defines body for PatchHarborBinding for application/json ContentType.
 type PatchHarborBindingJSONRequestBody = PatchHarborStorageBindingRequest
 
+// PatchSftpSettingsJSONRequestBody defines body for PatchSftpSettings for application/json ContentType.
+type PatchSftpSettingsJSONRequestBody = PatchSftpSettingsRequest
+
 // CreateSupportTicketJSONRequestBody defines body for CreateSupportTicket for application/json ContentType.
 type CreateSupportTicketJSONRequestBody = CreateSupportTicketRequest
 
@@ -35508,6 +37275,9 @@ type CreateContextProviderHandlerJSONRequestBody = CreateContextProviderBody
 
 // CreateContextualRestrictionHandlerJSONRequestBody defines body for CreateContextualRestrictionHandler for application/json ContentType.
 type CreateContextualRestrictionHandlerJSONRequestBody = CreateContextualRestrictionBody
+
+// DigestSignaturesHandlerJSONRequestBody defines body for DigestSignaturesHandler for application/json ContentType.
+type DigestSignaturesHandlerJSONRequestBody = DigestSignaturesRequest
 
 // CreateActionTypeHandlerJSONRequestBody defines body for CreateActionTypeHandler for application/json ContentType.
 type CreateActionTypeHandlerJSONRequestBody = CreateActionTypeRequest
@@ -36797,6 +38567,214 @@ func (t *AuditLogEvent) FromAuditLogEvent45(v AuditLogEvent45) error {
 
 // MergeAuditLogEvent45 performs a merge with any union data inside the AuditLogEvent, using the provided AuditLogEvent45
 func (t *AuditLogEvent) MergeAuditLogEvent45(v AuditLogEvent45) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAuditLogEvent46 returns the union data inside the AuditLogEvent as a AuditLogEvent46
+func (t AuditLogEvent) AsAuditLogEvent46() (AuditLogEvent46, error) {
+	var body AuditLogEvent46
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAuditLogEvent46 overwrites any union data inside the AuditLogEvent as the provided AuditLogEvent46
+func (t *AuditLogEvent) FromAuditLogEvent46(v AuditLogEvent46) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAuditLogEvent46 performs a merge with any union data inside the AuditLogEvent, using the provided AuditLogEvent46
+func (t *AuditLogEvent) MergeAuditLogEvent46(v AuditLogEvent46) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAuditLogEvent47 returns the union data inside the AuditLogEvent as a AuditLogEvent47
+func (t AuditLogEvent) AsAuditLogEvent47() (AuditLogEvent47, error) {
+	var body AuditLogEvent47
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAuditLogEvent47 overwrites any union data inside the AuditLogEvent as the provided AuditLogEvent47
+func (t *AuditLogEvent) FromAuditLogEvent47(v AuditLogEvent47) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAuditLogEvent47 performs a merge with any union data inside the AuditLogEvent, using the provided AuditLogEvent47
+func (t *AuditLogEvent) MergeAuditLogEvent47(v AuditLogEvent47) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAuditLogEvent48 returns the union data inside the AuditLogEvent as a AuditLogEvent48
+func (t AuditLogEvent) AsAuditLogEvent48() (AuditLogEvent48, error) {
+	var body AuditLogEvent48
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAuditLogEvent48 overwrites any union data inside the AuditLogEvent as the provided AuditLogEvent48
+func (t *AuditLogEvent) FromAuditLogEvent48(v AuditLogEvent48) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAuditLogEvent48 performs a merge with any union data inside the AuditLogEvent, using the provided AuditLogEvent48
+func (t *AuditLogEvent) MergeAuditLogEvent48(v AuditLogEvent48) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAuditLogEvent49 returns the union data inside the AuditLogEvent as a AuditLogEvent49
+func (t AuditLogEvent) AsAuditLogEvent49() (AuditLogEvent49, error) {
+	var body AuditLogEvent49
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAuditLogEvent49 overwrites any union data inside the AuditLogEvent as the provided AuditLogEvent49
+func (t *AuditLogEvent) FromAuditLogEvent49(v AuditLogEvent49) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAuditLogEvent49 performs a merge with any union data inside the AuditLogEvent, using the provided AuditLogEvent49
+func (t *AuditLogEvent) MergeAuditLogEvent49(v AuditLogEvent49) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAuditLogEvent50 returns the union data inside the AuditLogEvent as a AuditLogEvent50
+func (t AuditLogEvent) AsAuditLogEvent50() (AuditLogEvent50, error) {
+	var body AuditLogEvent50
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAuditLogEvent50 overwrites any union data inside the AuditLogEvent as the provided AuditLogEvent50
+func (t *AuditLogEvent) FromAuditLogEvent50(v AuditLogEvent50) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAuditLogEvent50 performs a merge with any union data inside the AuditLogEvent, using the provided AuditLogEvent50
+func (t *AuditLogEvent) MergeAuditLogEvent50(v AuditLogEvent50) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAuditLogEvent51 returns the union data inside the AuditLogEvent as a AuditLogEvent51
+func (t AuditLogEvent) AsAuditLogEvent51() (AuditLogEvent51, error) {
+	var body AuditLogEvent51
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAuditLogEvent51 overwrites any union data inside the AuditLogEvent as the provided AuditLogEvent51
+func (t *AuditLogEvent) FromAuditLogEvent51(v AuditLogEvent51) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAuditLogEvent51 performs a merge with any union data inside the AuditLogEvent, using the provided AuditLogEvent51
+func (t *AuditLogEvent) MergeAuditLogEvent51(v AuditLogEvent51) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAuditLogEvent52 returns the union data inside the AuditLogEvent as a AuditLogEvent52
+func (t AuditLogEvent) AsAuditLogEvent52() (AuditLogEvent52, error) {
+	var body AuditLogEvent52
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAuditLogEvent52 overwrites any union data inside the AuditLogEvent as the provided AuditLogEvent52
+func (t *AuditLogEvent) FromAuditLogEvent52(v AuditLogEvent52) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAuditLogEvent52 performs a merge with any union data inside the AuditLogEvent, using the provided AuditLogEvent52
+func (t *AuditLogEvent) MergeAuditLogEvent52(v AuditLogEvent52) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAuditLogEvent53 returns the union data inside the AuditLogEvent as a AuditLogEvent53
+func (t AuditLogEvent) AsAuditLogEvent53() (AuditLogEvent53, error) {
+	var body AuditLogEvent53
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAuditLogEvent53 overwrites any union data inside the AuditLogEvent as the provided AuditLogEvent53
+func (t *AuditLogEvent) FromAuditLogEvent53(v AuditLogEvent53) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAuditLogEvent53 performs a merge with any union data inside the AuditLogEvent, using the provided AuditLogEvent53
+func (t *AuditLogEvent) MergeAuditLogEvent53(v AuditLogEvent53) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -40779,6 +42757,36 @@ type ClientInterface interface {
 
 	IssueScopedS3Key(ctx context.Context, harborId openapi_types.UUID, body IssueScopedS3KeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListSftpAccounts request
+	ListSftpAccounts(ctx context.Context, harborId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateSftpAccountWithBody request with any body
+	CreateSftpAccountWithBody(ctx context.Context, harborId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	CreateSftpAccount(ctx context.Context, harborId openapi_types.UUID, body CreateSftpAccountJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteSftpAccount request
+	DeleteSftpAccount(ctx context.Context, harborId openapi_types.UUID, accountId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetSftpAccount request
+	GetSftpAccount(ctx context.Context, harborId openapi_types.UUID, accountId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PatchSftpAccountWithBody request with any body
+	PatchSftpAccountWithBody(ctx context.Context, harborId openapi_types.UUID, accountId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	PatchSftpAccount(ctx context.Context, harborId openapi_types.UUID, accountId openapi_types.UUID, body PatchSftpAccountJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// AddSftpKeyWithBody request with any body
+	AddSftpKeyWithBody(ctx context.Context, harborId openapi_types.UUID, accountId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	AddSftpKey(ctx context.Context, harborId openapi_types.UUID, accountId openapi_types.UUID, body AddSftpKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteSftpKey request
+	DeleteSftpKey(ctx context.Context, harborId openapi_types.UUID, accountId openapi_types.UUID, keyId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListSftpBuckets request
+	ListSftpBuckets(ctx context.Context, harborId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// EnableSqlEngineWithBody request with any body
 	EnableSqlEngineWithBody(ctx context.Context, harborId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -42244,6 +44252,15 @@ type ClientInterface interface {
 	// GetRedTeamOrganizationOverview request
 	GetRedTeamOrganizationOverview(ctx context.Context, organizationId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetOrgAiUsageBreakdown request
+	GetOrgAiUsageBreakdown(ctx context.Context, organizationId openapi_types.UUID, params *GetOrgAiUsageBreakdownParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetOrgAiUsageSummary request
+	GetOrgAiUsageSummary(ctx context.Context, organizationId openapi_types.UUID, params *GetOrgAiUsageSummaryParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetOrgAiUsageTimeseries request
+	GetOrgAiUsageTimeseries(ctx context.Context, organizationId openapi_types.UUID, params *GetOrgAiUsageTimeseriesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetCreditBalance request
 	GetCreditBalance(ctx context.Context, organizationId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -42275,9 +44292,6 @@ type ClientInterface interface {
 
 	// GetTokenUsageByPrincipal request
 	GetTokenUsageByPrincipal(ctx context.Context, organizationId openapi_types.UUID, params *GetTokenUsageByPrincipalParams, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// GetTokenUsageReport request
-	GetTokenUsageReport(ctx context.Context, organizationId openapi_types.UUID, params *GetTokenUsageReportParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetTokenUsageSummary request
 	GetTokenUsageSummary(ctx context.Context, organizationId openapi_types.UUID, params *GetTokenUsageSummaryParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -42397,6 +44411,14 @@ type ClientInterface interface {
 
 	// EnableHarborStorageZone request
 	EnableHarborStorageZone(ctx context.Context, organizationId openapi_types.UUID, harborSlug string, zoneId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetSftpSettings request
+	GetSftpSettings(ctx context.Context, organizationId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PatchSftpSettingsWithBody request with any body
+	PatchSftpSettingsWithBody(ctx context.Context, organizationId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	PatchSftpSettings(ctx context.Context, organizationId openapi_types.UUID, body PatchSftpSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListOrgStorageZones request
 	ListOrgStorageZones(ctx context.Context, organizationId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -42611,6 +44633,11 @@ type ClientInterface interface {
 
 	// GetOrgFeaturesHandler request
 	GetOrgFeaturesHandler(ctx context.Context, organizationId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DigestSignaturesHandlerWithBody request with any body
+	DigestSignaturesHandlerWithBody(ctx context.Context, organizationId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	DigestSignaturesHandler(ctx context.Context, organizationId openapi_types.UUID, body DigestSignaturesHandlerJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListActionTypesHandler request
 	ListActionTypesHandler(ctx context.Context, organizationId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -46289,6 +48316,138 @@ func (c *Client) IssueScopedS3KeyWithBody(ctx context.Context, harborId openapi_
 
 func (c *Client) IssueScopedS3Key(ctx context.Context, harborId openapi_types.UUID, body IssueScopedS3KeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewIssueScopedS3KeyRequest(c.Server, harborId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ListSftpAccounts(ctx context.Context, harborId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListSftpAccountsRequest(c.Server, harborId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) CreateSftpAccountWithBody(ctx context.Context, harborId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateSftpAccountRequestWithBody(c.Server, harborId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) CreateSftpAccount(ctx context.Context, harborId openapi_types.UUID, body CreateSftpAccountJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateSftpAccountRequest(c.Server, harborId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) DeleteSftpAccount(ctx context.Context, harborId openapi_types.UUID, accountId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteSftpAccountRequest(c.Server, harborId, accountId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetSftpAccount(ctx context.Context, harborId openapi_types.UUID, accountId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetSftpAccountRequest(c.Server, harborId, accountId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PatchSftpAccountWithBody(ctx context.Context, harborId openapi_types.UUID, accountId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPatchSftpAccountRequestWithBody(c.Server, harborId, accountId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PatchSftpAccount(ctx context.Context, harborId openapi_types.UUID, accountId openapi_types.UUID, body PatchSftpAccountJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPatchSftpAccountRequest(c.Server, harborId, accountId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) AddSftpKeyWithBody(ctx context.Context, harborId openapi_types.UUID, accountId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAddSftpKeyRequestWithBody(c.Server, harborId, accountId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) AddSftpKey(ctx context.Context, harborId openapi_types.UUID, accountId openapi_types.UUID, body AddSftpKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAddSftpKeyRequest(c.Server, harborId, accountId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) DeleteSftpKey(ctx context.Context, harborId openapi_types.UUID, accountId openapi_types.UUID, keyId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteSftpKeyRequest(c.Server, harborId, accountId, keyId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ListSftpBuckets(ctx context.Context, harborId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListSftpBucketsRequest(c.Server, harborId)
 	if err != nil {
 		return nil, err
 	}
@@ -52611,6 +54770,42 @@ func (c *Client) GetRedTeamOrganizationOverview(ctx context.Context, organizatio
 	return c.Client.Do(req)
 }
 
+func (c *Client) GetOrgAiUsageBreakdown(ctx context.Context, organizationId openapi_types.UUID, params *GetOrgAiUsageBreakdownParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetOrgAiUsageBreakdownRequest(c.Server, organizationId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetOrgAiUsageSummary(ctx context.Context, organizationId openapi_types.UUID, params *GetOrgAiUsageSummaryParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetOrgAiUsageSummaryRequest(c.Server, organizationId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetOrgAiUsageTimeseries(ctx context.Context, organizationId openapi_types.UUID, params *GetOrgAiUsageTimeseriesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetOrgAiUsageTimeseriesRequest(c.Server, organizationId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) GetCreditBalance(ctx context.Context, organizationId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetCreditBalanceRequest(c.Server, organizationId)
 	if err != nil {
@@ -52733,18 +54928,6 @@ func (c *Client) GetTokenUsageByModel(ctx context.Context, organizationId openap
 
 func (c *Client) GetTokenUsageByPrincipal(ctx context.Context, organizationId openapi_types.UUID, params *GetTokenUsageByPrincipalParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetTokenUsageByPrincipalRequest(c.Server, organizationId, params)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-func (c *Client) GetTokenUsageReport(ctx context.Context, organizationId openapi_types.UUID, params *GetTokenUsageReportParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetTokenUsageReportRequest(c.Server, organizationId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -53261,6 +55444,42 @@ func (c *Client) DisableHarborStorageZone(ctx context.Context, organizationId op
 
 func (c *Client) EnableHarborStorageZone(ctx context.Context, organizationId openapi_types.UUID, harborSlug string, zoneId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewEnableHarborStorageZoneRequest(c.Server, organizationId, harborSlug, zoneId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetSftpSettings(ctx context.Context, organizationId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetSftpSettingsRequest(c.Server, organizationId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PatchSftpSettingsWithBody(ctx context.Context, organizationId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPatchSftpSettingsRequestWithBody(c.Server, organizationId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PatchSftpSettings(ctx context.Context, organizationId openapi_types.UUID, body PatchSftpSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPatchSftpSettingsRequest(c.Server, organizationId, body)
 	if err != nil {
 		return nil, err
 	}
@@ -54185,6 +56404,30 @@ func (c *Client) GetEffectiveSecuritySettingsHandler(ctx context.Context, organi
 
 func (c *Client) GetOrgFeaturesHandler(ctx context.Context, organizationId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetOrgFeaturesHandlerRequest(c.Server, organizationId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) DigestSignaturesHandlerWithBody(ctx context.Context, organizationId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDigestSignaturesHandlerRequestWithBody(c.Server, organizationId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) DigestSignaturesHandler(ctx context.Context, organizationId openapi_types.UUID, body DigestSignaturesHandlerJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDigestSignaturesHandlerRequest(c.Server, organizationId, body)
 	if err != nil {
 		return nil, err
 	}
@@ -65965,6 +68208,359 @@ func NewIssueScopedS3KeyRequestWithBody(server string, harborId openapi_types.UU
 	return req, nil
 }
 
+// NewListSftpAccountsRequest generates requests for ListSftpAccounts
+func NewListSftpAccountsRequest(server string, harborId openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "harbor_id", harborId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/harbors/%s/sftp-accounts", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateSftpAccountRequest calls the generic CreateSftpAccount builder with application/json body
+func NewCreateSftpAccountRequest(server string, harborId openapi_types.UUID, body CreateSftpAccountJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateSftpAccountRequestWithBody(server, harborId, "application/json", bodyReader)
+}
+
+// NewCreateSftpAccountRequestWithBody generates requests for CreateSftpAccount with any type of body
+func NewCreateSftpAccountRequestWithBody(server string, harborId openapi_types.UUID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "harbor_id", harborId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/harbors/%s/sftp-accounts", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDeleteSftpAccountRequest generates requests for DeleteSftpAccount
+func NewDeleteSftpAccountRequest(server string, harborId openapi_types.UUID, accountId openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "harbor_id", harborId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "account_id", accountId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/harbors/%s/sftp-accounts/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetSftpAccountRequest generates requests for GetSftpAccount
+func NewGetSftpAccountRequest(server string, harborId openapi_types.UUID, accountId openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "harbor_id", harborId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "account_id", accountId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/harbors/%s/sftp-accounts/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPatchSftpAccountRequest calls the generic PatchSftpAccount builder with application/json body
+func NewPatchSftpAccountRequest(server string, harborId openapi_types.UUID, accountId openapi_types.UUID, body PatchSftpAccountJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPatchSftpAccountRequestWithBody(server, harborId, accountId, "application/json", bodyReader)
+}
+
+// NewPatchSftpAccountRequestWithBody generates requests for PatchSftpAccount with any type of body
+func NewPatchSftpAccountRequestWithBody(server string, harborId openapi_types.UUID, accountId openapi_types.UUID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "harbor_id", harborId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "account_id", accountId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/harbors/%s/sftp-accounts/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewAddSftpKeyRequest calls the generic AddSftpKey builder with application/json body
+func NewAddSftpKeyRequest(server string, harborId openapi_types.UUID, accountId openapi_types.UUID, body AddSftpKeyJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewAddSftpKeyRequestWithBody(server, harborId, accountId, "application/json", bodyReader)
+}
+
+// NewAddSftpKeyRequestWithBody generates requests for AddSftpKey with any type of body
+func NewAddSftpKeyRequestWithBody(server string, harborId openapi_types.UUID, accountId openapi_types.UUID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "harbor_id", harborId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "account_id", accountId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/harbors/%s/sftp-accounts/%s/keys", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDeleteSftpKeyRequest generates requests for DeleteSftpKey
+func NewDeleteSftpKeyRequest(server string, harborId openapi_types.UUID, accountId openapi_types.UUID, keyId openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "harbor_id", harborId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "account_id", accountId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam2 string
+
+	pathParam2, err = runtime.StyleParamWithOptions("simple", false, "key_id", keyId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/harbors/%s/sftp-accounts/%s/keys/%s", pathParam0, pathParam1, pathParam2)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListSftpBucketsRequest generates requests for ListSftpBuckets
+func NewListSftpBucketsRequest(server string, harborId openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "harbor_id", harborId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/harbors/%s/sftp-buckets", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewEnableSqlEngineRequest calls the generic EnableSqlEngine builder with application/json body
 func NewEnableSqlEngineRequest(server string, harborId openapi_types.UUID, body EnableSqlEngineJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -66050,6 +68646,30 @@ func NewAnalyticsSlowQueriesHandlerRequest(server string, harborId openapi_types
 		if params.TimeRange != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "time_range", *params.TimeRange, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.From != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.To != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", *params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -66156,6 +68776,30 @@ func NewAnalyticsSummaryHandlerRequest(server string, harborId openapi_types.UUI
 
 		}
 
+		if params.From != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.To != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", *params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if params.DataDockId != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "data_dock_id", *params.DataDockId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
@@ -66220,6 +68864,30 @@ func NewAnalyticsTrendsHandlerRequest(server string, harborId openapi_types.UUID
 		if params.TimeRange != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "time_range", *params.TimeRange, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.From != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.To != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", *params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -83200,6 +85868,30 @@ func NewGetAiAgentMetricsRequest(server string, organizationId openapi_types.UUI
 
 		}
 
+		if params.From != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.To != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", *params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -83449,6 +86141,30 @@ func NewGetBifrostEventsRequest(server string, organizationId openapi_types.UUID
 
 		}
 
+		if params.From != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.To != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", *params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if params.Search != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "search", *params.Search, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
@@ -83570,6 +86286,30 @@ func NewGetBifrostOverviewRequest(server string, organizationId openapi_types.UU
 
 		}
 
+		if params.From != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.To != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", *params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -83622,6 +86362,30 @@ func NewGetBifrostTimeseriesRequest(server string, organizationId openapi_types.
 		if params.Range != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "range", *params.Range, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.From != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.To != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", *params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -83691,6 +86455,30 @@ func NewGetBifrostTopRequest(server string, organizationId openapi_types.UUID, p
 		if params.Range != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "range", *params.Range, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.From != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.To != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", *params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -83964,6 +86752,30 @@ func NewGetComputeDockMetricsRequest(server string, organizationId openapi_types
 
 		}
 
+		if params.From != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.To != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", *params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -84023,6 +86835,30 @@ func NewGetContainerAppCustomMetricNamesRequest(server string, organizationId op
 		if params.Range != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "range", *params.Range, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.From != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.To != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", *params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -84342,6 +87178,30 @@ func NewGetContainerAppMetricsRequest(server string, organizationId openapi_type
 
 		}
 
+		if params.From != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.To != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", *params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -84639,6 +87499,30 @@ func NewGetDataDockMetricsRequest(server string, organizationId openapi_types.UU
 
 		}
 
+		if params.From != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.To != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", *params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -84895,6 +87779,30 @@ func NewGetDevWorkstationResourceMetricsRequest(server string, organizationId op
 
 		}
 
+		if params.From != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.To != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", *params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -84995,6 +87903,30 @@ func NewGetContainerAppsUsageRequest(server string, organizationId openapi_types
 		if params.Range != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "range", *params.Range, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.From != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.To != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", *params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -85361,6 +88293,30 @@ func NewGetGithubRunnerPoolMetricsRequest(server string, organizationId openapi_
 
 		}
 
+		if params.From != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.To != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", *params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -85420,6 +88376,30 @@ func NewGetVirtualMachinesUsageRequest(server string, organizationId openapi_typ
 		if params.Range != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "range", *params.Range, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.From != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.To != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", *params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -85726,6 +88706,30 @@ func NewGetHfKeyValueCacheMetricsRequest(server string, organizationId openapi_t
 
 		}
 
+		if params.From != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.To != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", *params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -85982,6 +88986,30 @@ func NewGetHfRabbitmqMetricsRequest(server string, organizationId openapi_types.
 
 		}
 
+		if params.From != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.To != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", *params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -86229,6 +89257,30 @@ func NewGetKafkaMetricsRequest(server string, organizationId openapi_types.UUID,
 		if params.Range != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "range", *params.Range, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.From != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.To != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", *params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -86675,6 +89727,30 @@ func NewGetPostgresMetricsRequest(server string, organizationId openapi_types.UU
 
 		}
 
+		if params.From != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.To != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", *params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -86922,6 +89998,30 @@ func NewGetModelMetricsRequest(server string, organizationId openapi_types.UUID,
 		if params.Range != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "range", *params.Range, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.From != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.To != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", *params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -87199,6 +90299,30 @@ func NewGetMonitoringOverviewRequest(server string, organizationId openapi_types
 
 		}
 
+		if params.From != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.To != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", *params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -87258,6 +90382,30 @@ func NewGetScheduledQueryMetricsRequest(server string, organizationId openapi_ty
 		if params.Range != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "range", *params.Range, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.From != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.To != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", *params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -89200,6 +92348,349 @@ func NewGetRedTeamOrganizationOverviewRequest(server string, organizationId open
 	return req, nil
 }
 
+// NewGetOrgAiUsageBreakdownRequest generates requests for GetOrgAiUsageBreakdown
+func NewGetOrgAiUsageBreakdownRequest(server string, organizationId openapi_types.UUID, params *GetOrgAiUsageBreakdownParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "organization_id", organizationId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/organizations/%s/sapience/ai-usage/breakdown", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.Models != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "models", *params.Models, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.PrincipalType != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "principal_type", *params.PrincipalType, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.PrincipalId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "principal_id", *params.PrincipalId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "group_by", params.GroupBy, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetOrgAiUsageSummaryRequest generates requests for GetOrgAiUsageSummary
+func NewGetOrgAiUsageSummaryRequest(server string, organizationId openapi_types.UUID, params *GetOrgAiUsageSummaryParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "organization_id", organizationId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/organizations/%s/sapience/ai-usage/summary", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.Models != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "models", *params.Models, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.PrincipalType != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "principal_type", *params.PrincipalType, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.PrincipalId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "principal_id", *params.PrincipalId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Compare != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "compare", *params.Compare, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetOrgAiUsageTimeseriesRequest generates requests for GetOrgAiUsageTimeseries
+func NewGetOrgAiUsageTimeseriesRequest(server string, organizationId openapi_types.UUID, params *GetOrgAiUsageTimeseriesParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "organization_id", organizationId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/organizations/%s/sapience/ai-usage/timeseries", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.Models != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "models", *params.Models, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.PrincipalType != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "principal_type", *params.PrincipalType, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.PrincipalId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "principal_id", *params.PrincipalId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "group_by", params.GroupBy, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: "int32"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewGetCreditBalanceRequest generates requests for GetCreditBalance
 func NewGetCreditBalanceRequest(server string, organizationId openapi_types.UUID) (*http.Request, error) {
 	var err error
@@ -89641,6 +93132,30 @@ func NewGetTokenUsageByModelRequest(server string, organizationId openapi_types.
 
 		}
 
+		if params.From != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.To != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", *params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if params.Source != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "source", *params.Source, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
@@ -89714,9 +93229,9 @@ func NewGetTokenUsageByPrincipalRequest(server string, organizationId openapi_ty
 
 		}
 
-		if params.Source != nil {
+		if params.From != nil {
 
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "source", *params.Source, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -89726,58 +93241,21 @@ func NewGetTokenUsageByPrincipalRequest(server string, organizationId openapi_ty
 
 		}
 
-		if encoded := queryValues.Encode(); encoded != "" {
-			rawQueryFragments = append(rawQueryFragments, encoded)
+		if params.To != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", *params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
 		}
-		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
-	}
 
-	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
-	if err != nil {
-		return nil, err
-	}
+		if params.Source != nil {
 
-	return req, nil
-}
-
-// NewGetTokenUsageReportRequest generates requests for GetTokenUsageReport
-func NewGetTokenUsageReportRequest(server string, organizationId openapi_types.UUID, params *GetTokenUsageReportParams) (*http.Request, error) {
-	var err error
-
-	var pathParam0 string
-
-	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "organization_id", organizationId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
-	if err != nil {
-		return nil, err
-	}
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/api/v1/organizations/%s/sapience/token-usage/report.pdf", pathParam0)
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	if params != nil {
-		// queryValues collects non-styled parameters (passthrough, JSON)
-		// that are safe to round-trip through url.Values.Encode().
-		queryValues := queryURL.Query()
-		// rawQueryFragments collects pre-encoded query fragments from
-		// styled parameters, preserving literal commas as delimiters
-		// per the OpenAPI spec (e.g. "color=blue,black,brown").
-		var rawQueryFragments []string
-
-		if params.Range != nil {
-
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "range", *params.Range, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "source", *params.Source, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -89839,6 +93317,30 @@ func NewGetTokenUsageSummaryRequest(server string, organizationId openapi_types.
 		if params.Range != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "range", *params.Range, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.From != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.To != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", *params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -89921,6 +93423,30 @@ func NewGetTokenUsageTimeseriesByModelRequest(server string, organizationId open
 
 		}
 
+		if params.From != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.To != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", *params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if params.Source != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "source", *params.Source, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
@@ -89985,6 +93511,30 @@ func NewGetTokenUsageTimeseriesByPrincipalRequest(server string, organizationId 
 		if params.Range != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "range", *params.Range, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.From != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.To != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", *params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -91640,6 +95190,87 @@ func NewEnableHarborStorageZoneRequest(server string, organizationId openapi_typ
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewGetSftpSettingsRequest generates requests for GetSftpSettings
+func NewGetSftpSettingsRequest(server string, organizationId openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "organization_id", organizationId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/organizations/%s/storage/sftp", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPatchSftpSettingsRequest calls the generic PatchSftpSettings builder with application/json body
+func NewPatchSftpSettingsRequest(server string, organizationId openapi_types.UUID, body PatchSftpSettingsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPatchSftpSettingsRequestWithBody(server, organizationId, "application/json", bodyReader)
+}
+
+// NewPatchSftpSettingsRequestWithBody generates requests for PatchSftpSettings with any type of body
+func NewPatchSftpSettingsRequestWithBody(server string, organizationId openapi_types.UUID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "organization_id", organizationId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/organizations/%s/storage/sftp", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -93979,6 +97610,54 @@ func NewGetAuditLogHandlerRequest(server string, organizationId openapi_types.UU
 
 		}
 
+		if params.EventType != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "event_type", *params.EventType, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Protocol != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "protocol", *params.Protocol, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Login != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "login", *params.Login, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.SessionId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "session_id", *params.SessionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if params.From != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
@@ -94856,6 +98535,53 @@ func NewGetOrgFeaturesHandlerRequest(server string, organizationId openapi_types
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewDigestSignaturesHandlerRequest calls the generic DigestSignaturesHandler builder with application/json body
+func NewDigestSignaturesHandlerRequest(server string, organizationId openapi_types.UUID, body DigestSignaturesHandlerJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewDigestSignaturesHandlerRequestWithBody(server, organizationId, "application/json", bodyReader)
+}
+
+// NewDigestSignaturesHandlerRequestWithBody generates requests for DigestSignaturesHandler with any type of body
+func NewDigestSignaturesHandlerRequestWithBody(server string, organizationId openapi_types.UUID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "organization_id", organizationId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/v1/orgs/%s/image-trust/digests", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -99634,6 +103360,36 @@ type ClientWithResponsesInterface interface {
 
 	IssueScopedS3KeyWithResponse(ctx context.Context, harborId openapi_types.UUID, body IssueScopedS3KeyJSONRequestBody, reqEditors ...RequestEditorFn) (*IssueScopedS3KeyHTTPResp, error)
 
+	// ListSftpAccountsWithResponse request
+	ListSftpAccountsWithResponse(ctx context.Context, harborId openapi_types.UUID, reqEditors ...RequestEditorFn) (*ListSftpAccountsHTTPResp, error)
+
+	// CreateSftpAccountWithBodyWithResponse request with any body
+	CreateSftpAccountWithBodyWithResponse(ctx context.Context, harborId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateSftpAccountHTTPResp, error)
+
+	CreateSftpAccountWithResponse(ctx context.Context, harborId openapi_types.UUID, body CreateSftpAccountJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateSftpAccountHTTPResp, error)
+
+	// DeleteSftpAccountWithResponse request
+	DeleteSftpAccountWithResponse(ctx context.Context, harborId openapi_types.UUID, accountId openapi_types.UUID, reqEditors ...RequestEditorFn) (*DeleteSftpAccountHTTPResp, error)
+
+	// GetSftpAccountWithResponse request
+	GetSftpAccountWithResponse(ctx context.Context, harborId openapi_types.UUID, accountId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetSftpAccountHTTPResp, error)
+
+	// PatchSftpAccountWithBodyWithResponse request with any body
+	PatchSftpAccountWithBodyWithResponse(ctx context.Context, harborId openapi_types.UUID, accountId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PatchSftpAccountHTTPResp, error)
+
+	PatchSftpAccountWithResponse(ctx context.Context, harborId openapi_types.UUID, accountId openapi_types.UUID, body PatchSftpAccountJSONRequestBody, reqEditors ...RequestEditorFn) (*PatchSftpAccountHTTPResp, error)
+
+	// AddSftpKeyWithBodyWithResponse request with any body
+	AddSftpKeyWithBodyWithResponse(ctx context.Context, harborId openapi_types.UUID, accountId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AddSftpKeyHTTPResp, error)
+
+	AddSftpKeyWithResponse(ctx context.Context, harborId openapi_types.UUID, accountId openapi_types.UUID, body AddSftpKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*AddSftpKeyHTTPResp, error)
+
+	// DeleteSftpKeyWithResponse request
+	DeleteSftpKeyWithResponse(ctx context.Context, harborId openapi_types.UUID, accountId openapi_types.UUID, keyId openapi_types.UUID, reqEditors ...RequestEditorFn) (*DeleteSftpKeyHTTPResp, error)
+
+	// ListSftpBucketsWithResponse request
+	ListSftpBucketsWithResponse(ctx context.Context, harborId openapi_types.UUID, reqEditors ...RequestEditorFn) (*ListSftpBucketsHTTPResp, error)
+
 	// EnableSqlEngineWithBodyWithResponse request with any body
 	EnableSqlEngineWithBodyWithResponse(ctx context.Context, harborId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*EnableSqlEngineHTTPResp, error)
 
@@ -101099,6 +104855,15 @@ type ClientWithResponsesInterface interface {
 	// GetRedTeamOrganizationOverviewWithResponse request
 	GetRedTeamOrganizationOverviewWithResponse(ctx context.Context, organizationId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetRedTeamOrganizationOverviewHTTPResp, error)
 
+	// GetOrgAiUsageBreakdownWithResponse request
+	GetOrgAiUsageBreakdownWithResponse(ctx context.Context, organizationId openapi_types.UUID, params *GetOrgAiUsageBreakdownParams, reqEditors ...RequestEditorFn) (*GetOrgAiUsageBreakdownHTTPResp, error)
+
+	// GetOrgAiUsageSummaryWithResponse request
+	GetOrgAiUsageSummaryWithResponse(ctx context.Context, organizationId openapi_types.UUID, params *GetOrgAiUsageSummaryParams, reqEditors ...RequestEditorFn) (*GetOrgAiUsageSummaryHTTPResp, error)
+
+	// GetOrgAiUsageTimeseriesWithResponse request
+	GetOrgAiUsageTimeseriesWithResponse(ctx context.Context, organizationId openapi_types.UUID, params *GetOrgAiUsageTimeseriesParams, reqEditors ...RequestEditorFn) (*GetOrgAiUsageTimeseriesHTTPResp, error)
+
 	// GetCreditBalanceWithResponse request
 	GetCreditBalanceWithResponse(ctx context.Context, organizationId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetCreditBalanceHTTPResp, error)
 
@@ -101130,9 +104895,6 @@ type ClientWithResponsesInterface interface {
 
 	// GetTokenUsageByPrincipalWithResponse request
 	GetTokenUsageByPrincipalWithResponse(ctx context.Context, organizationId openapi_types.UUID, params *GetTokenUsageByPrincipalParams, reqEditors ...RequestEditorFn) (*GetTokenUsageByPrincipalHTTPResp, error)
-
-	// GetTokenUsageReportWithResponse request
-	GetTokenUsageReportWithResponse(ctx context.Context, organizationId openapi_types.UUID, params *GetTokenUsageReportParams, reqEditors ...RequestEditorFn) (*GetTokenUsageReportHTTPResp, error)
 
 	// GetTokenUsageSummaryWithResponse request
 	GetTokenUsageSummaryWithResponse(ctx context.Context, organizationId openapi_types.UUID, params *GetTokenUsageSummaryParams, reqEditors ...RequestEditorFn) (*GetTokenUsageSummaryHTTPResp, error)
@@ -101252,6 +105014,14 @@ type ClientWithResponsesInterface interface {
 
 	// EnableHarborStorageZoneWithResponse request
 	EnableHarborStorageZoneWithResponse(ctx context.Context, organizationId openapi_types.UUID, harborSlug string, zoneId string, reqEditors ...RequestEditorFn) (*EnableHarborStorageZoneHTTPResp, error)
+
+	// GetSftpSettingsWithResponse request
+	GetSftpSettingsWithResponse(ctx context.Context, organizationId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetSftpSettingsHTTPResp, error)
+
+	// PatchSftpSettingsWithBodyWithResponse request with any body
+	PatchSftpSettingsWithBodyWithResponse(ctx context.Context, organizationId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PatchSftpSettingsHTTPResp, error)
+
+	PatchSftpSettingsWithResponse(ctx context.Context, organizationId openapi_types.UUID, body PatchSftpSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*PatchSftpSettingsHTTPResp, error)
 
 	// ListOrgStorageZonesWithResponse request
 	ListOrgStorageZonesWithResponse(ctx context.Context, organizationId openapi_types.UUID, reqEditors ...RequestEditorFn) (*ListOrgStorageZonesHTTPResp, error)
@@ -101466,6 +105236,11 @@ type ClientWithResponsesInterface interface {
 
 	// GetOrgFeaturesHandlerWithResponse request
 	GetOrgFeaturesHandlerWithResponse(ctx context.Context, organizationId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetOrgFeaturesHandlerHTTPResp, error)
+
+	// DigestSignaturesHandlerWithBodyWithResponse request with any body
+	DigestSignaturesHandlerWithBodyWithResponse(ctx context.Context, organizationId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DigestSignaturesHandlerHTTPResp, error)
+
+	DigestSignaturesHandlerWithResponse(ctx context.Context, organizationId openapi_types.UUID, body DigestSignaturesHandlerJSONRequestBody, reqEditors ...RequestEditorFn) (*DigestSignaturesHandlerHTTPResp, error)
 
 	// ListActionTypesHandlerWithResponse request
 	ListActionTypesHandlerWithResponse(ctx context.Context, organizationId openapi_types.UUID, reqEditors ...RequestEditorFn) (*ListActionTypesHandlerHTTPResp, error)
@@ -108717,6 +112492,266 @@ func (r IssueScopedS3KeyHTTPResp) ContentType() string {
 	return ""
 }
 
+type ListSftpAccountsHTTPResp struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *[]SftpAccountView
+	JSON403      *ApiErrorBody
+}
+
+// Status returns HTTPResponse.Status
+func (r ListSftpAccountsHTTPResp) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListSftpAccountsHTTPResp) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListSftpAccountsHTTPResp) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreateSftpAccountHTTPResp struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *SftpAccountView
+	JSON400      *ApiErrorBody
+	JSON403      *ApiErrorBody
+	JSON404      *ApiErrorBody
+	JSON409      *ApiErrorBody
+	JSON422      *ApiErrorBody
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateSftpAccountHTTPResp) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateSftpAccountHTTPResp) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateSftpAccountHTTPResp) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeleteSftpAccountHTTPResp struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON403      *ApiErrorBody
+	JSON404      *ApiErrorBody
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteSftpAccountHTTPResp) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteSftpAccountHTTPResp) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteSftpAccountHTTPResp) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetSftpAccountHTTPResp struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *SftpAccountView
+	JSON403      *ApiErrorBody
+	JSON404      *ApiErrorBody
+}
+
+// Status returns HTTPResponse.Status
+func (r GetSftpAccountHTTPResp) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetSftpAccountHTTPResp) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetSftpAccountHTTPResp) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PatchSftpAccountHTTPResp struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *SftpAccountView
+	JSON400      *ApiErrorBody
+	JSON403      *ApiErrorBody
+	JSON404      *ApiErrorBody
+	JSON422      *ApiErrorBody
+}
+
+// Status returns HTTPResponse.Status
+func (r PatchSftpAccountHTTPResp) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PatchSftpAccountHTTPResp) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PatchSftpAccountHTTPResp) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type AddSftpKeyHTTPResp struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *SftpKeyView
+	JSON400      *ApiErrorBody
+	JSON403      *ApiErrorBody
+	JSON404      *ApiErrorBody
+	JSON409      *ApiErrorBody
+}
+
+// Status returns HTTPResponse.Status
+func (r AddSftpKeyHTTPResp) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r AddSftpKeyHTTPResp) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r AddSftpKeyHTTPResp) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeleteSftpKeyHTTPResp struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON403      *ApiErrorBody
+	JSON404      *ApiErrorBody
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteSftpKeyHTTPResp) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteSftpKeyHTTPResp) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteSftpKeyHTTPResp) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListSftpBucketsHTTPResp struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *[]SftpBucketView
+	JSON403      *ApiErrorBody
+	JSON404      *ApiErrorBody
+}
+
+// Status returns HTTPResponse.Status
+func (r ListSftpBucketsHTTPResp) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListSftpBucketsHTTPResp) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListSftpBucketsHTTPResp) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type EnableSqlEngineHTTPResp struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -108757,6 +112792,7 @@ type AnalyticsSlowQueriesHandlerHTTPResp struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *[]QueryHistoryEntry
+	JSON400      *ApiErrorBody
 	JSON403      *ApiErrorBody
 }
 
@@ -108788,6 +112824,7 @@ type AnalyticsSummaryHandlerHTTPResp struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *AnalyticsSummary
+	JSON400      *ApiErrorBody
 	JSON403      *ApiErrorBody
 }
 
@@ -108819,6 +112856,7 @@ type AnalyticsTrendsHandlerHTTPResp struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *AnalyticsTrends
+	JSON400      *ApiErrorBody
 	JSON403      *ApiErrorBody
 }
 
@@ -122320,6 +126358,108 @@ func (r GetRedTeamOrganizationOverviewHTTPResp) ContentType() string {
 	return ""
 }
 
+type GetOrgAiUsageBreakdownHTTPResp struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *AiUsageBreakdownResponse
+	JSON400      *ApiErrorBody
+	JSON401      *ApiErrorBody
+	JSON403      *ApiErrorBody
+	JSON503      *ApiErrorBody
+}
+
+// Status returns HTTPResponse.Status
+func (r GetOrgAiUsageBreakdownHTTPResp) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetOrgAiUsageBreakdownHTTPResp) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetOrgAiUsageBreakdownHTTPResp) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetOrgAiUsageSummaryHTTPResp struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *AiUsageSummaryResponse
+	JSON400      *ApiErrorBody
+	JSON401      *ApiErrorBody
+	JSON403      *ApiErrorBody
+	JSON503      *ApiErrorBody
+}
+
+// Status returns HTTPResponse.Status
+func (r GetOrgAiUsageSummaryHTTPResp) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetOrgAiUsageSummaryHTTPResp) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetOrgAiUsageSummaryHTTPResp) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetOrgAiUsageTimeseriesHTTPResp struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *AiUsageTimeseriesResponse
+	JSON400      *ApiErrorBody
+	JSON401      *ApiErrorBody
+	JSON403      *ApiErrorBody
+	JSON503      *ApiErrorBody
+}
+
+// Status returns HTTPResponse.Status
+func (r GetOrgAiUsageTimeseriesHTTPResp) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetOrgAiUsageTimeseriesHTTPResp) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetOrgAiUsageTimeseriesHTTPResp) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type GetCreditBalanceHTTPResp struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -122575,6 +126715,7 @@ type GetTokenUsageByModelHTTPResp struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *[]ModelUsage
+	JSON400      *ApiErrorBody
 	JSON401      *ApiErrorBody
 	JSON403      *ApiErrorBody
 }
@@ -122607,6 +126748,7 @@ type GetTokenUsageByPrincipalHTTPResp struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *[]PrincipalUsage
+	JSON400      *ApiErrorBody
 	JSON401      *ApiErrorBody
 	JSON403      *ApiErrorBody
 }
@@ -122635,41 +126777,11 @@ func (r GetTokenUsageByPrincipalHTTPResp) ContentType() string {
 	return ""
 }
 
-type GetTokenUsageReportHTTPResp struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	JSON401      *ApiErrorBody
-	JSON403      *ApiErrorBody
-}
-
-// Status returns HTTPResponse.Status
-func (r GetTokenUsageReportHTTPResp) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r GetTokenUsageReportHTTPResp) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r GetTokenUsageReportHTTPResp) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
 type GetTokenUsageSummaryHTTPResp struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *UsageSummary
+	JSON400      *ApiErrorBody
 	JSON401      *ApiErrorBody
 	JSON403      *ApiErrorBody
 }
@@ -122702,6 +126814,7 @@ type GetTokenUsageTimeseriesByModelHTTPResp struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *[]ModelUsageTimePoint
+	JSON400      *ApiErrorBody
 	JSON401      *ApiErrorBody
 	JSON403      *ApiErrorBody
 }
@@ -122734,6 +126847,7 @@ type GetTokenUsageTimeseriesByPrincipalHTTPResp struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *[]PrincipalUsageTimePoint
+	JSON400      *ApiErrorBody
 	JSON401      *ApiErrorBody
 	JSON403      *ApiErrorBody
 }
@@ -123738,6 +127852,73 @@ func (r EnableHarborStorageZoneHTTPResp) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r EnableHarborStorageZoneHTTPResp) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetSftpSettingsHTTPResp struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *SftpSettingsView
+	JSON403      *ApiErrorBody
+	JSON404      *ApiErrorBody
+}
+
+// Status returns HTTPResponse.Status
+func (r GetSftpSettingsHTTPResp) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetSftpSettingsHTTPResp) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetSftpSettingsHTTPResp) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PatchSftpSettingsHTTPResp struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *SftpSettingsView
+	JSON400      *ApiErrorBody
+	JSON403      *ApiErrorBody
+	JSON404      *ApiErrorBody
+	JSON409      *ApiErrorBody
+	JSON500      *ApiErrorBody
+}
+
+// Status returns HTTPResponse.Status
+func (r PatchSftpSettingsHTTPResp) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PatchSftpSettingsHTTPResp) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PatchSftpSettingsHTTPResp) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -125687,6 +129868,38 @@ func (r GetOrgFeaturesHandlerHTTPResp) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetOrgFeaturesHandlerHTTPResp) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DigestSignaturesHandlerHTTPResp struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *DigestSignaturesResponse
+	JSON400      *ApiErrorBody
+	JSON403      *ApiErrorBody
+}
+
+// Status returns HTTPResponse.Status
+func (r DigestSignaturesHandlerHTTPResp) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DigestSignaturesHandlerHTTPResp) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DigestSignaturesHandlerHTTPResp) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -131043,6 +135256,102 @@ func (c *ClientWithResponses) IssueScopedS3KeyWithResponse(ctx context.Context, 
 	return ParseIssueScopedS3KeyHTTPResp(rsp)
 }
 
+// ListSftpAccountsWithResponse request returning *ListSftpAccountsHTTPResp
+func (c *ClientWithResponses) ListSftpAccountsWithResponse(ctx context.Context, harborId openapi_types.UUID, reqEditors ...RequestEditorFn) (*ListSftpAccountsHTTPResp, error) {
+	rsp, err := c.ListSftpAccounts(ctx, harborId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListSftpAccountsHTTPResp(rsp)
+}
+
+// CreateSftpAccountWithBodyWithResponse request with arbitrary body returning *CreateSftpAccountHTTPResp
+func (c *ClientWithResponses) CreateSftpAccountWithBodyWithResponse(ctx context.Context, harborId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateSftpAccountHTTPResp, error) {
+	rsp, err := c.CreateSftpAccountWithBody(ctx, harborId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateSftpAccountHTTPResp(rsp)
+}
+
+func (c *ClientWithResponses) CreateSftpAccountWithResponse(ctx context.Context, harborId openapi_types.UUID, body CreateSftpAccountJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateSftpAccountHTTPResp, error) {
+	rsp, err := c.CreateSftpAccount(ctx, harborId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateSftpAccountHTTPResp(rsp)
+}
+
+// DeleteSftpAccountWithResponse request returning *DeleteSftpAccountHTTPResp
+func (c *ClientWithResponses) DeleteSftpAccountWithResponse(ctx context.Context, harborId openapi_types.UUID, accountId openapi_types.UUID, reqEditors ...RequestEditorFn) (*DeleteSftpAccountHTTPResp, error) {
+	rsp, err := c.DeleteSftpAccount(ctx, harborId, accountId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteSftpAccountHTTPResp(rsp)
+}
+
+// GetSftpAccountWithResponse request returning *GetSftpAccountHTTPResp
+func (c *ClientWithResponses) GetSftpAccountWithResponse(ctx context.Context, harborId openapi_types.UUID, accountId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetSftpAccountHTTPResp, error) {
+	rsp, err := c.GetSftpAccount(ctx, harborId, accountId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetSftpAccountHTTPResp(rsp)
+}
+
+// PatchSftpAccountWithBodyWithResponse request with arbitrary body returning *PatchSftpAccountHTTPResp
+func (c *ClientWithResponses) PatchSftpAccountWithBodyWithResponse(ctx context.Context, harborId openapi_types.UUID, accountId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PatchSftpAccountHTTPResp, error) {
+	rsp, err := c.PatchSftpAccountWithBody(ctx, harborId, accountId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePatchSftpAccountHTTPResp(rsp)
+}
+
+func (c *ClientWithResponses) PatchSftpAccountWithResponse(ctx context.Context, harborId openapi_types.UUID, accountId openapi_types.UUID, body PatchSftpAccountJSONRequestBody, reqEditors ...RequestEditorFn) (*PatchSftpAccountHTTPResp, error) {
+	rsp, err := c.PatchSftpAccount(ctx, harborId, accountId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePatchSftpAccountHTTPResp(rsp)
+}
+
+// AddSftpKeyWithBodyWithResponse request with arbitrary body returning *AddSftpKeyHTTPResp
+func (c *ClientWithResponses) AddSftpKeyWithBodyWithResponse(ctx context.Context, harborId openapi_types.UUID, accountId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AddSftpKeyHTTPResp, error) {
+	rsp, err := c.AddSftpKeyWithBody(ctx, harborId, accountId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAddSftpKeyHTTPResp(rsp)
+}
+
+func (c *ClientWithResponses) AddSftpKeyWithResponse(ctx context.Context, harborId openapi_types.UUID, accountId openapi_types.UUID, body AddSftpKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*AddSftpKeyHTTPResp, error) {
+	rsp, err := c.AddSftpKey(ctx, harborId, accountId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAddSftpKeyHTTPResp(rsp)
+}
+
+// DeleteSftpKeyWithResponse request returning *DeleteSftpKeyHTTPResp
+func (c *ClientWithResponses) DeleteSftpKeyWithResponse(ctx context.Context, harborId openapi_types.UUID, accountId openapi_types.UUID, keyId openapi_types.UUID, reqEditors ...RequestEditorFn) (*DeleteSftpKeyHTTPResp, error) {
+	rsp, err := c.DeleteSftpKey(ctx, harborId, accountId, keyId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteSftpKeyHTTPResp(rsp)
+}
+
+// ListSftpBucketsWithResponse request returning *ListSftpBucketsHTTPResp
+func (c *ClientWithResponses) ListSftpBucketsWithResponse(ctx context.Context, harborId openapi_types.UUID, reqEditors ...RequestEditorFn) (*ListSftpBucketsHTTPResp, error) {
+	rsp, err := c.ListSftpBuckets(ctx, harborId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListSftpBucketsHTTPResp(rsp)
+}
+
 // EnableSqlEngineWithBodyWithResponse request with arbitrary body returning *EnableSqlEngineHTTPResp
 func (c *ClientWithResponses) EnableSqlEngineWithBodyWithResponse(ctx context.Context, harborId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*EnableSqlEngineHTTPResp, error) {
 	rsp, err := c.EnableSqlEngineWithBody(ctx, harborId, contentType, body, reqEditors...)
@@ -135664,6 +139973,33 @@ func (c *ClientWithResponses) GetRedTeamOrganizationOverviewWithResponse(ctx con
 	return ParseGetRedTeamOrganizationOverviewHTTPResp(rsp)
 }
 
+// GetOrgAiUsageBreakdownWithResponse request returning *GetOrgAiUsageBreakdownHTTPResp
+func (c *ClientWithResponses) GetOrgAiUsageBreakdownWithResponse(ctx context.Context, organizationId openapi_types.UUID, params *GetOrgAiUsageBreakdownParams, reqEditors ...RequestEditorFn) (*GetOrgAiUsageBreakdownHTTPResp, error) {
+	rsp, err := c.GetOrgAiUsageBreakdown(ctx, organizationId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetOrgAiUsageBreakdownHTTPResp(rsp)
+}
+
+// GetOrgAiUsageSummaryWithResponse request returning *GetOrgAiUsageSummaryHTTPResp
+func (c *ClientWithResponses) GetOrgAiUsageSummaryWithResponse(ctx context.Context, organizationId openapi_types.UUID, params *GetOrgAiUsageSummaryParams, reqEditors ...RequestEditorFn) (*GetOrgAiUsageSummaryHTTPResp, error) {
+	rsp, err := c.GetOrgAiUsageSummary(ctx, organizationId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetOrgAiUsageSummaryHTTPResp(rsp)
+}
+
+// GetOrgAiUsageTimeseriesWithResponse request returning *GetOrgAiUsageTimeseriesHTTPResp
+func (c *ClientWithResponses) GetOrgAiUsageTimeseriesWithResponse(ctx context.Context, organizationId openapi_types.UUID, params *GetOrgAiUsageTimeseriesParams, reqEditors ...RequestEditorFn) (*GetOrgAiUsageTimeseriesHTTPResp, error) {
+	rsp, err := c.GetOrgAiUsageTimeseries(ctx, organizationId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetOrgAiUsageTimeseriesHTTPResp(rsp)
+}
+
 // GetCreditBalanceWithResponse request returning *GetCreditBalanceHTTPResp
 func (c *ClientWithResponses) GetCreditBalanceWithResponse(ctx context.Context, organizationId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetCreditBalanceHTTPResp, error) {
 	rsp, err := c.GetCreditBalance(ctx, organizationId, reqEditors...)
@@ -135760,15 +140096,6 @@ func (c *ClientWithResponses) GetTokenUsageByPrincipalWithResponse(ctx context.C
 		return nil, err
 	}
 	return ParseGetTokenUsageByPrincipalHTTPResp(rsp)
-}
-
-// GetTokenUsageReportWithResponse request returning *GetTokenUsageReportHTTPResp
-func (c *ClientWithResponses) GetTokenUsageReportWithResponse(ctx context.Context, organizationId openapi_types.UUID, params *GetTokenUsageReportParams, reqEditors ...RequestEditorFn) (*GetTokenUsageReportHTTPResp, error) {
-	rsp, err := c.GetTokenUsageReport(ctx, organizationId, params, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseGetTokenUsageReportHTTPResp(rsp)
 }
 
 // GetTokenUsageSummaryWithResponse request returning *GetTokenUsageSummaryHTTPResp
@@ -136146,6 +140473,32 @@ func (c *ClientWithResponses) EnableHarborStorageZoneWithResponse(ctx context.Co
 		return nil, err
 	}
 	return ParseEnableHarborStorageZoneHTTPResp(rsp)
+}
+
+// GetSftpSettingsWithResponse request returning *GetSftpSettingsHTTPResp
+func (c *ClientWithResponses) GetSftpSettingsWithResponse(ctx context.Context, organizationId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetSftpSettingsHTTPResp, error) {
+	rsp, err := c.GetSftpSettings(ctx, organizationId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetSftpSettingsHTTPResp(rsp)
+}
+
+// PatchSftpSettingsWithBodyWithResponse request with arbitrary body returning *PatchSftpSettingsHTTPResp
+func (c *ClientWithResponses) PatchSftpSettingsWithBodyWithResponse(ctx context.Context, organizationId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PatchSftpSettingsHTTPResp, error) {
+	rsp, err := c.PatchSftpSettingsWithBody(ctx, organizationId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePatchSftpSettingsHTTPResp(rsp)
+}
+
+func (c *ClientWithResponses) PatchSftpSettingsWithResponse(ctx context.Context, organizationId openapi_types.UUID, body PatchSftpSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*PatchSftpSettingsHTTPResp, error) {
+	rsp, err := c.PatchSftpSettings(ctx, organizationId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePatchSftpSettingsHTTPResp(rsp)
 }
 
 // ListOrgStorageZonesWithResponse request returning *ListOrgStorageZonesHTTPResp
@@ -136822,6 +141175,23 @@ func (c *ClientWithResponses) GetOrgFeaturesHandlerWithResponse(ctx context.Cont
 		return nil, err
 	}
 	return ParseGetOrgFeaturesHandlerHTTPResp(rsp)
+}
+
+// DigestSignaturesHandlerWithBodyWithResponse request with arbitrary body returning *DigestSignaturesHandlerHTTPResp
+func (c *ClientWithResponses) DigestSignaturesHandlerWithBodyWithResponse(ctx context.Context, organizationId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DigestSignaturesHandlerHTTPResp, error) {
+	rsp, err := c.DigestSignaturesHandlerWithBody(ctx, organizationId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDigestSignaturesHandlerHTTPResp(rsp)
+}
+
+func (c *ClientWithResponses) DigestSignaturesHandlerWithResponse(ctx context.Context, organizationId openapi_types.UUID, body DigestSignaturesHandlerJSONRequestBody, reqEditors ...RequestEditorFn) (*DigestSignaturesHandlerHTTPResp, error) {
+	rsp, err := c.DigestSignaturesHandler(ctx, organizationId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDigestSignaturesHandlerHTTPResp(rsp)
 }
 
 // ListActionTypesHandlerWithResponse request returning *ListActionTypesHandlerHTTPResp
@@ -147275,6 +151645,354 @@ func ParseIssueScopedS3KeyHTTPResp(rsp *http.Response) (*IssueScopedS3KeyHTTPRes
 	return response, nil
 }
 
+// ParseListSftpAccountsHTTPResp parses an HTTP response from a ListSftpAccountsWithResponse call
+func ParseListSftpAccountsHTTPResp(rsp *http.Response) (*ListSftpAccountsHTTPResp, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListSftpAccountsHTTPResp{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []SftpAccountView
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateSftpAccountHTTPResp parses an HTTP response from a CreateSftpAccountWithResponse call
+func ParseCreateSftpAccountHTTPResp(rsp *http.Response) (*CreateSftpAccountHTTPResp, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateSftpAccountHTTPResp{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest SftpAccountView
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDeleteSftpAccountHTTPResp parses an HTTP response from a DeleteSftpAccountWithResponse call
+func ParseDeleteSftpAccountHTTPResp(rsp *http.Response) (*DeleteSftpAccountHTTPResp, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteSftpAccountHTTPResp{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetSftpAccountHTTPResp parses an HTTP response from a GetSftpAccountWithResponse call
+func ParseGetSftpAccountHTTPResp(rsp *http.Response) (*GetSftpAccountHTTPResp, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetSftpAccountHTTPResp{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SftpAccountView
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePatchSftpAccountHTTPResp parses an HTTP response from a PatchSftpAccountWithResponse call
+func ParsePatchSftpAccountHTTPResp(rsp *http.Response) (*PatchSftpAccountHTTPResp, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PatchSftpAccountHTTPResp{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SftpAccountView
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseAddSftpKeyHTTPResp parses an HTTP response from a AddSftpKeyWithResponse call
+func ParseAddSftpKeyHTTPResp(rsp *http.Response) (*AddSftpKeyHTTPResp, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &AddSftpKeyHTTPResp{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest SftpKeyView
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDeleteSftpKeyHTTPResp parses an HTTP response from a DeleteSftpKeyWithResponse call
+func ParseDeleteSftpKeyHTTPResp(rsp *http.Response) (*DeleteSftpKeyHTTPResp, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteSftpKeyHTTPResp{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListSftpBucketsHTTPResp parses an HTTP response from a ListSftpBucketsWithResponse call
+func ParseListSftpBucketsHTTPResp(rsp *http.Response) (*ListSftpBucketsHTTPResp, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListSftpBucketsHTTPResp{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []SftpBucketView
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseEnableSqlEngineHTTPResp parses an HTTP response from a EnableSqlEngineWithResponse call
 func ParseEnableSqlEngineHTTPResp(rsp *http.Response) (*EnableSqlEngineHTTPResp, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -147364,6 +152082,13 @@ func ParseAnalyticsSlowQueriesHandlerHTTPResp(rsp *http.Response) (*AnalyticsSlo
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
 		var dest ApiErrorBody
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
@@ -147397,6 +152122,13 @@ func ParseAnalyticsSummaryHandlerHTTPResp(rsp *http.Response) (*AnalyticsSummary
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
 		var dest ApiErrorBody
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
@@ -147429,6 +152161,13 @@ func ParseAnalyticsTrendsHandlerHTTPResp(rsp *http.Response) (*AnalyticsTrendsHa
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
 		var dest ApiErrorBody
@@ -166504,6 +171243,168 @@ func ParseGetRedTeamOrganizationOverviewHTTPResp(rsp *http.Response) (*GetRedTea
 	return response, nil
 }
 
+// ParseGetOrgAiUsageBreakdownHTTPResp parses an HTTP response from a GetOrgAiUsageBreakdownWithResponse call
+func ParseGetOrgAiUsageBreakdownHTTPResp(rsp *http.Response) (*GetOrgAiUsageBreakdownHTTPResp, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetOrgAiUsageBreakdownHTTPResp{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AiUsageBreakdownResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetOrgAiUsageSummaryHTTPResp parses an HTTP response from a GetOrgAiUsageSummaryWithResponse call
+func ParseGetOrgAiUsageSummaryHTTPResp(rsp *http.Response) (*GetOrgAiUsageSummaryHTTPResp, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetOrgAiUsageSummaryHTTPResp{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AiUsageSummaryResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetOrgAiUsageTimeseriesHTTPResp parses an HTTP response from a GetOrgAiUsageTimeseriesWithResponse call
+func ParseGetOrgAiUsageTimeseriesHTTPResp(rsp *http.Response) (*GetOrgAiUsageTimeseriesHTTPResp, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetOrgAiUsageTimeseriesHTTPResp{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AiUsageTimeseriesResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseGetCreditBalanceHTTPResp parses an HTTP response from a GetCreditBalanceWithResponse call
 func ParseGetCreditBalanceHTTPResp(rsp *http.Response) (*GetCreditBalanceHTTPResp, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -166810,6 +171711,13 @@ func ParseGetTokenUsageByModelHTTPResp(rsp *http.Response) (*GetTokenUsageByMode
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
 		var dest ApiErrorBody
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
@@ -166850,39 +171758,13 @@ func ParseGetTokenUsageByPrincipalHTTPResp(rsp *http.Response) (*GetTokenUsageBy
 		}
 		response.JSON200 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
 		var dest ApiErrorBody
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
-		response.JSON401 = &dest
+		response.JSON400 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
-		var dest ApiErrorBody
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON403 = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParseGetTokenUsageReportHTTPResp parses an HTTP response from a GetTokenUsageReportWithResponse call
-func ParseGetTokenUsageReportHTTPResp(rsp *http.Response) (*GetTokenUsageReportHTTPResp, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &GetTokenUsageReportHTTPResp{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
 		var dest ApiErrorBody
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
@@ -166922,6 +171804,13 @@ func ParseGetTokenUsageSummaryHTTPResp(rsp *http.Response) (*GetTokenUsageSummar
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
 		var dest ApiErrorBody
@@ -166963,6 +171852,13 @@ func ParseGetTokenUsageTimeseriesByModelHTTPResp(rsp *http.Response) (*GetTokenU
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
 		var dest ApiErrorBody
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
@@ -167002,6 +171898,13 @@ func ParseGetTokenUsageTimeseriesByPrincipalHTTPResp(rsp *http.Response) (*GetTo
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
 		var dest ApiErrorBody
@@ -168370,6 +173273,107 @@ func ParseEnableHarborStorageZoneHTTPResp(rsp *http.Response) (*EnableHarborStor
 			return nil, err
 		}
 		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetSftpSettingsHTTPResp parses an HTTP response from a GetSftpSettingsWithResponse call
+func ParseGetSftpSettingsHTTPResp(rsp *http.Response) (*GetSftpSettingsHTTPResp, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetSftpSettingsHTTPResp{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SftpSettingsView
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePatchSftpSettingsHTTPResp parses an HTTP response from a PatchSftpSettingsWithResponse call
+func ParsePatchSftpSettingsHTTPResp(rsp *http.Response) (*PatchSftpSettingsHTTPResp, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PatchSftpSettingsHTTPResp{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SftpSettingsView
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
 
 	}
 
@@ -170966,6 +175970,46 @@ func ParseGetOrgFeaturesHandlerHTTPResp(rsp *http.Response) (*GetOrgFeaturesHand
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDigestSignaturesHandlerHTTPResp parses an HTTP response from a DigestSignaturesHandlerWithResponse call
+func ParseDigestSignaturesHandlerHTTPResp(rsp *http.Response) (*DigestSignaturesHandlerHTTPResp, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DigestSignaturesHandlerHTTPResp{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest DigestSignaturesResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ApiErrorBody
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
 		var dest ApiErrorBody

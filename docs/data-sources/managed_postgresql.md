@@ -54,6 +54,8 @@ output "write_endpoint" {
 - `last_successful_backup_time` (String) When the last base backup completed.
 - `node_tier` (String) Node tier.
 - `phase` (String) Current lifecycle phase.
+- `port_forward` (Boolean) Whether port forwarding is turned on for it.
+- `port_forward_allowed` (Boolean) Whether the platform allows port forwarding for this organization.
 - `read_endpoint` (String) Read endpoint.
 - `ready_instances` (Number) Ready instance count.
 - `slug` (String) Derived slug. This is the name a `hyperfluid_service_link` endpoint takes.

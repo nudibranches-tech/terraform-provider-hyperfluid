@@ -52,6 +52,7 @@ output "credentials_secret" {
 - `image` (String) Valkey container image. Defaults to the platform's pinned image.
 - `maxmemory` (String) Valkey `maxmemory`, e.g. `256mb`. Defaults to three quarters of `resources.limits.memory` when that is set.
 - `maxmemory_policy` (String) Valkey eviction policy, e.g. `allkeys-lru`.
+- `port_forward` (Boolean) Whether principals holding `hf_key_value_cache:port_forward` on it may open `hfctl port-forward` tunnels to its port. Defaults to false. `true` is refused while a platform administrator keeps the `key_value_caches_port_forward` security rule off (see `port_forward_allowed`).
 - `resources` (Attributes) CPU and memory requests and limits of the cache, as Kubernetes quantities. Left out, none are set; a CPU limit is best avoided, as it throttles the cache. (see [below for nested schema](#nestedatt--resources))
 - `tags` (List of String) User-defined tags.
 
@@ -62,6 +63,7 @@ output "credentials_secret" {
 - `id` (String) The ID of this resource.
 - `phase` (String) Current lifecycle phase.
 - `port` (Number) Cache port, once provisioned.
+- `port_forward_allowed` (Boolean) Whether the platform allows port forwarding for this organization. While false, tunnels stay closed whatever `port_forward` says.
 - `slug` (String) Derived slug.
 
 <a id="nestedatt--resources"></a>

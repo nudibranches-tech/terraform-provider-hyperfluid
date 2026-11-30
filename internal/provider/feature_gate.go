@@ -46,3 +46,5 @@ func orDefaultInterval(d time.Duration) time.Duration {
 	}
 	return d
 }
+
+var featureSFTP = orgFeature{key: "sftp_enabled", display: "SFTP"}

@@ -167,3 +167,34 @@ func (c *Client) DeleteBackupTarget(ctx context.Context, orgID, id string) error
 	}
 	return statusErr("delete backup target", resp.StatusCode(), resp.Body)
 }
+
+// FindBackupTargetBySlug resolves the id of the target whose slug is given, or
+// ErrNotFound. The slug is the name the platform reports wherever a resource
+// names the backup target its volume points go to.
+func (c *Client) FindBackupTargetBySlug(ctx context.Context, orgID, harborID, slug string) (string, error) {
+	org, err := parseUUID("organization_id", orgID)
+	if err != nil {
+		return "", err
+	}
+	harbor, err := parseUUID("environment", harborID)
+	if err != nil {
+		return "", err
+	}
+	resp, err := c.api.ListBackupTargetsWithResponse(ctx, org, harbor)
+	if err != nil {
+		return "", err
+	}
+	if err := statusErr("list backup targets", resp.StatusCode(), resp.Body); err != nil {
+		return "", err
+	}
+	if resp.JSON200 == nil {
+		return "", ErrNotFound
+	}
+	m, err := findByName(*resp.JSON200, slug, func(x *console.BackupTargetResponse) string {
+		return x.Slug
+	})
+	if err != nil {
+		return "", err
+	}
+	return m.Id.String(), nil
+}

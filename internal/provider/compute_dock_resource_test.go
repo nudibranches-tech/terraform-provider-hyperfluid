@@ -24,11 +24,20 @@ type fakeComputeDock struct {
 	polls    int
 	gone     bool
 	orphaned []string
+	targets  fakeTargetList
+}
+
+// backup replaces the dock's backup choice; an absent one changes nothing.
+func (fd *fakeComputeDock) backup(in *console.VolumeBackupInput) {
+	if in != nil {
+		fd.spec.VolumeBackupEnabled, fd.spec.VolumeBackupTarget = in.Enabled, fd.targets.slugOf(in.BackupTargetId)
+	}
 }
 
 func newFakeComputeDock(t *testing.T) (*fakeComputeDock, *computeDockResource) {
 	f, pd := newFakeAPI(t)
 	fd := &fakeComputeDock{fakeAPI: f}
+	fd.targets.serve(f)
 	or := func(p *string, d string) string {
 		if p == nil {
 			return d
@@ -66,6 +75,7 @@ func newFakeComputeDock(t *testing.T) (*fakeComputeDock, *computeDockResource) {
 		if req.AutoSuspend != nil && *req.AutoSuspend.Enabled {
 			fd.spec.AutoSuspendEnabled, fd.spec.AutoSuspendIdleMinutes = true, req.AutoSuspend.IdleMinutes
 		}
+		fd.backup(req.VolumeBackup)
 		return 201, fd.dock
 	})
 	f.on("GET", `/compute-docks/[^/]+/crd`, func(string, []byte) (int, any) {
@@ -100,6 +110,7 @@ func newFakeComputeDock(t *testing.T) (*fakeComputeDock, *computeDockResource) {
 			fd.spec.AutoSuspendEnabled = *req.AutoSuspend.Enabled
 			fd.spec.AutoSuspendIdleMinutes = req.AutoSuspend.IdleMinutes
 		}
+		fd.backup(req.VolumeBackup)
 		return 200, console.PatchComputeDockCrdResponse{OrphanedPartitions: append([]string{}, fd.orphaned...)}
 	})
 	f.on("DELETE", `/compute-docks/[^/]+/crd`, func(string, []byte) (int, any) {
@@ -127,6 +138,7 @@ func computeDockPlan(f *fakeAPI) computeDockModel {
 		RestAPIEnabled: types.BoolUnknown(), RestAPIReplicas: types.Int64Unknown(),
 		LoginEnabled: types.BoolUnknown(), LoginReplicas: types.Int64Unknown(), AccountingEnabled: types.BoolUnknown(),
 		Slug: types.StringUnknown(), Phase: types.StringUnknown(), SSHEndpoint: types.StringUnknown(), RestEndpoint: types.StringUnknown(),
+		VolumeBackup: types.ObjectUnknown(volumeBackupType.AttrTypes),
 	}
 }
 

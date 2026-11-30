@@ -150,6 +150,7 @@ output "recovery_window" {
 - `extensions` (Attributes Set) PostgreSQL extensions to enable. Removing an entry does not uninstall the extension: set `ensure = "absent"` to drop it. Enabling `pg_stat_statements` or `pgaudit` restarts the cluster. (see [below for nested schema](#nestedatt--extensions))
 - `node_tier` (String) Size: `nano`, `micro`, `small`, `medium`, `large` or `xlarge`.
 - `pitr` (Attributes) Point-in-time recovery policy; needs `backup_target_id` or `backup_placement`. Removing it does not turn recovery off (set `enabled = false`), and import does not recover it. (see [below for nested schema](#nestedatt--pitr))
+- `port_forward` (Boolean) Whether principals holding `managed_postgresql:port_forward` on it may open `hfctl port-forward` tunnels to its PostgreSQL port. Defaults to false. `true` is refused while a platform administrator keeps the `managed_postgresql_port_forward` security rule off (see `port_forward_allowed`).
 - `restore` (Attributes, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Create the database from a backup or another database's archive. Write-only (Terraform 1.11 or later) and read at create only: change `restore_wo_version` with it. `version` and enough `storage_capacity` must match the source. (see [below for nested schema](#nestedatt--restore))
 - `restore_wo_version` (String) Any value; change it together with `restore` to restore again. Changing this forces a new cluster.
 - `storage_capacity` (Number) Storage capacity in GB, 1 to 30. It can grow in place but not shrink.
@@ -167,6 +168,7 @@ output "recovery_window" {
 - `last_failed_backup_time` (String) When the last backup failed.
 - `last_successful_backup_time` (String) When the last base backup completed.
 - `phase` (String) Current lifecycle phase.
+- `port_forward_allowed` (Boolean) Whether the platform allows port forwarding for this organization. While false, tunnels stay closed whatever `port_forward` says.
 - `read_endpoint` (String) Read-only endpoint.
 - `ready_instances` (Number) Ready instance count.
 - `slug` (String) Derived slug. This is the name a `hyperfluid_service_link` endpoint takes.

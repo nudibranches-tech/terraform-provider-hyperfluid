@@ -8,7 +8,7 @@
 # checkout with HYPERFLUID_MONOREPO=/path/to/hyperfluid (skips the network).
 set -euo pipefail
 
-REF="${HYPERFLUID_SPEC_REF:-197a3585fb3422a240d68e479e3a4316920cd863}"
+REF="${HYPERFLUID_SPEC_REF:-acc6626e25dbd85e3fd3e4fda044d501c90de848}"
 SPEC_PATH="apis/generated/console-external.openapi.json"
 OUT="apis/console-external.openapi.json"
 
