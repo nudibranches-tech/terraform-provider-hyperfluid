@@ -168,6 +168,9 @@ func (p *HyperfluidProvider) Resources(_ context.Context) []func() resource.Reso
 		NewAgentWidgetResource,
 		NewVirtualMachineResource,
 		NewVirtualMachineUserResource,
+		NewVolumeResource,
+		NewSftpAccountResource,
+		NewSftpSettingsResource,
 		// app_instance deferred (Marketplace).
 	}
 }
@@ -205,6 +208,9 @@ func (p *HyperfluidProvider) DataSources(_ context.Context) []func() datasource.
 		NewAgentDataSource,
 		NewVirtualMachineDataSource,
 		NewVirtualMachineImagesDataSource,
+		NewVolumeDataSource,
+		NewSftpSettingsDataSource,
+		NewImageSignaturesDataSource,
 	}
 }
 
