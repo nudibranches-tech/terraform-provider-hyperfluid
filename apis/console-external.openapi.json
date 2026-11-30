@@ -9705,7 +9705,7 @@
           {
             "name": "start",
             "in": "query",
-            "description": "Optional custom window start (unix epoch SECONDS). When BOTH `start`\nand `end` are provided they define the query window and `range` is\nignored; otherwise `range` applies. The effective (possibly\norg-retention-clamped) window is echoed back in the response\n`start`/`end` fields.",
+            "description": "Optional custom window start (unix epoch SECONDS, 1970 to the year\n3000). When BOTH `start` and `end` are provided they define the query\nwindow and `range` is ignored; otherwise `range` applies. The effective\n(possibly org-retention-clamped) window is echoed back in the response\n`start`/`end` fields.",
             "required": false,
             "schema": {
               "type": "integer",
@@ -9716,7 +9716,7 @@
           {
             "name": "end",
             "in": "query",
-            "description": "Optional custom window end (unix epoch SECONDS). See `start`. May be\nslightly in the future (client clock slack); it is clamped to \"now\".",
+            "description": "Optional custom window end (unix epoch SECONDS). See `start`. The window\nis fitted: read up to now, to its newest 30 days, at least a minute.",
             "required": false,
             "schema": {
               "type": "integer",
@@ -14626,6 +14626,544 @@
         }
       }
     },
+    "/api/v1/harbors/{harbor_id}/sftp-accounts": {
+      "get": {
+        "tags": [
+          "SFTP"
+        ],
+        "operationId": "list_sftp_accounts",
+        "parameters": [
+          {
+            "name": "harbor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SftpAccountView"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The organization does not have the SFTP feature",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "SFTP"
+        ],
+        "operationId": "create_sftp_account",
+        "parameters": [
+          {
+            "name": "harbor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSftpAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SftpAccountView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid login, bucket, prefix, access, key or source range",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No SFTP feature, or the caller does not hold the access it grants",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown environment or bucket",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The login is already used in the organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A source restriction was set on a storage zone whose SFTP front cannot check the client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/harbors/{harbor_id}/sftp-accounts/{account_id}": {
+      "get": {
+        "tags": [
+          "SFTP"
+        ],
+        "operationId": "get_sftp_account",
+        "parameters": [
+          {
+            "name": "harbor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SftpAccountView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The organization does not have the SFTP feature",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such account in this environment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "SFTP"
+        ],
+        "operationId": "delete_sftp_account",
+        "parameters": [
+          {
+            "name": "harbor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The account, its identity and its grants are gone; open sessions end within one bundle poll"
+          },
+          "403": {
+            "description": "The organization does not have the SFTP feature",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such account in this environment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "SFTP"
+        ],
+        "operationId": "patch_sftp_account",
+        "parameters": [
+          {
+            "name": "harbor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchSftpAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SftpAccountView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid bucket, prefix, access or source range",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No SFTP feature, or the caller does not hold the access it grants",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such account or bucket in this environment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A source restriction was set on a storage zone whose SFTP front cannot check the client address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/harbors/{harbor_id}/sftp-accounts/{account_id}/keys": {
+      "post": {
+        "tags": [
+          "SFTP"
+        ],
+        "operationId": "add_sftp_key",
+        "parameters": [
+          {
+            "name": "harbor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SftpKeyInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SftpKeyView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not an accepted public key (RSA is refused), or too many keys",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No SFTP feature, or the caller does not hold the access of the account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such account in this environment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The key is already authorized on this account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/harbors/{harbor_id}/sftp-accounts/{account_id}/keys/{key_id}": {
+      "delete": {
+        "tags": [
+          "SFTP"
+        ],
+        "operationId": "delete_sftp_key",
+        "parameters": [
+          {
+            "name": "harbor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "key_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The key is revoked; it stops working within one bundle poll"
+          },
+          "403": {
+            "description": "The organization does not have the SFTP feature",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such account or key in this environment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/harbors/{harbor_id}/sftp-buckets": {
+      "get": {
+        "tags": [
+          "SFTP"
+        ],
+        "operationId": "list_sftp_buckets",
+        "parameters": [
+          {
+            "name": "harbor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The environment's buckets, each with whether its zone can check a source restriction",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SftpBucketView"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The organization does not have the SFTP feature",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown environment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/harbors/{harbor_id}/sql-engine/enable": {
       "post": {
         "tags": [
@@ -14747,10 +15285,30 @@
           {
             "name": "time_range",
             "in": "query",
-            "description": "Time range: 1h, 6h, 24h, 7d, 30d (default 24h)",
+            "description": "Trailing window: 1h, 6h, 24h, 7d, 30d (default 24h). Not combined with `from`/`to`",
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Start of an explicit window, RFC 3339. Given with `to`",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "End of an explicit window (exclusive), RFC 3339, after `from`, used as sent. `from` is fitted to the newest 30 days before it and to at least one step",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
             }
           },
           {
@@ -14797,6 +15355,16 @@
               }
             }
           },
+          "400": {
+            "description": "Malformed window: `time_range` with `from`/`to`, one end alone, `from` not before `to`, or `from` more than 5 minutes ahead",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
           "403": {
             "description": "Forbidden",
             "content": {
@@ -14830,10 +15398,30 @@
           {
             "name": "time_range",
             "in": "query",
-            "description": "Time range: 1h, 6h, 24h, 7d, 30d (default 24h)",
+            "description": "Trailing window: 1h, 6h, 24h, 7d, 30d (default 24h). Not combined with `from`/`to`",
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Start of an explicit window, RFC 3339. Given with `to`",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "End of an explicit window (exclusive), RFC 3339, after `from`, used as sent. `from` is fitted to the newest 30 days before it and to at least one step",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
             }
           },
           {
@@ -14854,6 +15442,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AnalyticsSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed window: `time_range` with `from`/`to`, one end alone, `from` not before `to`, or `from` more than 5 minutes ahead",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
                 }
               }
             }
@@ -14891,10 +15489,30 @@
           {
             "name": "time_range",
             "in": "query",
-            "description": "Time range: 1h, 6h, 24h, 7d, 30d (default 24h)",
+            "description": "Trailing window: 1h, 6h, 24h, 7d, 30d (default 24h). Not combined with `from`/`to`",
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Start of an explicit window, RFC 3339. Given with `to`",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "End of an explicit window (exclusive), RFC 3339, after `from`, used as sent. `from` is fitted to the newest 30 days before it and to at least one step",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
             }
           },
           {
@@ -14915,6 +15533,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AnalyticsTrends"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed window: `time_range` with `from`/`to`, one end alone, `from` not before `to`, or `from` more than 5 minutes ahead",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
                 }
               }
             }
@@ -22598,7 +23226,7 @@
             }
           },
           "403": {
-            "description": "Organization capacity quota exceeded",
+            "description": "Organization capacity quota exceeded, or `volume_backup.enabled: false` while the `volume_backups_required` security rule is on",
             "content": {
               "application/json": {
                 "schema": {
@@ -23058,7 +23686,7 @@
             }
           },
           "403": {
-            "description": "Organization capacity quota exceeded, or the volume backend is not granted to the environment",
+            "description": "Organization capacity quota exceeded, or the volume backend is not granted to the environment; or `port_forward: true` while the platform keeps port forwarding off for container apps (code `PORT_FORWARD_DISABLED`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -27273,7 +27901,7 @@
             }
           },
           "403": {
-            "description": "Organization capacity quota exceeded, or the volume backend is not granted to the environment",
+            "description": "Organization capacity quota exceeded, the volume backend is not granted to the environment, or `volume_backup.enabled: false` while the `volume_backups_required` security rule is on",
             "content": {
               "application/json": {
                 "schema": {
@@ -27439,7 +28067,7 @@
             }
           },
           "403": {
-            "description": "Organization capacity quota exceeded, or the volume backend is not granted to the environment; or `restore_from` without `volume_backup:restore`, naming another user's workstation point, naming a point of another app the caller may not update (`container_app:update` on it), or naming a point of the source control forge or of an app installed from a template",
+            "description": "Organization capacity quota exceeded, or the volume backend is not granted to the environment; or `port_forward: true` while the platform keeps port forwarding off for container apps (code `PORT_FORWARD_DISABLED`); or `restore_from` without `volume_backup:restore`, naming another user's workstation point, naming a point of another app the caller may not update (`container_app:update` on it), or naming a point of the source control forge or of an app installed from a template",
             "content": {
               "application/json": {
                 "schema": {
@@ -28983,7 +29611,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "Forbidden, or `port_forward: true` while the platform keeps port forwarding off for key-value caches (code `PORT_FORWARD_DISABLED`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -29309,7 +29937,7 @@
             }
           },
           "403": {
-            "description": "Organization capacity quota exceeded, the volume backend is not granted to the environment, or `expose_to_internet` is refused by the organization's `databases_internet_exposure` security rule (code `DATABASES_INTERNET_EXPOSURE_FORBIDDEN`)",
+            "description": "Organization capacity quota exceeded, the volume backend is not granted to the environment, `expose_to_internet` is refused by the organization's `databases_internet_exposure` security rule (code `DATABASES_INTERNET_EXPOSURE_FORBIDDEN`), or `port_forward: true` while port forwarding is disabled (code `PORT_FORWARD_DISABLED`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -34531,7 +35159,7 @@
             }
           },
           "403": {
-            "description": "A service account attached to a workstation or an agent cannot declare a virtual machine's ports, or `port_forward: true` while port forwarding is disabled (code `PORT_FORWARD_DISABLED`)",
+            "description": "A service account attached to a workstation or an agent cannot declare a virtual machine's ports, `port_forward: true` while port forwarding is disabled (code `PORT_FORWARD_DISABLED`), `volume_backup.enabled: false` while the `volume_backups_required` security rule is on, or `root_disk_volume_backend` is not granted to the environment (`VolumeBackendNotGranted`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -34561,7 +35189,7 @@
             }
           },
           "422": {
-            "description": "Invalid `name` (1 to 60 characters, a lowercase DNS label) or `network_ports` (codes `too_many_ports`, `invalid_port_name`, `duplicate_port_name`, `duplicate_port`, `invalid_port`)",
+            "description": "Invalid `name` (1 to 60 characters, a lowercase DNS label) or `network_ports` (codes `too_many_ports`, `invalid_port_name`, `duplicate_port_name`, `duplicate_port`, `invalid_port`); or `root_disk_volume_backend` is not ready (`VolumeBackendNotReady`), does not exist or does not serve virtual machines",
             "content": {
               "application/json": {
                 "schema": {
@@ -36255,7 +36883,7 @@
             }
           },
           "403": {
-            "description": "Forbidden",
+            "description": "Forbidden, or `port_forward: true` while the platform keeps port forwarding off for key-value caches (code `PORT_FORWARD_DISABLED`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -38651,7 +39279,7 @@
             }
           },
           "403": {
-            "description": "Organization capacity quota exceeded, or `expose_to_internet: true` is refused by the organization's `databases_internet_exposure` security rule (code `DATABASES_INTERNET_EXPOSURE_FORBIDDEN`)",
+            "description": "Organization capacity quota exceeded, `expose_to_internet: true` is refused by the organization's `databases_internet_exposure` security rule (code `DATABASES_INTERNET_EXPOSURE_FORBIDDEN`), or `port_forward: true` while port forwarding is disabled (code `PORT_FORWARD_DISABLED`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -40265,9 +40893,33 @@
           {
             "name": "range",
             "in": "query",
+            "description": "Trailing window ending now (default `1h`). Not combined with `from`/`to`.",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/MetricsRange"
+              "$ref": "#/components/schemas/MetricsRange",
+              "nullable": true
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Start of an explicit window, RFC 3339. Given with `to`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "End of an explicit window, RFC 3339, after `from`. The window is fitted\n(read up to now, its newest 30 days, at least one step) and echoed.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
             }
           }
         ],
@@ -40412,7 +41064,7 @@
           {
             "name": "start",
             "in": "query",
-            "description": "Optional custom window start (unix epoch SECONDS). When BOTH `start`\nand `end` are provided they define the query window and `range` is\nignored; otherwise `range` applies. The effective (possibly\norg-retention-clamped) window is echoed back in the response\n`start`/`end` fields.",
+            "description": "Optional custom window start (unix epoch SECONDS, 1970 to the year\n3000). When BOTH `start` and `end` are provided they define the query\nwindow and `range` is ignored; otherwise `range` applies. The effective\n(possibly org-retention-clamped) window is echoed back in the response\n`start`/`end` fields.",
             "required": false,
             "schema": {
               "type": "integer",
@@ -40423,7 +41075,7 @@
           {
             "name": "end",
             "in": "query",
-            "description": "Optional custom window end (unix epoch SECONDS). See `start`. May be\nslightly in the future (client clock slack); it is clamped to \"now\".",
+            "description": "Optional custom window end (unix epoch SECONDS). See `start`. The window\nis fitted: read up to now, to its newest 30 days, at least a minute.",
             "required": false,
             "schema": {
               "type": "integer",
@@ -40537,9 +41189,33 @@
           {
             "name": "range",
             "in": "query",
+            "description": "Trailing window ending now (default `1h`). Not combined with `from`/`to`.",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/MetricsRange"
+              "$ref": "#/components/schemas/MetricsRange",
+              "nullable": true
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Start of an explicit window, RFC 3339. Given with `to`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "End of an explicit window, RFC 3339, after `from`. The window is fitted\n(read up to now, its newest 30 days, at least one step) and echoed.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
             }
           },
           {
@@ -40677,9 +41353,33 @@
           {
             "name": "range",
             "in": "query",
+            "description": "Trailing window ending now (default `1h`). Not combined with `from`/`to`.",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/MetricsRange"
+              "$ref": "#/components/schemas/MetricsRange",
+              "nullable": true
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Start of an explicit window, RFC 3339. Given with `to`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "End of an explicit window, RFC 3339, after `from`. The window is fitted\n(read up to now, its newest 30 days, at least one step) and echoed.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
             }
           }
         ],
@@ -40767,9 +41467,33 @@
           {
             "name": "range",
             "in": "query",
+            "description": "Trailing window ending now (default `1h`). Not combined with `from`/`to`.",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/MetricsRange"
+              "$ref": "#/components/schemas/MetricsRange",
+              "nullable": true
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Start of an explicit window, RFC 3339. Given with `to`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "End of an explicit window, RFC 3339, after `from`. The window is fitted\n(read up to now, its newest 30 days, at least one step) and echoed.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
             }
           },
           {
@@ -40866,9 +41590,33 @@
           {
             "name": "range",
             "in": "query",
+            "description": "Trailing window ending now (default `1h`). Not combined with `from`/`to`.",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/MetricsRange"
+              "$ref": "#/components/schemas/MetricsRange",
+              "nullable": true
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Start of an explicit window, RFC 3339. Given with `to`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "End of an explicit window, RFC 3339, after `from`. The window is fitted\n(read up to now, its newest 30 days, at least one step) and echoed.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
             }
           },
           {
@@ -41042,7 +41790,7 @@
           {
             "name": "start",
             "in": "query",
-            "description": "Optional custom window start (unix epoch SECONDS). When BOTH `start`\nand `end` are provided they define the query window and `range` is\nignored; otherwise `range` applies. The effective (possibly\norg-retention-clamped) window is echoed back in the response\n`start`/`end` fields.",
+            "description": "Optional custom window start (unix epoch SECONDS, 1970 to the year\n3000). When BOTH `start` and `end` are provided they define the query\nwindow and `range` is ignored; otherwise `range` applies. The effective\n(possibly org-retention-clamped) window is echoed back in the response\n`start`/`end` fields.",
             "required": false,
             "schema": {
               "type": "integer",
@@ -41053,7 +41801,7 @@
           {
             "name": "end",
             "in": "query",
-            "description": "Optional custom window end (unix epoch SECONDS). See `start`. May be\nslightly in the future (client clock slack); it is clamped to \"now\".",
+            "description": "Optional custom window end (unix epoch SECONDS). See `start`. The window\nis fitted: read up to now, to its newest 30 days, at least a minute.",
             "required": false,
             "schema": {
               "type": "integer",
@@ -41177,9 +41925,33 @@
           {
             "name": "range",
             "in": "query",
+            "description": "Trailing window ending now (default `1h`). Not combined with `from`/`to`.",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/MetricsRange"
+              "$ref": "#/components/schemas/MetricsRange",
+              "nullable": true
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Start of an explicit window, RFC 3339. Given with `to`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "End of an explicit window, RFC 3339, after `from`. The window is fitted\n(read up to now, its newest 30 days, at least one step) and echoed.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
             }
           }
         ],
@@ -41257,9 +42029,33 @@
           {
             "name": "range",
             "in": "query",
+            "description": "Trailing window ending now (default `1h`). Not combined with `from`/`to`.",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/MetricsRange"
+              "$ref": "#/components/schemas/MetricsRange",
+              "nullable": true
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Start of an explicit window, RFC 3339. Given with `to`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "End of an explicit window, RFC 3339, after `from`. The window is fitted\n(read up to now, its newest 30 days, at least one step) and echoed.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
             }
           }
         ],
@@ -41496,7 +42292,7 @@
           {
             "name": "start",
             "in": "query",
-            "description": "Optional custom window start (unix epoch SECONDS). When BOTH `start`\nand `end` are provided they define the query window and `range` is\nignored; otherwise `range` applies. The effective (possibly\norg-retention-clamped) window is echoed back in the response\n`start`/`end` fields.",
+            "description": "Optional custom window start (unix epoch SECONDS, 1970 to the year\n3000). When BOTH `start` and `end` are provided they define the query\nwindow and `range` is ignored; otherwise `range` applies. The effective\n(possibly org-retention-clamped) window is echoed back in the response\n`start`/`end` fields.",
             "required": false,
             "schema": {
               "type": "integer",
@@ -41507,7 +42303,7 @@
           {
             "name": "end",
             "in": "query",
-            "description": "Optional custom window end (unix epoch SECONDS). See `start`. May be\nslightly in the future (client clock slack); it is clamped to \"now\".",
+            "description": "Optional custom window end (unix epoch SECONDS). See `start`. The window\nis fitted: read up to now, to its newest 30 days, at least a minute.",
             "required": false,
             "schema": {
               "type": "integer",
@@ -41630,9 +42426,33 @@
           {
             "name": "range",
             "in": "query",
+            "description": "Trailing window ending now (default `1h`). Not combined with `from`/`to`.",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/MetricsRange"
+              "$ref": "#/components/schemas/MetricsRange",
+              "nullable": true
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Start of an explicit window, RFC 3339. Given with `to`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "End of an explicit window, RFC 3339, after `from`. The window is fitted\n(read up to now, its newest 30 days, at least one step) and echoed.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
             }
           }
         ],
@@ -41849,7 +42669,7 @@
           {
             "name": "start",
             "in": "query",
-            "description": "Optional custom window start (unix epoch SECONDS). When BOTH `start`\nand `end` are provided they define the query window and `range` is\nignored; otherwise `range` applies. The effective (possibly\norg-retention-clamped) window is echoed back in the response\n`start`/`end` fields.",
+            "description": "Optional custom window start (unix epoch SECONDS, 1970 to the year\n3000). When BOTH `start` and `end` are provided they define the query\nwindow and `range` is ignored; otherwise `range` applies. The effective\n(possibly org-retention-clamped) window is echoed back in the response\n`start`/`end` fields.",
             "required": false,
             "schema": {
               "type": "integer",
@@ -41860,7 +42680,7 @@
           {
             "name": "end",
             "in": "query",
-            "description": "Optional custom window end (unix epoch SECONDS). See `start`. May be\nslightly in the future (client clock slack); it is clamped to \"now\".",
+            "description": "Optional custom window end (unix epoch SECONDS). See `start`. The window\nis fitted: read up to now, to its newest 30 days, at least a minute.",
             "required": false,
             "schema": {
               "type": "integer",
@@ -41983,9 +42803,33 @@
           {
             "name": "range",
             "in": "query",
+            "description": "Trailing window ending now (default `1h`). Not combined with `from`/`to`.",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/MetricsRange"
+              "$ref": "#/components/schemas/MetricsRange",
+              "nullable": true
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Start of an explicit window, RFC 3339. Given with `to`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "End of an explicit window, RFC 3339, after `from`. The window is fitted\n(read up to now, its newest 30 days, at least one step) and echoed.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
             }
           }
         ],
@@ -42130,7 +42974,7 @@
           {
             "name": "start",
             "in": "query",
-            "description": "Optional custom window start (unix epoch SECONDS). When BOTH `start`\nand `end` are provided they define the query window and `range` is\nignored; otherwise `range` applies. The effective (possibly\norg-retention-clamped) window is echoed back in the response\n`start`/`end` fields.",
+            "description": "Optional custom window start (unix epoch SECONDS, 1970 to the year\n3000). When BOTH `start` and `end` are provided they define the query\nwindow and `range` is ignored; otherwise `range` applies. The effective\n(possibly org-retention-clamped) window is echoed back in the response\n`start`/`end` fields.",
             "required": false,
             "schema": {
               "type": "integer",
@@ -42141,7 +42985,7 @@
           {
             "name": "end",
             "in": "query",
-            "description": "Optional custom window end (unix epoch SECONDS). See `start`. May be\nslightly in the future (client clock slack); it is clamped to \"now\".",
+            "description": "Optional custom window end (unix epoch SECONDS). See `start`. The window\nis fitted: read up to now, to its newest 30 days, at least a minute.",
             "required": false,
             "schema": {
               "type": "integer",
@@ -42265,9 +43109,33 @@
           {
             "name": "range",
             "in": "query",
+            "description": "Trailing window ending now (default `1h`). Not combined with `from`/`to`.",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/MetricsRange"
+              "$ref": "#/components/schemas/MetricsRange",
+              "nullable": true
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Start of an explicit window, RFC 3339. Given with `to`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "End of an explicit window, RFC 3339, after `from`. The window is fitted\n(read up to now, its newest 30 days, at least one step) and echoed.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
             }
           }
         ],
@@ -42435,9 +43303,33 @@
           {
             "name": "range",
             "in": "query",
+            "description": "Trailing window ending now (default `1h`). Not combined with `from`/`to`.",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/MetricsRange"
+              "$ref": "#/components/schemas/MetricsRange",
+              "nullable": true
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Start of an explicit window, RFC 3339. Given with `to`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "End of an explicit window, RFC 3339, after `from`. The window is fitted\n(read up to now, its newest 30 days, at least one step) and echoed.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
             }
           }
         ],
@@ -42717,7 +43609,7 @@
           {
             "name": "start",
             "in": "query",
-            "description": "Optional custom window start (unix epoch SECONDS). When BOTH `start`\nand `end` are provided they define the query window and `range` is\nignored; otherwise `range` applies. The effective (possibly\norg-retention-clamped) window is echoed back in the response\n`start`/`end` fields.",
+            "description": "Optional custom window start (unix epoch SECONDS, 1970 to the year\n3000). When BOTH `start` and `end` are provided they define the query\nwindow and `range` is ignored; otherwise `range` applies. The effective\n(possibly org-retention-clamped) window is echoed back in the response\n`start`/`end` fields.",
             "required": false,
             "schema": {
               "type": "integer",
@@ -42728,7 +43620,7 @@
           {
             "name": "end",
             "in": "query",
-            "description": "Optional custom window end (unix epoch SECONDS). See `start`. May be\nslightly in the future (client clock slack); it is clamped to \"now\".",
+            "description": "Optional custom window end (unix epoch SECONDS). See `start`. The window\nis fitted: read up to now, to its newest 30 days, at least a minute.",
             "required": false,
             "schema": {
               "type": "integer",
@@ -42882,9 +43774,33 @@
           {
             "name": "range",
             "in": "query",
+            "description": "Trailing window ending now (default `1h`). Not combined with `from`/`to`.",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/MetricsRange"
+              "$ref": "#/components/schemas/MetricsRange",
+              "nullable": true
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Start of an explicit window, RFC 3339. Given with `to`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "End of an explicit window, RFC 3339, after `from`. The window is fitted\n(read up to now, its newest 30 days, at least one step) and echoed.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
             }
           }
         ],
@@ -42981,9 +43897,33 @@
           {
             "name": "range",
             "in": "query",
+            "description": "Trailing window ending now (default `1h`). Not combined with `from`/`to`.",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/MetricsRange"
+              "$ref": "#/components/schemas/MetricsRange",
+              "nullable": true
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Start of an explicit window, RFC 3339. Given with `to`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "End of an explicit window, RFC 3339, after `from`. The window is fitted\n(read up to now, its newest 30 days, at least one step) and echoed.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
             }
           }
         ],
@@ -43199,7 +44139,7 @@
           {
             "name": "start",
             "in": "query",
-            "description": "Optional custom window start (unix epoch SECONDS). When BOTH `start`\nand `end` are provided they define the query window and `range` is\nignored; otherwise `range` applies. The effective (possibly\norg-retention-clamped) window is echoed back in the response\n`start`/`end` fields.",
+            "description": "Optional custom window start (unix epoch SECONDS, 1970 to the year\n3000). When BOTH `start` and `end` are provided they define the query\nwindow and `range` is ignored; otherwise `range` applies. The effective\n(possibly org-retention-clamped) window is echoed back in the response\n`start`/`end` fields.",
             "required": false,
             "schema": {
               "type": "integer",
@@ -43210,7 +44150,7 @@
           {
             "name": "end",
             "in": "query",
-            "description": "Optional custom window end (unix epoch SECONDS). See `start`. May be\nslightly in the future (client clock slack); it is clamped to \"now\".",
+            "description": "Optional custom window end (unix epoch SECONDS). See `start`. The window\nis fitted: read up to now, to its newest 30 days, at least a minute.",
             "required": false,
             "schema": {
               "type": "integer",
@@ -43333,9 +44273,33 @@
           {
             "name": "range",
             "in": "query",
+            "description": "Trailing window ending now (default `1h`). Not combined with `from`/`to`.",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/MetricsRange"
+              "$ref": "#/components/schemas/MetricsRange",
+              "nullable": true
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Start of an explicit window, RFC 3339. Given with `to`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "End of an explicit window, RFC 3339, after `from`. The window is fitted\n(read up to now, its newest 30 days, at least one step) and echoed.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
             }
           }
         ],
@@ -43480,7 +44444,7 @@
           {
             "name": "start",
             "in": "query",
-            "description": "Optional custom window start (unix epoch SECONDS). When BOTH `start`\nand `end` are provided they define the query window and `range` is\nignored; otherwise `range` applies. The effective (possibly\norg-retention-clamped) window is echoed back in the response\n`start`/`end` fields.",
+            "description": "Optional custom window start (unix epoch SECONDS, 1970 to the year\n3000). When BOTH `start` and `end` are provided they define the query\nwindow and `range` is ignored; otherwise `range` applies. The effective\n(possibly org-retention-clamped) window is echoed back in the response\n`start`/`end` fields.",
             "required": false,
             "schema": {
               "type": "integer",
@@ -43491,7 +44455,7 @@
           {
             "name": "end",
             "in": "query",
-            "description": "Optional custom window end (unix epoch SECONDS). See `start`. May be\nslightly in the future (client clock slack); it is clamped to \"now\".",
+            "description": "Optional custom window end (unix epoch SECONDS). See `start`. The window\nis fitted: read up to now, to its newest 30 days, at least a minute.",
             "required": false,
             "schema": {
               "type": "integer",
@@ -43614,9 +44578,33 @@
           {
             "name": "range",
             "in": "query",
+            "description": "Trailing window ending now (default `1h`). Not combined with `from`/`to`.",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/MetricsRange"
+              "$ref": "#/components/schemas/MetricsRange",
+              "nullable": true
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Start of an explicit window, RFC 3339. Given with `to`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "End of an explicit window, RFC 3339, after `from`. The window is fitted\n(read up to now, its newest 30 days, at least one step) and echoed.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
             }
           }
         ],
@@ -43761,7 +44749,7 @@
           {
             "name": "start",
             "in": "query",
-            "description": "Optional custom window start (unix epoch SECONDS). When BOTH `start`\nand `end` are provided they define the query window and `range` is\nignored; otherwise `range` applies. The effective (possibly\norg-retention-clamped) window is echoed back in the response\n`start`/`end` fields.",
+            "description": "Optional custom window start (unix epoch SECONDS, 1970 to the year\n3000). When BOTH `start` and `end` are provided they define the query\nwindow and `range` is ignored; otherwise `range` applies. The effective\n(possibly org-retention-clamped) window is echoed back in the response\n`start`/`end` fields.",
             "required": false,
             "schema": {
               "type": "integer",
@@ -43772,7 +44760,7 @@
           {
             "name": "end",
             "in": "query",
-            "description": "Optional custom window end (unix epoch SECONDS). See `start`. May be\nslightly in the future (client clock slack); it is clamped to \"now\".",
+            "description": "Optional custom window end (unix epoch SECONDS). See `start`. The window\nis fitted: read up to now, to its newest 30 days, at least a minute.",
             "required": false,
             "schema": {
               "type": "integer",
@@ -43895,9 +44883,33 @@
           {
             "name": "range",
             "in": "query",
+            "description": "Trailing window ending now (default `1h`). Not combined with `from`/`to`.",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/MetricsRange"
+              "$ref": "#/components/schemas/MetricsRange",
+              "nullable": true
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Start of an explicit window, RFC 3339. Given with `to`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "End of an explicit window, RFC 3339, after `from`. The window is fitted\n(read up to now, its newest 30 days, at least one step) and echoed.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
             }
           }
         ],
@@ -44034,7 +45046,7 @@
           {
             "name": "start",
             "in": "query",
-            "description": "Optional custom window start (unix epoch SECONDS). When BOTH `start`\nand `end` are provided they define the query window and `range` is\nignored; otherwise `range` applies. The effective (possibly\norg-retention-clamped) window is echoed back in the response\n`start`/`end` fields.",
+            "description": "Optional custom window start (unix epoch SECONDS, 1970 to the year\n3000). When BOTH `start` and `end` are provided they define the query\nwindow and `range` is ignored; otherwise `range` applies. The effective\n(possibly org-retention-clamped) window is echoed back in the response\n`start`/`end` fields.",
             "required": false,
             "schema": {
               "type": "integer",
@@ -44045,7 +45057,7 @@
           {
             "name": "end",
             "in": "query",
-            "description": "Optional custom window end (unix epoch SECONDS). See `start`. May be\nslightly in the future (client clock slack); it is clamped to \"now\".",
+            "description": "Optional custom window end (unix epoch SECONDS). See `start`. The window\nis fitted: read up to now, to its newest 30 days, at least a minute.",
             "required": false,
             "schema": {
               "type": "integer",
@@ -44237,7 +45249,7 @@
           {
             "name": "start",
             "in": "query",
-            "description": "Optional custom window start (unix epoch SECONDS). When BOTH `start`\nand `end` are provided they define the query window and `range` is\nignored; otherwise `range` applies. The effective (possibly\norg-retention-clamped) window is echoed back in the response\n`start`/`end` fields.",
+            "description": "Optional custom window start (unix epoch SECONDS, 1970 to the year\n3000). When BOTH `start` and `end` are provided they define the query\nwindow and `range` is ignored; otherwise `range` applies. The effective\n(possibly org-retention-clamped) window is echoed back in the response\n`start`/`end` fields.",
             "required": false,
             "schema": {
               "type": "integer",
@@ -44248,7 +45260,7 @@
           {
             "name": "end",
             "in": "query",
-            "description": "Optional custom window end (unix epoch SECONDS). See `start`. May be\nslightly in the future (client clock slack); it is clamped to \"now\".",
+            "description": "Optional custom window end (unix epoch SECONDS). See `start`. The window\nis fitted: read up to now, to its newest 30 days, at least a minute.",
             "required": false,
             "schema": {
               "type": "integer",
@@ -44371,9 +45383,33 @@
           {
             "name": "range",
             "in": "query",
+            "description": "Trailing window ending now (default `1h`). Not combined with `from`/`to`.",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/MetricsRange"
+              "$ref": "#/components/schemas/MetricsRange",
+              "nullable": true
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Start of an explicit window, RFC 3339. Given with `to`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "End of an explicit window, RFC 3339, after `from`. The window is fitted\n(read up to now, its newest 30 days, at least one step) and echoed.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
             }
           }
         ],
@@ -44517,7 +45553,7 @@
           {
             "name": "start",
             "in": "query",
-            "description": "Optional custom window start (unix epoch SECONDS). When BOTH `start`\nand `end` are provided they define the query window and `range` is\nignored; otherwise `range` applies. The effective (possibly\norg-retention-clamped) window is echoed back in the response\n`start`/`end` fields.",
+            "description": "Optional custom window start (unix epoch SECONDS, 1970 to the year\n3000). When BOTH `start` and `end` are provided they define the query\nwindow and `range` is ignored; otherwise `range` applies. The effective\n(possibly org-retention-clamped) window is echoed back in the response\n`start`/`end` fields.",
             "required": false,
             "schema": {
               "type": "integer",
@@ -44528,7 +45564,7 @@
           {
             "name": "end",
             "in": "query",
-            "description": "Optional custom window end (unix epoch SECONDS). See `start`. May be\nslightly in the future (client clock slack); it is clamped to \"now\".",
+            "description": "Optional custom window end (unix epoch SECONDS). See `start`. The window\nis fitted: read up to now, to its newest 30 days, at least a minute.",
             "required": false,
             "schema": {
               "type": "integer",
@@ -44650,9 +45686,33 @@
           {
             "name": "range",
             "in": "query",
+            "description": "Trailing window ending now (default `1h`). Not combined with `from`/`to`.",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/MetricsRange"
+              "$ref": "#/components/schemas/MetricsRange",
+              "nullable": true
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Start of an explicit window, RFC 3339. Given with `to`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "End of an explicit window, RFC 3339, after `from`. The window is fitted\n(read up to now, its newest 30 days, at least one step) and echoed.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
             }
           }
         ],
@@ -44807,7 +45867,7 @@
           {
             "name": "start",
             "in": "query",
-            "description": "Optional custom window start (unix epoch SECONDS). When BOTH `start`\nand `end` are provided they define the query window and `range` is\nignored; otherwise `range` applies. The effective (possibly\norg-retention-clamped) window is echoed back in the response\n`start`/`end` fields.",
+            "description": "Optional custom window start (unix epoch SECONDS, 1970 to the year\n3000). When BOTH `start` and `end` are provided they define the query\nwindow and `range` is ignored; otherwise `range` applies. The effective\n(possibly org-retention-clamped) window is echoed back in the response\n`start`/`end` fields.",
             "required": false,
             "schema": {
               "type": "integer",
@@ -44818,7 +45878,7 @@
           {
             "name": "end",
             "in": "query",
-            "description": "Optional custom window end (unix epoch SECONDS). See `start`. May be\nslightly in the future (client clock slack); it is clamped to \"now\".",
+            "description": "Optional custom window end (unix epoch SECONDS). See `start`. The window\nis fitted: read up to now, to its newest 30 days, at least a minute.",
             "required": false,
             "schema": {
               "type": "integer",
@@ -44962,9 +46022,33 @@
           {
             "name": "range",
             "in": "query",
+            "description": "Trailing window ending now (default `1h`). Not combined with `from`/`to`.",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/MetricsRange"
+              "$ref": "#/components/schemas/MetricsRange",
+              "nullable": true
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Start of an explicit window, RFC 3339. Given with `to`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "End of an explicit window, RFC 3339, after `from`. The window is fitted\n(read up to now, its newest 30 days, at least one step) and echoed.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
             }
           }
         ],
@@ -45032,9 +46116,33 @@
           {
             "name": "range",
             "in": "query",
+            "description": "Trailing window ending now (default `1h`). Not combined with `from`/`to`.",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/MetricsRange"
+              "$ref": "#/components/schemas/MetricsRange",
+              "nullable": true
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Start of an explicit window, RFC 3339. Given with `to`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "End of an explicit window, RFC 3339, after `from`. The window is fitted\n(read up to now, its newest 30 days, at least one step) and echoed.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
             }
           }
         ],
@@ -47337,7 +48445,7 @@
           {
             "name": "start",
             "in": "query",
-            "description": "Optional custom window start (unix epoch SECONDS). When BOTH `start`\nand `end` are provided they define the query window and `range` is\nignored; otherwise `range` applies. The effective (possibly\norg-retention-clamped) window is echoed back in the response\n`start`/`end` fields.",
+            "description": "Optional custom window start (unix epoch SECONDS, 1970 to the year\n3000). When BOTH `start` and `end` are provided they define the query\nwindow and `range` is ignored; otherwise `range` applies. The effective\n(possibly org-retention-clamped) window is echoed back in the response\n`start`/`end` fields.",
             "required": false,
             "schema": {
               "type": "integer",
@@ -47348,7 +48456,7 @@
           {
             "name": "end",
             "in": "query",
-            "description": "Optional custom window end (unix epoch SECONDS). See `start`. May be\nslightly in the future (client clock slack); it is clamped to \"now\".",
+            "description": "Optional custom window end (unix epoch SECONDS). See `start`. The window\nis fitted: read up to now, to its newest 30 days, at least a minute.",
             "required": false,
             "schema": {
               "type": "integer",
@@ -47843,6 +48951,410 @@
         }
       }
     },
+    "/api/v1/organizations/{organization_id}/sapience/ai-usage/breakdown": {
+      "get": {
+        "tags": [
+          "Token Usage"
+        ],
+        "summary": "The organization's AI usage over a window, one row per model or principal.",
+        "description": "Sorted by total tokens, at most 500 rows.",
+        "operationId": "get_org_ai_usage_breakdown",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Start of the window, RFC 3339.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "End of the window (exclusive), RFC 3339, after `from`. The window is fitted\n(read up to now, its newest 400 days) and echoed by the answer.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "models",
+            "in": "query",
+            "description": "Comma-separated model names, matched exactly.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "name": "principal_type",
+            "in": "query",
+            "description": "With `principal_id`: restrict to one principal.",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/AiUsagePrincipalType",
+              "nullable": true
+            }
+          },
+          {
+            "name": "principal_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "name": "group_by",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/OrgAiUsageGroupBy"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiUsageBreakdownResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed window (`from` not before `to`, or more than 5 minutes ahead) or invalid filter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden, or the organization does not have the AI Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The metrics store is unreachable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organization_id}/sapience/ai-usage/summary": {
+      "get": {
+        "tags": [
+          "Token Usage"
+        ],
+        "summary": "Totals of the organization's AI usage over a window.",
+        "description": "Answered from the live metrics store when it holds the whole window, from the\nhourly rollup otherwise (`source`). On the rollup the error count and the\nlatency figures are `null`. With `compare=true`, `previous` holds the same\ntotals for the window of equal length that ends at `from`.",
+        "operationId": "get_org_ai_usage_summary",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Start of the window, RFC 3339.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "End of the window (exclusive), RFC 3339, after `from`. The window is fitted\n(read up to now, its newest 400 days) and echoed by the answer.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "models",
+            "in": "query",
+            "description": "Comma-separated model names, matched exactly.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "name": "principal_type",
+            "in": "query",
+            "description": "With `principal_id`: restrict to one principal.",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/AiUsagePrincipalType",
+              "nullable": true
+            }
+          },
+          {
+            "name": "principal_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "name": "compare",
+            "in": "query",
+            "description": "Also answer for the window of the same length ending at `from`.",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "nullable": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiUsageSummaryResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed window (`from` not before `to`, or more than 5 minutes ahead) or invalid filter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden, or the organization does not have the AI Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The metrics store is unreachable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organization_id}/sapience/ai-usage/timeseries": {
+      "get": {
+        "tags": [
+          "Token Usage"
+        ],
+        "summary": "The organization's AI usage over time, one series per model or principal.",
+        "description": "The `limit` largest series by total tokens are returned, the rest summed into\none `__other__` series. Every series has a point for every step, ascending,\nzero-filled. A point's `ts` is the start of its step.",
+        "operationId": "get_org_ai_usage_timeseries",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Start of the window, RFC 3339.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "End of the window (exclusive), RFC 3339, after `from`. The window is fitted\n(read up to now, its newest 400 days) and echoed by the answer.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "models",
+            "in": "query",
+            "description": "Comma-separated model names, matched exactly.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "name": "principal_type",
+            "in": "query",
+            "description": "With `principal_id`: restrict to one principal.",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/AiUsagePrincipalType",
+              "nullable": true
+            }
+          },
+          {
+            "name": "principal_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "name": "group_by",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/OrgAiUsageGroupBy"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Series kept before the rest is summed into `__other__`: 1 to 20,\ndefault 8.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0,
+              "nullable": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiUsageTimeseriesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed window (`from` not before `to`, or more than 5 minutes ahead), invalid filter or limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden, or the organization does not have the AI Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The metrics store is unreachable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organizations/{organization_id}/sapience/credits": {
       "get": {
         "tags": [
@@ -48309,23 +49821,57 @@
           {
             "name": "range",
             "in": "query",
+            "description": "Trailing window ending now. Not combined with `from`/`to`.",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/MetricsRange"
+              "$ref": "#/components/schemas/MetricsRange",
+              "nullable": true
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Start of the window, RFC 3339. Given with `to`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "End of the window (exclusive), RFC 3339, after `from`. The window is fitted\n(read up to now, its newest 400 days) and echoed by the answer.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
             }
           },
           {
             "name": "source",
             "in": "query",
+            "description": "Force a store. Without it, the live one answers when it still holds the\nwhole window, the hourly rollup otherwise.",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/UsageSource"
+              "$ref": "#/components/schemas/UsageSource",
+              "nullable": true
             }
           }
         ],
         "responses": {
           "200": {
             "description": "Token usage by model",
+            "headers": {
+              "x-usage-source": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "The store that answered: `realtime` or `history`"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -48333,6 +49879,16 @@
                   "items": {
                     "$ref": "#/components/schemas/ModelUsage"
                   }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The window is malformed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
                 }
               }
             }
@@ -48380,23 +49936,57 @@
           {
             "name": "range",
             "in": "query",
+            "description": "Trailing window ending now. Not combined with `from`/`to`.",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/MetricsRange"
+              "$ref": "#/components/schemas/MetricsRange",
+              "nullable": true
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Start of the window, RFC 3339. Given with `to`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "End of the window (exclusive), RFC 3339, after `from`. The window is fitted\n(read up to now, its newest 400 days) and echoed by the answer.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
             }
           },
           {
             "name": "source",
             "in": "query",
+            "description": "Force a store. Without it, the live one answers when it still holds the\nwhole window, the hourly rollup otherwise.",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/UsageSource"
+              "$ref": "#/components/schemas/UsageSource",
+              "nullable": true
             }
           }
         ],
         "responses": {
           "200": {
             "description": "Token usage by principal",
+            "headers": {
+              "x-usage-source": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "The store that answered: `realtime` or `history`"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -48408,60 +49998,14 @@
               }
             }
           },
-          "401": {
-            "description": "Unauthenticated",
+          "400": {
+            "description": "The window is malformed",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiErrorBody"
                 }
               }
-            }
-          },
-          "403": {
-            "description": "Forbidden, or the organization does not have the AI Gateway",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorBody"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/organizations/{organization_id}/sapience/token-usage/report.pdf": {
-      "get": {
-        "tags": [
-          "Token Usage"
-        ],
-        "summary": "Accounting report as a downloadable PDF (totals + by-model + by-principal\ntables) for the range.",
-        "operationId": "get_token_usage_report",
-        "parameters": [
-          {
-            "name": "organization_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "range",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "$ref": "#/components/schemas/MetricsRange"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Token usage PDF report",
-            "content": {
-              "application/pdf": {}
             }
           },
           "401": {
@@ -48492,7 +50036,7 @@
         "tags": [
           "Token Usage"
         ],
-        "summary": "Org-wide token totals for the range.",
+        "summary": "Org-wide token totals for the window.",
         "operationId": "get_token_usage_summary",
         "parameters": [
           {
@@ -48507,27 +50051,71 @@
           {
             "name": "range",
             "in": "query",
+            "description": "Trailing window ending now. Not combined with `from`/`to`.",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/MetricsRange"
+              "$ref": "#/components/schemas/MetricsRange",
+              "nullable": true
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Start of the window, RFC 3339. Given with `to`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "End of the window (exclusive), RFC 3339, after `from`. The window is fitted\n(read up to now, its newest 400 days) and echoed by the answer.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
             }
           },
           {
             "name": "source",
             "in": "query",
+            "description": "Force a store. Without it, the live one answers when it still holds the\nwhole window, the hourly rollup otherwise.",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/UsageSource"
+              "$ref": "#/components/schemas/UsageSource",
+              "nullable": true
             }
           }
         ],
         "responses": {
           "200": {
             "description": "Token usage summary",
+            "headers": {
+              "x-usage-source": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "The store that answered: `realtime` or `history`"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UsageSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The window is malformed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
                 }
               }
             }
@@ -48560,7 +50148,7 @@
         "tags": [
           "Token Usage"
         ],
-        "summary": "Token consumption over the range, one point per (bucket, model) — the trend\nchart draws a series per model.",
+        "summary": "Token consumption over the window, one point per (bucket, model) — the\ntrend chart draws a series per model.",
         "operationId": "get_token_usage_timeseries_by_model",
         "parameters": [
           {
@@ -48575,23 +50163,65 @@
           {
             "name": "range",
             "in": "query",
+            "description": "Trailing window ending now. Not combined with `from`/`to`.",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/MetricsRange"
+              "$ref": "#/components/schemas/MetricsRange",
+              "nullable": true
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Start of the window, RFC 3339. Given with `to`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "End of the window (exclusive), RFC 3339, after `from`. The window is fitted\n(read up to now, its newest 400 days) and echoed by the answer.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
             }
           },
           {
             "name": "source",
             "in": "query",
+            "description": "Force a store. Without it, the live one answers when it still holds the\nwhole window, the hourly rollup otherwise.",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/UsageSource"
+              "$ref": "#/components/schemas/UsageSource",
+              "nullable": true
             }
           }
         ],
         "responses": {
           "200": {
             "description": "Token usage timeseries by model",
+            "headers": {
+              "x-usage-source": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "The store that answered: `realtime` or `history`"
+              },
+              "x-usage-step-seconds": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64",
+                  "minimum": 0
+                },
+                "description": "Seconds one bucket covers"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -48599,6 +50229,16 @@
                   "items": {
                     "$ref": "#/components/schemas/ModelUsageTimePoint"
                   }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The window is malformed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
                 }
               }
             }
@@ -48631,7 +50271,7 @@
         "tags": [
           "Token Usage"
         ],
-        "summary": "Token consumption over the range, one point per (bucket, principal) — the\ntrend chart draws a series per api key / service account / user.",
+        "summary": "Token consumption over the window, one point per (bucket, principal) — the\ntrend chart draws a series per api key / service account / user.",
         "operationId": "get_token_usage_timeseries_by_principal",
         "parameters": [
           {
@@ -48646,23 +50286,65 @@
           {
             "name": "range",
             "in": "query",
+            "description": "Trailing window ending now. Not combined with `from`/`to`.",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/MetricsRange"
+              "$ref": "#/components/schemas/MetricsRange",
+              "nullable": true
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Start of the window, RFC 3339. Given with `to`.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "End of the window (exclusive), RFC 3339, after `from`. The window is fitted\n(read up to now, its newest 400 days) and echoed by the answer.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "nullable": true
             }
           },
           {
             "name": "source",
             "in": "query",
+            "description": "Force a store. Without it, the live one answers when it still holds the\nwhole window, the hourly rollup otherwise.",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/UsageSource"
+              "$ref": "#/components/schemas/UsageSource",
+              "nullable": true
             }
           }
         ],
         "responses": {
           "200": {
             "description": "Token usage timeseries by principal",
+            "headers": {
+              "x-usage-source": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "The store that answered: `realtime` or `history`"
+              },
+              "x-usage-step-seconds": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64",
+                  "minimum": 0
+                },
+                "description": "Seconds one bucket covers"
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -48670,6 +50352,16 @@
                   "items": {
                     "$ref": "#/components/schemas/PrincipalUsageTimePoint"
                   }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The window is malformed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
                 }
               }
             }
@@ -50972,6 +52664,146 @@
         }
       }
     },
+    "/api/v1/organizations/{organization_id}/storage/sftp": {
+      "get": {
+        "tags": [
+          "SFTP"
+        ],
+        "operationId": "get_sftp_settings",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SftpSettingsView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The organization does not have the SFTP feature",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Storage backend not provisioned for this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "SFTP"
+        ],
+        "operationId": "patch_sftp_settings",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchSftpSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SftpSettingsView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The caller has no OIDC subject to attribute the change to",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The organization does not have the SFTP feature",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Storage backend not provisioned for this organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A storage zone changed while the exposure was being saved; retry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The change could not be recorded in the audit log, so it was not applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organizations/{organization_id}/storage/zones": {
       "get": {
         "tags": [
@@ -52712,7 +54544,7 @@
             }
           },
           "403": {
-            "description": "A service account attached to a workstation or an agent cannot change a virtual machine's ports, or `port_forward: true` while port forwarding is disabled (code `PORT_FORWARD_DISABLED`)",
+            "description": "A service account attached to a workstation or an agent cannot change a virtual machine's ports, or `port_forward: true` while port forwarding is disabled (code `PORT_FORWARD_DISABLED`), or `volume_backup.enabled: false` while the `volume_backups_required` security rule is on",
             "content": {
               "application/json": {
                 "schema": {
@@ -53589,7 +55421,7 @@
             }
           },
           "403": {
-            "description": "The growth exceeds the organization's capacity or a storage limit",
+            "description": "The growth exceeds the organization's capacity or a storage limit, or `volume_backup.enabled: false` while the `volume_backups_required` security rule is on",
             "content": {
               "application/json": {
                 "schema": {
@@ -54367,6 +56199,42 @@
             }
           },
           {
+            "name": "event_type",
+            "in": "query",
+            "description": "Only rows of this event type; any type but `data_dock_opa_evaluation` excludes query rows",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/AuditLogEventType"
+            }
+          },
+          {
+            "name": "protocol",
+            "in": "query",
+            "description": "Only object-storage gateway decisions served over this protocol (`s3` or `sftp`)",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/AuditLogProtocol"
+            }
+          },
+          {
+            "name": "login",
+            "in": "query",
+            "description": "Only SFTP session events and SFTP decisions of this login (as recorded, verified or not); empty is a 400",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "session_id",
+            "in": "query",
+            "description": "Only SFTP session events and SFTP decisions of this session; empty is a 400",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "from",
             "in": "query",
             "description": "Start of the time window (ISO 8601). Defaults to 7 days before `to` (or now); the response's `window_start` says what was applied",
@@ -54416,7 +56284,7 @@
             }
           },
           "400": {
-            "description": "Unknown `kind`, an empty `source`, or a malformed `cursor`",
+            "description": "Unknown `kind`, `event_type` or `protocol`, an empty `source`, `login` or `session_id`, or a malformed `cursor`",
             "content": {
               "application/json": {
                 "schema": {
@@ -55297,6 +57165,69 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OrgFeaturesResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orgs/{organization_id}/image-trust/digests": {
+      "post": {
+        "tags": [
+          "Image Trust"
+        ],
+        "summary": "Whether each digest is signed by a signer trusted for the organization,\nand by whom.",
+        "operationId": "digest_signatures_handler",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "in": "path",
+            "description": "Organization ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DigestSignaturesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DigestSignaturesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "More than 200 digests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
                 }
               }
             }
@@ -62852,6 +64783,310 @@
           }
         }
       },
+      "AiUsageBreakdownResponse": {
+        "type": "object",
+        "required": [
+          "source",
+          "rows"
+        ],
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiUsageBreakdownRow"
+            },
+            "description": "By total tokens, descending; at most 500."
+          },
+          "source": {
+            "$ref": "#/components/schemas/UsageSource"
+          }
+        }
+      },
+      "AiUsageBreakdownRow": {
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "input_tokens",
+          "output_tokens",
+          "request_count",
+          "decisions"
+        ],
+        "properties": {
+          "client_error_count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "4xx answers, guardrail blocks included. `null` on the hourly source.",
+            "nullable": true
+          },
+          "decisions": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "error_count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "`null` on the hourly source.",
+            "nullable": true
+          },
+          "input_tokens": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AiUsageModelKind",
+            "nullable": true
+          },
+          "label": {
+            "type": "string"
+          },
+          "latency_p95_ms": {
+            "type": "number",
+            "format": "double",
+            "description": "`null` on the hourly source.",
+            "nullable": true
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "organization_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "output_tokens": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "principal_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "principal_type": {
+            "$ref": "#/components/schemas/AiUsagePrincipalType",
+            "nullable": true
+          },
+          "request_count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "server_error_count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "5xx answers and upstream failures. `null` on the hourly source.",
+            "nullable": true
+          },
+          "sublabel": {
+            "type": "string",
+            "description": "Organization slug, or the key prefix of an API key.",
+            "nullable": true
+          }
+        }
+      },
+      "AiUsageModelKind": {
+        "type": "string",
+        "description": "Which catalog a model name belongs to.",
+        "enum": [
+          "shared",
+          "organization",
+          "external",
+          "unknown"
+        ]
+      },
+      "AiUsagePoint": {
+        "type": "object",
+        "required": [
+          "ts",
+          "input_tokens",
+          "output_tokens",
+          "request_count"
+        ],
+        "properties": {
+          "input_tokens": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "output_tokens": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "request_count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "ts": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AiUsagePrincipalType": {
+        "type": "string",
+        "description": "Principal kinds the gateway attributes usage to.",
+        "enum": [
+          "api_key",
+          "service_account",
+          "user",
+          "unknown"
+        ]
+      },
+      "AiUsageSeries": {
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "points"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Organization id, model name or `{principal_type}:{principal_id}`;\n`__other__` for the folded remainder."
+          },
+          "label": {
+            "type": "string"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiUsagePoint"
+            },
+            "description": "One point per step of the window, ascending, zero-filled."
+          }
+        }
+      },
+      "AiUsageSummaryResponse": {
+        "type": "object",
+        "required": [
+          "source",
+          "from",
+          "to",
+          "current"
+        ],
+        "properties": {
+          "current": {
+            "$ref": "#/components/schemas/AiUsageTotals"
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/AiUsageTotals",
+            "nullable": true
+          },
+          "source": {
+            "$ref": "#/components/schemas/UsageSource"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AiUsageTimeseriesResponse": {
+        "type": "object",
+        "required": [
+          "source",
+          "step_seconds",
+          "series"
+        ],
+        "properties": {
+          "series": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiUsageSeries"
+            }
+          },
+          "source": {
+            "$ref": "#/components/schemas/UsageSource"
+          },
+          "step_seconds": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
+      "AiUsageTotals": {
+        "type": "object",
+        "description": "Totals of one window.",
+        "required": [
+          "input_tokens",
+          "output_tokens",
+          "total_tokens",
+          "request_count",
+          "decisions",
+          "active_organizations"
+        ],
+        "properties": {
+          "active_organizations": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Organizations with at least one request in the window."
+          },
+          "client_error_count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The part of `error_count` the caller caused: a 4xx, a guardrail block\nincluded. `null` on the hourly source.",
+            "nullable": true
+          },
+          "decisions": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Decisions answered on the public decision route."
+          },
+          "error_count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Requests that did not succeed: any `status` other than 2xx and\n`client_disconnect`. `null` on the hourly source, which keeps no status.",
+            "nullable": true
+          },
+          "input_tokens": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "latency_p50_ms": {
+            "type": "number",
+            "format": "double",
+            "description": "`null` on the hourly source.",
+            "nullable": true
+          },
+          "latency_p95_ms": {
+            "type": "number",
+            "format": "double",
+            "description": "`null` on the hourly source.",
+            "nullable": true
+          },
+          "output_tokens": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "request_count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "server_error_count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The part of `error_count` the platform or the model caused: a 5xx, an\nupstream timeout or failure. `null` on the hourly source.",
+            "nullable": true
+          },
+          "total_tokens": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "ttft_p95_ms": {
+            "type": "number",
+            "format": "double",
+            "description": "Time to first token. `null` on the hourly source.",
+            "nullable": true
+          }
+        }
+      },
       "AirflowConnectionConditionResponse": {
         "type": "object",
         "required": [
@@ -65176,6 +67411,25 @@
           },
           {
             "type": "object",
+            "description": "A connection-level event of the SFTP front (login, failed login, ban,\npre-auth refusal, disconnect), attributed to the organization whose\nendpoint received the connection.",
+            "required": [
+              "data",
+              "type"
+            ],
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/SftpSessionEventLog"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "sftp_session"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
             "description": "A guardrail (`organization_policy`) was removed by cascade-GC when its\nresource subtree was deleted. Audited because dropping a deny-unless\nguardrail *widens* access.",
             "required": [
               "data",
@@ -65670,6 +67924,25 @@
           },
           {
             "type": "object",
+            "description": "A platform-level record of the platform uplink (ADR-0071): an admin\nchanged an uplink, or the uplink acted. Carries no organization.",
+            "required": [
+              "data",
+              "type"
+            ],
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/PlatformUplinkEventLog"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "platform_uplink_event"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
             "description": "A service account's credentials left the console: downloaded, or a new\nsecret was requested (ADR-0062 S1b). Joins a tunnel opened as that\naccount to the principals who took its secret.",
             "required": [
               "data",
@@ -65893,6 +68166,120 @@
                 ]
               }
             }
+          },
+          {
+            "type": "object",
+            "description": "An organization admin changed where the organization's SFTP front is\nreachable from (ADR-0067 D2): publishing it opens the object storage\nto the internet. Recorded before any zone is written, best-effort like\nS3 session issuance: a platform without the audit pipeline still lets\nthe change through.",
+            "required": [
+              "data",
+              "type"
+            ],
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/SftpExposureChangedLog"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "sftp_exposure_changed"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "An SFTP account was created (ADR-0067 D7). Best-effort emitter,\nrecorded before the account is provisioned.",
+            "required": [
+              "data",
+              "type"
+            ],
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/SftpAccountCreatedLog"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "sftp_account_created"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "An SFTP account was deleted.",
+            "required": [
+              "data",
+              "type"
+            ],
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/SftpAccountDeletedLog"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "sftp_account_deleted"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "An SFTP account's access, bucket, prefix or source restriction changed.",
+            "required": [
+              "data",
+              "type"
+            ],
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/SftpAccountUpdatedLog"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "sftp_account_updated"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "An SSH key was authorized on an SFTP account (fingerprint only).",
+            "required": [
+              "data",
+              "type"
+            ],
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/SftpKeyAddedLog"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "sftp_key_added"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "An authorized SSH key of an SFTP account was revoked (fingerprint only).",
+            "required": [
+              "data",
+              "type"
+            ],
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/SftpKeyRevokedLog"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "sftp_key_revoked"
+                ]
+              }
+            }
           }
         ]
       },
@@ -65909,6 +68296,7 @@
           "s3_gateway_gate_denied",
           "s3_gateway_access_summary",
           "s3_gateway_delegated",
+          "sftp_session",
           "platform_admin_action",
           "runtime_security_alert",
           "trino_query_completed",
@@ -65933,6 +68321,7 @@
           "network_edge_restored",
           "volume_lifecycle",
           "port_forward",
+          "platform_uplink_event",
           "service_account_credentials_issued",
           "red_team_repository_registered",
           "red_team_run_requested",
@@ -65944,7 +68333,13 @@
           "red_team_schedule_disabled",
           "bucket_created",
           "bucket_object_lock_updated",
-          "bucket_lifecycle_updated"
+          "bucket_lifecycle_updated",
+          "sftp_exposure_changed",
+          "sftp_account_created",
+          "sftp_account_deleted",
+          "sftp_account_updated",
+          "sftp_key_added",
+          "sftp_key_revoked"
         ]
       },
       "AuditLogFreshness": {
@@ -66273,6 +68668,14 @@
             "description": "Earliest instant the read covered: the caller's `from`, or the default window's start.\nRows older than this were not searched."
           }
         }
+      },
+      "AuditLogProtocol": {
+        "type": "string",
+        "description": "The protocol an object-storage gateway decision was served over: `sftp` for the SFTP\nfront, `s3` for the S3 API (whose records carry no `protocol` at all).",
+        "enum": [
+          "s3",
+          "sftp"
+        ]
       },
       "AuthorizePreviewResponse": {
         "type": "object",
@@ -66780,7 +69183,8 @@
             "nullable": true
           },
           "range": {
-            "$ref": "#/components/schemas/MetricsRange"
+            "type": "string",
+            "description": "The preset read (`1h`…), or `custom` for an explicit `from`/`to`."
           },
           "start": {
             "type": "integer",
@@ -66888,7 +69292,8 @@
             "nullable": true
           },
           "range": {
-            "$ref": "#/components/schemas/MetricsRange"
+            "type": "string",
+            "description": "The preset read (`1h`…), or `custom` for an explicit `from`/`to`."
           },
           "start": {
             "type": "integer",
@@ -66955,9 +69360,15 @@
           "metric",
           "start",
           "end",
+          "bucket_seconds",
           "points"
         ],
         "properties": {
+          "bucket_seconds": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Seconds one point covers: each `ts` is the start of a bucket this long."
+          },
           "end": {
             "type": "integer",
             "format": "int64"
@@ -66972,7 +69383,8 @@
             }
           },
           "range": {
-            "$ref": "#/components/schemas/MetricsRange"
+            "type": "string",
+            "description": "The preset read (`1h`…), or `custom` for an explicit `from`/`to`."
           },
           "start": {
             "type": "integer",
@@ -66998,7 +69410,8 @@
             "format": "int64"
           },
           "range": {
-            "$ref": "#/components/schemas/MetricsRange"
+            "type": "string",
+            "description": "The preset read (`1h`…), or `custom` for an explicit `from`/`to`."
           },
           "rows": {
             "type": "array",
@@ -68700,7 +71113,8 @@
           "login_replicas",
           "home_size",
           "partitions",
-          "auto_suspend_enabled"
+          "auto_suspend_enabled",
+          "volume_backup_enabled"
         ],
         "properties": {
           "accounting_enabled": {
@@ -68756,6 +71170,15 @@
           },
           "version": {
             "type": "string",
+            "nullable": true
+          },
+          "volume_backup_enabled": {
+            "type": "boolean",
+            "description": "Whether the shared `/home` is backed up (`spec.volumeBackup`)."
+          },
+          "volume_backup_target": {
+            "type": "string",
+            "description": "The backup target (its name) the `/home` points go to, `null` for the platform's.",
             "nullable": true
           }
         }
@@ -69160,7 +71583,9 @@
           "source_control_enabled",
           "ai_gateway_enabled",
           "rabbitmq_enabled",
-          "red_team_enabled"
+          "red_team_enabled",
+          "sftp_enabled",
+          "show_signup_page"
         ]
       },
       "ConsoleSessionPhase": {
@@ -69344,6 +71769,14 @@
             "description": "**Deprecated — read `ports`.** The primary port, or the raw\n`network.port` for an app that predates `ports`. `null` once neither\nexists — a raw TCP/UDP app has no port to single out.",
             "minimum": 0,
             "nullable": true
+          },
+          "port_forward": {
+            "type": "boolean",
+            "description": "Whether port forwarding (`spec.portForward`, ADR-0062) is on for this\napp: principals holding `container_app:port_forward` on it can open\ntunnels to its TCP ports. Tunnels open only while the platform's rules\nallow them too (`port_forward_allowed`). Absent (an older console)\nreads as off."
+          },
+          "port_forward_allowed": {
+            "type": "boolean",
+            "description": "Whether the platform allows port forwarding for this app's\norganization: the effective `container_apps_port_forward` security\nrule, which folds in the platform-wide `port_forward` rule and the\navailability. Off means a platform administrator must allow it before\nthe owner's flag (`port_forward`) can take effect. Read-only, never\naccepted as input. An older console does not send it."
           },
           "ports": {
             "type": "array",
@@ -71177,6 +73610,10 @@
             "type": "string",
             "description": "Volume backend (a `VolumeBackend` id, from\n`GET /organizations/{id}/volume-backends?product=ComputeDockHome`) for\n`/home`, which needs `ReadWriteMany`. Absent, the platform resolves\nthe default when the dock is reconciled and nothing is stored. Mutually\nexclusive with `home_storage_class`; `403` when the backend is not\ngranted to the environment, `422` when it is not ready or is not\n`ReadWriteMany`.",
             "nullable": true
+          },
+          "volume_backup": {
+            "$ref": "#/components/schemas/VolumeBackupInput",
+            "nullable": true
           }
         }
       },
@@ -71340,6 +73777,11 @@
             "format": "int32",
             "description": "**Deprecated — use `ports`.** With `ports` omitted, it becomes the\napp's single `http` port; it is never written to the CR itself.",
             "minimum": 0,
+            "nullable": true
+          },
+          "port_forward": {
+            "type": "boolean",
+            "description": "Port forwarding (ADR-0062): `true` lets principals holding\n`container_app:port_forward` on this app open tunnels to its TCP ports\nwith `hfctl port-forward app/<slug> <port>`. Omit, or `false`, to keep\nit off. `true` is refused with 403 `PORT_FORWARD_DISABLED` while the\nplatform administrator keeps the `container_apps_port_forward` rule off.",
             "nullable": true
           },
           "ports": {
@@ -72232,6 +74674,11 @@
             "type": "string",
             "description": "Must be a valid RFC 1035 label: lowercase, starts with a letter, ends\nwith a letter or digit, only letters/digits/hyphens in between."
           },
+          "port_forward": {
+            "type": "boolean",
+            "description": "Port forwarding (ADR-0062): `true` lets principals holding\n`hf_key_value_cache:port_forward` on this cache open tunnels to its\nport with `hfctl port-forward cache/<name> 6379`. Omit, or `false`, to\nkeep it off (it is never defaulted). `true` is refused with 403\n`PORT_FORWARD_DISABLED` while the platform administrator keeps the\n`key_value_caches_port_forward` rule off.",
+            "nullable": true
+          },
           "resources": {
             "$ref": "#/components/schemas/ResourceRequirementsSpec",
             "nullable": true
@@ -72666,6 +75113,11 @@
           },
           "pitr": {
             "$ref": "#/components/schemas/PitrRequest",
+            "nullable": true
+          },
+          "port_forward": {
+            "type": "boolean",
+            "description": "ADR-0062: lets principals holding `managed_postgresql:port_forward` on\nthis database open `hfctl port-forward` tunnels to its PostgreSQL port.\nAbsent is off, and the field stays absent in the resource: it is never\ndefaulted. `true` is refused with 403 `PORT_FORWARD_DISABLED` while the\nplatform administrator keeps the `managed_postgresql_port_forward`\nsecurity rule off.",
             "nullable": true
           },
           "restore": {
@@ -73730,6 +76182,47 @@
           }
         }
       },
+      "CreateSftpAccountRequest": {
+        "type": "object",
+        "required": [
+          "login",
+          "bucket",
+          "access",
+          "authorized_keys"
+        ],
+        "properties": {
+          "access": {
+            "$ref": "#/components/schemas/SftpAccess"
+          },
+          "allowed_source_cidrs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Absent: no restriction. `[]`: no source allowed.",
+            "nullable": true
+          },
+          "authorized_keys": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SftpKeyInput"
+            },
+            "description": "At least one."
+          },
+          "bucket": {
+            "type": "string",
+            "description": "An existing bucket of this environment."
+          },
+          "login": {
+            "type": "string",
+            "description": "`^[a-z0-9][a-z0-9._-]{0,63}$`, unique in the organization, immutable."
+          },
+          "prefix": {
+            "type": "string",
+            "description": "Empty (the whole bucket), or canonical and `/`-terminated."
+          }
+        }
+      },
       "CreateSharePointPipelineRequest": {
         "type": "object",
         "description": "Create a SharePoint connector: copy files from a SharePoint document library\ninto an S3 bucket, optionally extracting their text into an Iceberg table.\n\nThe extraction block is [`GDriveExtractionConfig`], reused rather than\ncopied. Nothing in it is specific to Google Drive — it is \"the extraction\nstep a file connector appends\", with the same two variants and the same OCR\nconfiguration — and the name lags for the reason [`api_key::ApiKey`]'s does:\nrenaming it would churn the OpenAPI schema, the generated console client and\nthe CLI's progenitor types for no behavioural gain.",
@@ -74078,6 +76571,11 @@
             "description": "Turn port forwarding on for this VM (ADR-0062). Absent writes nothing\ninto the spec, which reads as off. `true` is refused with 403\n`PORT_FORWARD_DISABLED` while the platform keeps port forwarding off.",
             "nullable": true
           },
+          "root_disk_volume_backend": {
+            "type": "string",
+            "description": "The volume backend of the root disk. Absent lets the platform choose\n(the environment, organization or platform default, else the cluster's\ndefault storage class). Fixed at creation.",
+            "nullable": true
+          },
           "running": {
             "type": "boolean",
             "description": "Whether the VM should be running after creation."
@@ -74092,6 +76590,10 @@
           "user_data_secret_name": {
             "type": "string",
             "description": "Name of a secret-manager entry holding cloud-init user-data. Consumed\nonce at first boot, so it cannot be changed afterwards.",
+            "nullable": true
+          },
+          "volume_backup": {
+            "$ref": "#/components/schemas/VolumeBackupInput",
             "nullable": true
           }
         }
@@ -74162,6 +76664,10 @@
           "volume_backend": {
             "type": "string",
             "description": "The volume backend to place the volume on. Absent lets the platform\nchoose (the environment, organization or platform default).",
+            "nullable": true
+          },
+          "volume_backup": {
+            "$ref": "#/components/schemas/VolumeBackupInput",
             "nullable": true
           }
         }
@@ -74725,16 +77231,28 @@
         "type": "object",
         "description": "Body of a custom-metrics query.",
         "required": [
-          "query",
-          "range"
+          "query"
         ],
         "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of an explicit window, RFC 3339. Given with `to`.",
+            "nullable": true
+          },
           "query": {
             "type": "string",
             "description": "A PromQL expression, at most 2000 characters. Every series selector in\nit is confined, server-side, to this app's own series."
           },
           "range": {
-            "$ref": "#/components/schemas/MetricsRange"
+            "$ref": "#/components/schemas/MetricsRange",
+            "nullable": true
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time",
+            "description": "End of an explicit window, RFC 3339, after `from`. The window is fitted\n(read up to now, its newest 30 days, at least one step) and echoed.",
+            "nullable": true
           }
         }
       },
@@ -76713,6 +79231,58 @@
           "recorded_at": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "DigestSignature": {
+        "type": "object",
+        "description": "The status of one digest, for the registry and workload views.",
+        "required": [
+          "digest",
+          "signed",
+          "signers"
+        ],
+        "properties": {
+          "digest": {
+            "type": "string"
+          },
+          "signed": {
+            "type": "boolean"
+          },
+          "signers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "DigestSignaturesRequest": {
+        "type": "object",
+        "required": [
+          "digests"
+        ],
+        "properties": {
+          "digests": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Image manifest digests (`sha256:…`), at most 200."
+          }
+        }
+      },
+      "DigestSignaturesResponse": {
+        "type": "object",
+        "required": [
+          "signatures"
+        ],
+        "properties": {
+          "signatures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DigestSignature"
+            }
           }
         }
       },
@@ -80454,6 +83024,14 @@
             "type": "string",
             "nullable": true
           },
+          "port_forward": {
+            "type": "boolean",
+            "description": "Whether port forwarding (`spec.portForward`, ADR-0062) is on for this\ncache: principals holding `hf_key_value_cache:port_forward` on it can\nopen a tunnel to its port. Tunnels open only while the platform's rules\nallow them too (`port_forward_allowed`). Absent (an older console)\nreads as off."
+          },
+          "port_forward_allowed": {
+            "type": "boolean",
+            "description": "Whether the platform allows port forwarding for this cache's\norganization: the effective `key_value_caches_port_forward` security\nrule, which folds in the platform-wide `port_forward` rule and the\navailability. Off means a platform administrator must allow it before\nthe owner's flag (`port_forward`) can take effect. Read-only, never\naccepted as input."
+          },
           "resources": {
             "$ref": "#/components/schemas/ResourceRequirementsSpec",
             "nullable": true
@@ -84073,6 +86651,14 @@
             "type": "boolean",
             "description": "The platform chooses its backup target (`spec.backupPlacement:\nplatform`), whether or not it has placed it on one yet."
           },
+          "port_forward": {
+            "type": "boolean",
+            "description": "ADR-0062: `spec.portForward` is on, so principals holding\n`managed_postgresql:port_forward` on this database may open\n`hfctl port-forward` tunnels to its PostgreSQL port. `false` when the\nowner never set it. Absent (an older console) reads as off."
+          },
+          "port_forward_allowed": {
+            "type": "boolean",
+            "description": "Whether the effective `managed_postgresql_port_forward` security rule\nlets the flag take effect for this organization (it folds in the\nplatform-wide `port_forward` rule and the availability). Off means\nport forwarding is disabled by the platform administrator, whatever\n`port_forward` says. Read-only, never accepted as input. An older\nconsole does not send it."
+          },
           "storage_class": {
             "type": "string",
             "nullable": true
@@ -85816,7 +88402,7 @@
       },
       "ModelUsageTimePoint": {
         "type": "object",
-        "description": "One point of the consumption-over-time series, for a single model.\n\n`ts` is the bucket timestamp (unix secs) — the hour start for the History\nrollup, the step end for Realtime. A bucket carries one point per model that\nsaw traffic, so the chart can draw a series per model; a model with no usage\nin a bucket is simply absent from it.",
+        "description": "One point of the consumption-over-time series, for a single model.\n\n`ts` is the bucket timestamp (unix secs): the bucket start for History, the\nstep end for Realtime. The bucket width is in the `x-usage-step-seconds`\nresponse header. A bucket carries one point per model that\nsaw traffic, so the chart can draw a series per model; a model with no usage\nin a bucket is simply absent from it.",
         "required": [
           "ts",
           "model",
@@ -87106,6 +89692,10 @@
             "type": "object",
             "nullable": true
           },
+          "session_event": {
+            "type": "object",
+            "nullable": true
+          },
           "span_id": {
             "type": "string",
             "nullable": true
@@ -87898,6 +90488,14 @@
           }
         }
       },
+      "OrgAiUsageGroupBy": {
+        "type": "string",
+        "description": "What an organization's usage is split on.",
+        "enum": [
+          "model",
+          "principal"
+        ]
+      },
       "OrgCvePolicyView": {
         "type": "object",
         "description": "An organization's view: what applies to it, and its own rules.",
@@ -87957,7 +90555,8 @@
           "source_control_enabled",
           "ai_gateway_enabled",
           "rabbitmq_enabled",
-          "red_team_enabled"
+          "red_team_enabled",
+          "sftp_enabled"
         ]
       },
       "OrgFeatureState": {
@@ -88831,6 +91430,10 @@
             "type": "string",
             "description": "Replace the Slinky image tag. `None` leaves it as-is.",
             "nullable": true
+          },
+          "volume_backup": {
+            "$ref": "#/components/schemas/VolumeBackupInput",
+            "nullable": true
           }
         }
       },
@@ -88993,6 +91596,11 @@
             "minimum": 0,
             "nullable": true
           },
+          "port_forward": {
+            "type": "boolean",
+            "description": "Turn port forwarding (ADR-0062) on (`true`) or off (`false`) for this\napp: while on, principals holding `container_app:port_forward` on it can\nopen tunnels to its TCP ports with `hfctl port-forward app/<slug> <port>`.\nOmit to leave it unchanged. `true` is refused with 403\n`PORT_FORWARD_DISABLED` while the platform keeps the\n`container_apps_port_forward` rule off, and with 400 for an app that\nbacks a dev workstation; `false` is always accepted.",
+            "nullable": true
+          },
           "ports": {
             "type": "array",
             "items": {
@@ -89113,6 +91721,11 @@
             "description": "Valkey eviction policy.",
             "nullable": true
           },
+          "port_forward": {
+            "type": "boolean",
+            "description": "Port forwarding (ADR-0062). `Some(v)` sets `spec.portForward` to `v`\n(`false` is written, not dropped); absent leaves it as it is. `true` is\nrefused with 403 `PORT_FORWARD_DISABLED` while the platform\nadministrator keeps the `key_value_caches_port_forward` rule off.",
+            "nullable": true
+          },
           "resources": {
             "$ref": "#/components/schemas/ResourceRequirementsSpec",
             "nullable": true
@@ -89210,6 +91823,11 @@
           },
           "pitr": {
             "$ref": "#/components/schemas/PitrRequest",
+            "nullable": true
+          },
+          "port_forward": {
+            "type": "boolean",
+            "description": "ADR-0062: `true` lets principals holding\n`managed_postgresql:port_forward` on this database open\n`hfctl port-forward` tunnels to its PostgreSQL port; `false` turns it\noff (written to the resource as `false`). `None` leaves it unchanged.\n`true` is refused with 403 `PORT_FORWARD_DISABLED` while the platform\nadministrator keeps the `managed_postgresql_port_forward` security rule\noff; `false` is always accepted.",
             "nullable": true
           },
           "storage_capacity": {
@@ -89356,6 +91974,43 @@
           }
         }
       },
+      "PatchSftpAccountRequest": {
+        "type": "object",
+        "properties": {
+          "access": {
+            "$ref": "#/components/schemas/SftpAccess",
+            "nullable": true
+          },
+          "allowed_source_cidrs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Absent leaves the restriction alone; `null` lifts it; `[]` allows no\nsource.",
+            "nullable": true
+          },
+          "bucket": {
+            "type": "string",
+            "nullable": true
+          },
+          "prefix": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "PatchSftpSettingsRequest": {
+        "type": "object",
+        "description": "The organization admin's SFTP choice. The exposure is required: the\nconsole never picks one on the caller's behalf.",
+        "required": [
+          "exposure"
+        ],
+        "properties": {
+          "exposure": {
+            "$ref": "#/components/schemas/SftpExposure"
+          }
+        }
+      },
       "PatchVirtualMachineCrdRequestBody": {
         "type": "object",
         "properties": {
@@ -89394,6 +92049,10 @@
             },
             "description": "User-defined tags (DB-only, not stored in CRD).",
             "nullable": true
+          },
+          "volume_backup": {
+            "$ref": "#/components/schemas/VolumeBackupInput",
+            "nullable": true
           }
         }
       },
@@ -89410,6 +92069,10 @@
             "format": "int32",
             "description": "The new size in GiB. A volume can only grow, and only when its storage\nclass supports expansion.",
             "minimum": 0,
+            "nullable": true
+          },
+          "volume_backup": {
+            "$ref": "#/components/schemas/VolumeBackupInput",
             "nullable": true
           }
         }
@@ -89569,6 +92232,7 @@
           "bucket:read_objects",
           "bucket:list_objects",
           "bucket:write_objects",
+          "bucket:create_objects",
           "bucket:delete_objects",
           "bucket:delete_object_versions",
           "bucket:write_object_tags",
@@ -89588,6 +92252,7 @@
           "managed_postgresql:read",
           "managed_postgresql:update",
           "managed_postgresql:delete",
+          "managed_postgresql:port_forward",
           "managed_postgresql_user:create",
           "managed_postgresql_user:read",
           "managed_postgresql_user:update",
@@ -89635,6 +92300,7 @@
           "container_app:update",
           "container_app:restart",
           "container_app:delete",
+          "container_app:port_forward",
           "compute_dock:create",
           "compute_dock:read",
           "compute_dock:update",
@@ -89722,6 +92388,7 @@
           "forgejo_runner:manage",
           "hf_key_value_cache:read",
           "hf_key_value_cache:manage",
+          "hf_key_value_cache:port_forward",
           "hf_rabbitmq:read",
           "hf_rabbitmq:manage",
           "service_link:read",
@@ -90463,7 +93130,7 @@
       },
       "PlatformAdminActionLog": {
         "type": "object",
-        "description": "Audit payload for a cockpit mutation. `actor` is the platform admin's\nemail (fallback: Keycloak sub); `action` is a stable machine key\n(`quota_profile_assigned`, `custom_limits_updated`, `feature_override_set`,\n`feature_override_cleared`); `details` carries the action-specific payload\nas string key/values (new plan slug, the limits written, the flag…) —\nstringly-typed so the event enum keeps its `Eq` derive.",
+        "description": "Audit payload for a cockpit mutation. `actor` is the platform admin's\nvalidated token subject (`sub`); the email, when the token carries one, is\nbeside it in `actor_email`. Rows written before `actor_email` existed hold\nthe email (or the subject) in `actor` and no `actor_email`, and so do the rows of the\ninternal CVE policy routes until #5896; `action` is a stable machine key\n(`quota_profile_assigned`, `custom_limits_updated`, `feature_override_set`,\n`feature_override_cleared`); `details` carries the action-specific payload\nas string key/values (new plan slug, the limits written, the flag…) —\nstringly-typed so the event enum keeps its `Eq` derive.",
         "required": [
           "actor",
           "action",
@@ -90476,8 +93143,157 @@
           "actor": {
             "type": "string"
           },
+          "actor_email": {
+            "type": "string",
+            "description": "The platform admin's email when the token carries one: informational,\nthe IdP lets the user change it.",
+            "nullable": true
+          },
           "details": {
             "type": "object"
+          }
+        }
+      },
+      "PlatformUplinkAction": {
+        "type": "string",
+        "description": "What a [`PlatformUplinkEventLog`] records. Closed: each writer accepts\none subset ([`Self::subset`]) and refuses the others.",
+        "enum": [
+          "uplink_read",
+          "created",
+          "updated",
+          "paused",
+          "resumed",
+          "deleted",
+          "key_rotation_requested",
+          "key_promotion_requested",
+          "spec_observed",
+          "key_created",
+          "key_staged",
+          "key_rotation_ignored_pending",
+          "key_promoted",
+          "key_promotion_rolled_back",
+          "key_promotion_ignored",
+          "key_deleted",
+          "connected",
+          "disconnected",
+          "rejected",
+          "paired",
+          "classes_accepted",
+          "resync_received",
+          "protocol_violation",
+          "day_sent",
+          "quotas_sent",
+          "organizations_sent",
+          "capacity_sent"
+        ]
+      },
+      "PlatformUplinkActorKind": {
+        "type": "string",
+        "description": "Who wrote a [`PlatformUplinkEventLog`].",
+        "enum": [
+          "platform_admin",
+          "uplink",
+          "console"
+        ]
+      },
+      "PlatformUplinkEventLog": {
+        "type": "object",
+        "description": "Audit payload of the platform uplink (ADR-0071). Rows carry no\norganization and the nil `oauth_id`: the actor is here.",
+        "required": [
+          "uplink",
+          "actor_kind",
+          "actor",
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/PlatformUplinkAction"
+          },
+          "actor": {
+            "type": "string",
+            "description": "The platform admin's validated token subject (`sub`), or the uplink's\nServiceAccount username as the token review reported it."
+          },
+          "actor_email": {
+            "type": "string",
+            "description": "The platform admin's email when the token carries one: informational,\nthe IdP lets the user change it. Never set for an uplink or the console.",
+            "nullable": true
+          },
+          "actor_kind": {
+            "$ref": "#/components/schemas/PlatformUplinkActorKind"
+          },
+          "close_code": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "nullable": true
+          },
+          "data_class": {
+            "type": "string",
+            "description": "The class of an `uplink_read` or `day_sent` record.",
+            "nullable": true
+          },
+          "data_classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "endpoint_host": {
+            "type": "string",
+            "nullable": true
+          },
+          "generation": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "key_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "line_count": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "nullable": true
+          },
+          "organization_count": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "nullable": true
+          },
+          "organization_scope": {
+            "type": "string",
+            "nullable": true
+          },
+          "part_count": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "description": "`UplinkFailure::as_str()`.",
+            "nullable": true
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "nullable": true
+          },
+          "uplink": {
+            "type": "string"
+          },
+          "uplink_uid": {
+            "type": "string",
+            "nullable": true
           }
         }
       },
@@ -91952,6 +94768,32 @@
           "mqtt"
         ]
       },
+      "RedTeamActivityEventResponse": {
+        "type": "object",
+        "description": "One tool call of an audit agent. Tokens only: an agent label of the\nrunner's (`coordinator`, `agent-<n>`), a tool, and what it worked on (a path\nin the audited repository, or under `out/`, `prior/`, `skill/`; a search\npattern; the kind of agent a `task` delegated to). Never the model's prose.\nRender it as text.",
+        "required": [
+          "at",
+          "agent",
+          "tool"
+        ],
+        "properties": {
+          "agent": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "target": {
+            "type": "string",
+            "nullable": true
+          },
+          "tool": {
+            "type": "string",
+            "description": "`read`, `grep`, `glob`, `list`, `task`, `write`, `edit`, `todowrite`\nor `hf_validate`."
+          }
+        }
+      },
       "RedTeamCondition": {
         "type": "object",
         "required": [
@@ -92713,6 +95555,7 @@
           "agent_deadline",
           "engine_exited",
           "parent_ended_without_terminal_state",
+          "coverage_invalid",
           "other"
         ]
       },
@@ -92893,6 +95736,35 @@
           }
         }
       },
+      "RedTeamRunActivityResponse": {
+        "type": "object",
+        "description": "What a running audit's agents did lately, newest last.",
+        "required": [
+          "agents",
+          "files_read",
+          "events"
+        ],
+        "properties": {
+          "agents": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Agents seen so far, the coordinator included.",
+            "minimum": 0
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RedTeamActivityEventResponse"
+            }
+          },
+          "files_read": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Distinct files read so far.",
+            "minimum": 0
+          }
+        }
+      },
       "RedTeamRunCancelledLog": {
         "type": "object",
         "description": "Audit payload for a cancelled Red Team run.",
@@ -93030,6 +95902,10 @@
           "created_at"
         ],
         "properties": {
+          "activity": {
+            "$ref": "#/components/schemas/RedTeamRunActivityResponse",
+            "nullable": true
+          },
           "agents_spent": {
             "type": "integer",
             "format": "int32",
@@ -94485,7 +97361,8 @@
         "properties": {
           "end": {
             "type": "integer",
-            "format": "int64"
+            "format": "int64",
+            "description": "End of the window read, unix seconds."
           },
           "panels": {
             "type": "array",
@@ -94494,7 +97371,8 @@
             }
           },
           "range": {
-            "type": "string"
+            "type": "string",
+            "description": "The preset read (`1h`…), or `custom` for an explicit `from`/`to`."
           },
           "resource_id": {
             "type": "string"
@@ -94504,7 +97382,8 @@
           },
           "start": {
             "type": "integer",
-            "format": "int64"
+            "format": "int64",
+            "description": "Start of the window read, unix seconds."
           },
           "step_seconds": {
             "type": "integer",
@@ -95618,6 +98497,11 @@
             },
             "description": "The subset of `versions` a multi-delete's policy refused."
           },
+          "login": {
+            "type": "string",
+            "description": "`gateway.session.login`: the login of the SFTP session the decision belongs to.",
+            "nullable": true
+          },
           "object": {
             "type": "string",
             "nullable": true
@@ -95636,12 +98520,27 @@
             "type": "string",
             "nullable": true
           },
+          "protocol": {
+            "type": "string",
+            "description": "`input.request.protocol`: `sftp` for a decision of the SFTP front; on an S3\nrecord `s3`, or absent from a gateway that predates the SFTP front.",
+            "nullable": true
+          },
           "reason": {
             "type": "string"
           },
           "requested_retention": {
             "type": "object",
             "description": "The Object Lock state the request asked for (`mode`, `retain_until`,\n`retain_days`, `legal_hold`), as s0 put it in the input: present on a\nretention or legal-hold request and on a write carrying the inline\nlock headers, so the record names the hold or the period.",
+            "nullable": true
+          },
+          "session_id": {
+            "type": "string",
+            "description": "`gateway.session.session_id`: joins the decision to its [`SftpSessionEventLog`] rows.",
+            "nullable": true
+          },
+          "sftp_op": {
+            "type": "string",
+            "description": "`gateway.session.sftp_op`: the SFTP request (`OPEN`, `RENAME`…).",
             "nullable": true
           },
           "span_id": {
@@ -97127,6 +100026,9 @@
           "dev_workstations_service_link_consumer",
           "port_forward",
           "virtual_machines_port_forward",
+          "container_apps_port_forward",
+          "managed_postgresql_port_forward",
+          "key_value_caches_port_forward",
           "red_team_allowed_models",
           "red_team_max_profile",
           "red_team_branch_runs",
@@ -97136,7 +100038,11 @@
           "red_team_findings_export",
           "red_team_fix_handoff",
           "volume_backups_required",
-          "databases_internet_exposure"
+          "databases_internet_exposure",
+          "signed_images_only",
+          "crd_docs",
+          "allowed_images",
+          "allowed_images_org_additions"
         ]
       },
       "SecurityPolicyValue": {
@@ -98008,6 +100914,757 @@
           }
         },
         "additionalProperties": false
+      },
+      "SftpAccess": {
+        "type": "string",
+        "description": "What an account's login may do in its home. Stored as text, and mapped to\nbucket grants by the extension (`hf_console_sftp::domain::access_grants`).",
+        "enum": [
+          "upload_only",
+          "read_only",
+          "read_write"
+        ]
+      },
+      "SftpAccessChange": {
+        "type": "object",
+        "description": "An account's access, before and after a change.",
+        "required": [
+          "previous",
+          "current"
+        ],
+        "properties": {
+          "current": {
+            "$ref": "#/components/schemas/SftpAccessSetting"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/SftpAccessSetting"
+          }
+        }
+      },
+      "SftpAccessSetting": {
+        "type": "string",
+        "description": "What an SFTP account's login may do, spelled like the console's SFTP\naccounts API (`upload_only`, `read_only`, `read_write`).",
+        "enum": [
+          "upload_only",
+          "read_only",
+          "read_write"
+        ]
+      },
+      "SftpAccountCreatedLog": {
+        "type": "object",
+        "description": "An SFTP account was created, with its first keys.",
+        "required": [
+          "organization_id",
+          "harbor_id",
+          "account_id",
+          "login",
+          "actor",
+          "bucket",
+          "prefix",
+          "access",
+          "key_fingerprints"
+        ],
+        "properties": {
+          "access": {
+            "$ref": "#/components/schemas/SftpAccessSetting"
+          },
+          "account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actor": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The caller's validated Keycloak subject, the same value as the entry's\n`oauth_id`."
+          },
+          "allowed_source_cidrs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "`null`: no source restriction; `[]`: no source allowed.",
+            "nullable": true
+          },
+          "bucket": {
+            "type": "string"
+          },
+          "harbor_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "key_fingerprints": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Fingerprints of the keys the account is created with."
+          },
+          "login": {
+            "type": "string"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "prefix": {
+            "type": "string"
+          }
+        }
+      },
+      "SftpAccountDeletedLog": {
+        "type": "object",
+        "description": "An SFTP account, its identity and its grants were deleted.",
+        "required": [
+          "organization_id",
+          "harbor_id",
+          "account_id",
+          "login",
+          "actor"
+        ],
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actor": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "harbor_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "login": {
+            "type": "string"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "SftpAccountUpdatedLog": {
+        "type": "object",
+        "description": "The access, bucket, prefix or source restriction of an SFTP account\nchanged. Only the fields the change touches are present, as\n`{ previous, current }` pairs.",
+        "required": [
+          "organization_id",
+          "harbor_id",
+          "account_id",
+          "login",
+          "actor"
+        ],
+        "properties": {
+          "access": {
+            "$ref": "#/components/schemas/SftpAccessChange",
+            "nullable": true
+          },
+          "account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actor": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "allowed_source_cidrs": {
+            "$ref": "#/components/schemas/SftpSourceCidrsChange",
+            "nullable": true
+          },
+          "bucket": {
+            "$ref": "#/components/schemas/SftpTextChange",
+            "nullable": true
+          },
+          "harbor_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "login": {
+            "type": "string"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "prefix": {
+            "$ref": "#/components/schemas/SftpTextChange",
+            "nullable": true
+          }
+        }
+      },
+      "SftpAccountView": {
+        "type": "object",
+        "required": [
+          "id",
+          "harbor_id",
+          "login",
+          "bucket",
+          "prefix",
+          "access",
+          "source_restriction_unenforceable",
+          "service_account_id",
+          "authorized_keys",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "access": {
+            "$ref": "#/components/schemas/SftpAccess"
+          },
+          "allowed_source_cidrs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Absent: no source restriction. An empty list: no source is allowed.",
+            "nullable": true
+          },
+          "authorized_keys": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SftpKeyView"
+            }
+          },
+          "bucket": {
+            "type": "string",
+            "description": "The bucket's name in the environment (its `HFBucket` name)."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "harbor_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "login": {
+            "type": "string",
+            "description": "The SSH login name."
+          },
+          "prefix": {
+            "type": "string",
+            "description": "Empty, or `/`-terminated: the directory the login lands in."
+          },
+          "service_account_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The console-managed service account that holds the account's grants."
+          },
+          "source_restriction_unenforceable": {
+            "type": "boolean",
+            "description": "The account has a source restriction that the SFTP front of its bucket's\nstorage zone cannot check (client address `untrusted`, or not published\nyet): every login of the account is refused until the site's datapath\npreserves the client address. The restriction is kept as set, never\nstripped, since dropping it would widen access."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SftpBucketView": {
+        "type": "object",
+        "description": "A bucket of the environment, as a home for an SFTP account: whether the\nSFTP front of its storage zone can check a source restriction. What the\naccount form needs, readable by whoever may list the environment's SFTP\naccounts without the organization's storage settings.",
+        "required": [
+          "bucket",
+          "zone_id",
+          "source_restrictions_enforceable"
+        ],
+        "properties": {
+          "bucket": {
+            "type": "string",
+            "description": "The bucket's name in the environment (its `HFBucket` name)."
+          },
+          "client_address": {
+            "$ref": "#/components/schemas/SftpClientAddress",
+            "nullable": true
+          },
+          "source_restrictions_enforceable": {
+            "type": "boolean",
+            "description": "Whether an account homed in this bucket may carry a source restriction:\nthe create and patch routes accept one exactly when this is `true`."
+          },
+          "zone_id": {
+            "type": "string",
+            "description": "Catalog id of the bucket's storage zone."
+          }
+        }
+      },
+      "SftpClientAddress": {
+        "type": "string",
+        "description": "How the client address reaches the zone's SFTP front, as the operator\npublished it (`OrgStorage.status.sftpClientAddress`). Source restrictions\nare checked under `preserved` and `proxy_protocol`; under `untrusted` s0\nrefuses every login of a source-restricted account.",
+        "enum": [
+          "preserved",
+          "proxy_protocol",
+          "untrusted"
+        ]
+      },
+      "SftpConditionView": {
+        "type": "object",
+        "description": "One of the SFTP conditions the operator sets (`SftpReady`, `SftpExposed`).",
+        "required": [
+          "type",
+          "status"
+        ],
+        "properties": {
+          "last_transition_time": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "message": {
+            "type": "string",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "description": "\"True\" | \"False\" | \"Unknown\"."
+          },
+          "type": {
+            "type": "string"
+          }
+        }
+      },
+      "SftpExposure": {
+        "type": "string",
+        "description": "Where an organization's SFTP front is reachable from.",
+        "enum": [
+          "none",
+          "tcp_route"
+        ]
+      },
+      "SftpExposureChangedLog": {
+        "type": "object",
+        "description": "Audit payload for an organization admin's SFTP exposure change. Recorded\nonce per request that moves at least one zone, before any zone is written;\na request that moves none records nothing.\n\nZones can disagree before the change (one written by an earlier request,\nanother not reached by the feature sync yet), so the previous exposure is\nrecorded per zone rather than as one value. Zones already at the requested\nexposure are left out: they did not change.",
+        "required": [
+          "organization_id",
+          "actor",
+          "exposure",
+          "zones"
+        ],
+        "properties": {
+          "actor": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The caller's validated Keycloak subject, the same value as the\nentry's `oauth_id`."
+          },
+          "exposure": {
+            "$ref": "#/components/schemas/SftpExposureSetting"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "zones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SftpZoneExposureChange"
+            },
+            "description": "The zones the change moves, primary zone first."
+          }
+        }
+      },
+      "SftpExposureSetting": {
+        "type": "string",
+        "description": "An SFTP exposure as the audit trail records it, spelled like the console's\nSFTP settings API (`none`, `tcp_route`), not like the CRD (`tcpRoute`).",
+        "enum": [
+          "none",
+          "tcp_route"
+        ]
+      },
+      "SftpKeyAddedLog": {
+        "type": "object",
+        "description": "An SSH public key was authorized on an SFTP account.",
+        "required": [
+          "organization_id",
+          "harbor_id",
+          "account_id",
+          "login",
+          "actor",
+          "fingerprint",
+          "key_type"
+        ],
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actor": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fingerprint": {
+            "type": "string",
+            "description": "`SHA256:<base64>` fingerprint of the key. Never the key itself."
+          },
+          "harbor_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "key_type": {
+            "type": "string"
+          },
+          "login": {
+            "type": "string"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "SftpKeyInput": {
+        "type": "object",
+        "required": [
+          "public_key"
+        ],
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "Shown in the list; the key's own comment when absent.",
+            "nullable": true
+          },
+          "public_key": {
+            "type": "string",
+            "description": "One OpenSSH public key line, `ssh-ed25519` or `ecdsa-sha2-nistp256`."
+          }
+        }
+      },
+      "SftpKeyRevokedLog": {
+        "type": "object",
+        "description": "An authorized key of an SFTP account was revoked.",
+        "required": [
+          "organization_id",
+          "harbor_id",
+          "account_id",
+          "login",
+          "actor",
+          "fingerprint",
+          "key_type"
+        ],
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actor": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fingerprint": {
+            "type": "string",
+            "description": "`SHA256:<base64>` fingerprint of the key. Never the key itself."
+          },
+          "harbor_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "key_type": {
+            "type": "string"
+          },
+          "login": {
+            "type": "string"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "SftpKeyView": {
+        "type": "object",
+        "description": "One authorized public key.",
+        "required": [
+          "id",
+          "key_type",
+          "fingerprint",
+          "public_key",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fingerprint": {
+            "type": "string",
+            "description": "`SHA256:…`, what `ssh-keygen -lf` prints and what s0 matches."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "key_type": {
+            "type": "string",
+            "description": "`ssh-ed25519` or `ecdsa-sha2-nistp256`."
+          },
+          "label": {
+            "type": "string",
+            "nullable": true
+          },
+          "public_key": {
+            "type": "string",
+            "description": "The OpenSSH public key text."
+          }
+        }
+      },
+      "SftpSessionEventKind": {
+        "type": "string",
+        "description": "The connection-level event kinds of the SFTP front (s0 ADR-014 D13).",
+        "enum": [
+          "preauth_rejected",
+          "auth_failed",
+          "banned",
+          "auth_succeeded",
+          "disconnected"
+        ]
+      },
+      "SftpSessionEventLog": {
+        "type": "object",
+        "description": "A connection-level event of the SFTP front: a login, a failed login, a ban, a\npre-auth refusal or a disconnect (s0 ADR-014 D13, `path = sftp/session`).\n\n`organization_id` is the organization whose **endpoint** received the\nconnection, read from the gateway-set label, never from `login` or `tenant`\n(both are client claims on a failed login). `suppressed_since_last` is a\ncount of budgeted events s0 did not record: it is stored as is, never\nmultiplied into events.",
+        "required": [
+          "decision_id",
+          "event",
+          "session_id",
+          "client_ip",
+          "client_ip_untrusted",
+          "suppressed_since_last",
+          "allow",
+          "reason",
+          "organization_id"
+        ],
+        "properties": {
+          "allow": {
+            "type": "boolean"
+          },
+          "auth_method": {
+            "type": "string",
+            "description": "`publickey` | `openssh-cert`.",
+            "nullable": true
+          },
+          "bytes_in": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "nullable": true
+          },
+          "bytes_out": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "nullable": true
+          },
+          "cert_key_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "client_ip": {
+            "type": "string"
+          },
+          "client_ip_untrusted": {
+            "type": "boolean",
+            "description": "`true` when the gateway cannot see the partner's address (it is the\nnode's or a load balancer's): do not read `client_ip` as the partner's."
+          },
+          "credential_mismatch": {
+            "type": "boolean",
+            "description": "`auth_failed` only: the credential did not match (counts toward a ban).",
+            "nullable": true
+          },
+          "decision_id": {
+            "type": "string"
+          },
+          "duration_secs": {
+            "type": "integer",
+            "format": "int64",
+            "description": "`disconnected` only.",
+            "minimum": 0,
+            "nullable": true
+          },
+          "event": {
+            "$ref": "#/components/schemas/SftpSessionEventKind"
+          },
+          "key_fingerprint": {
+            "type": "string",
+            "nullable": true
+          },
+          "key_type": {
+            "type": "string",
+            "nullable": true
+          },
+          "login": {
+            "type": "string",
+            "description": "The login the client claimed; unverified unless the event is\n`auth_succeeded` or `disconnected`.",
+            "nullable": true
+          },
+          "operations": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "nullable": true
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "session_id": {
+            "type": "string"
+          },
+          "span_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "suppressed_since_last": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Budgeted events the gateway did not record since the last one it did;\nnon-zero means the stream is sampled.",
+            "minimum": 0
+          },
+          "tenant": {
+            "type": "string",
+            "nullable": true
+          },
+          "trace_id": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "SftpSettingsView": {
+        "type": "object",
+        "description": "The organization's SFTP settings, one entry per storage zone.",
+        "required": [
+          "zones"
+        ],
+        "properties": {
+          "zones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SftpZoneView"
+            }
+          }
+        }
+      },
+      "SftpSourceCidrsChange": {
+        "type": "object",
+        "description": "An account's source restriction, before and after a change. `null` is no\nrestriction, `[]` no source allowed.",
+        "properties": {
+          "current": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "previous": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          }
+        }
+      },
+      "SftpTextChange": {
+        "type": "object",
+        "description": "A text field of an account (bucket, prefix), before and after a change.",
+        "required": [
+          "previous",
+          "current"
+        ],
+        "properties": {
+          "current": {
+            "type": "string"
+          },
+          "previous": {
+            "type": "string"
+          }
+        }
+      },
+      "SftpZoneExposureChange": {
+        "type": "object",
+        "description": "One storage zone whose exposure the change moves.",
+        "required": [
+          "zone_id"
+        ],
+        "properties": {
+          "previous_exposure": {
+            "$ref": "#/components/schemas/SftpExposureSetting",
+            "nullable": true
+          },
+          "zone_id": {
+            "type": "string",
+            "description": "Catalog id of the storage zone (`default` for the primary)."
+          }
+        }
+      },
+      "SftpZoneView": {
+        "type": "object",
+        "description": "A storage zone's SFTP front.",
+        "required": [
+          "zone_id",
+          "enabled",
+          "host_key_fingerprints",
+          "conditions",
+          "source_restrictions_enforceable"
+        ],
+        "properties": {
+          "client_address": {
+            "$ref": "#/components/schemas/SftpClientAddress",
+            "nullable": true
+          },
+          "conditions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SftpConditionView"
+            },
+            "description": "`SftpReady` and `SftpExposed`, when the operator has set them."
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether SFTP is on for this zone. Follows the organization's feature;\n`false` until the console's feature sync has reached the zone."
+          },
+          "endpoint": {
+            "type": "string",
+            "description": "Public `sftp://host:port`, once the front is published.",
+            "nullable": true
+          },
+          "exposure": {
+            "$ref": "#/components/schemas/SftpExposure",
+            "nullable": true
+          },
+          "host_key_fingerprints": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "`SHA256:…` host-key fingerprints, for partners to pin."
+          },
+          "internal_endpoint": {
+            "type": "string",
+            "description": "In-cluster `host:port`, while SFTP is on.",
+            "nullable": true
+          },
+          "public_port": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The port allocated on the SFTP gateway, while the exposure exists.",
+            "nullable": true
+          },
+          "source_restrictions_enforceable": {
+            "type": "boolean",
+            "description": "Whether an account of this zone may carry a source restriction: only\nwhen the published mode is `preserved` or `proxy_protocol`."
+          },
+          "zone_id": {
+            "type": "string",
+            "description": "Catalog id of the storage zone (`default` for the primary)."
+          }
+        }
       },
       "Sha256HashDedupingStrategy": {
         "type": "object",
@@ -102265,7 +105922,7 @@
       },
       "UsageSource": {
         "type": "string",
-        "description": "Which store backs a consumption read.\n\n`Realtime` computes the window live from VictoriaMetrics (`increase()` over\nthe gateway counters — fresh to the last scrape, bounded by vmsingle's 30d\nretention). `History` reads the durable Postgres rollup (≤1h latency,\nsurvives TSDB eviction) — the accounting source the PDF report is pinned to.",
+        "description": "Which store backs a consumption read.\n\n`Realtime` computes the window live from VictoriaMetrics (fresh to the last\nscrape, bounded by its retention). `History` reads the durable Postgres\nrollup (≤1h latency, survives TSDB eviction), the accounting source the PDF\nreport is pinned to. Unless the caller names one, a read takes the live\nstore when it still holds the whole window.",
         "enum": [
           "realtime",
           "history"
@@ -102275,6 +105932,7 @@
         "type": "object",
         "description": "Aggregate token totals for a query window.",
         "required": [
+          "source",
           "input_tokens",
           "output_tokens",
           "total_tokens",
@@ -102298,6 +105956,9 @@
           "request_count": {
             "type": "integer",
             "format": "int64"
+          },
+          "source": {
+            "$ref": "#/components/schemas/UsageSource"
           },
           "total_tokens": {
             "type": "integer",
@@ -102966,6 +106627,16 @@
           "vmi_name": {
             "type": "string",
             "nullable": true
+          },
+          "volume_backup_enabled": {
+            "type": "boolean",
+            "description": "Whether the root disk is backed up (`spec.volumeBackup`). Set by the single-VM read only;\n`null` elsewhere or when the resource could not be read.",
+            "nullable": true
+          },
+          "volume_backup_target": {
+            "type": "string",
+            "description": "The backup target (its name) the root disk's points go to, `null` for the platform's.",
+            "nullable": true
           }
         }
       },
@@ -103431,7 +107102,9 @@
           "Scheduled",
           "Manual",
           "PreRestore",
-          "Final"
+          "Final",
+          "PreUpdate",
+          "Stopped"
         ]
       },
       "VolumeBackupPointPhase": {
@@ -103538,7 +107211,10 @@
         "description": "What a volume belongs to.",
         "enum": [
           "ContainerApp",
-          "DevWorkstation"
+          "DevWorkstation",
+          "ComputeDock",
+          "HfVirtualMachine",
+          "HfVolume"
         ]
       },
       "VolumeBackupUncoveredReason": {
@@ -103794,6 +107470,16 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "volume_backup_enabled": {
+            "type": "boolean",
+            "description": "Whether the volume is backed up (`spec.volumeBackup`). Set by the single-volume read\nand the patch only; `null` in lists or when the resource could not be read.",
+            "nullable": true
+          },
+          "volume_backup_target": {
+            "type": "string",
+            "description": "The backup target (its name) the volume's points go to, `null` for the platform's.",
+            "nullable": true
           }
         }
       },
@@ -105105,6 +108791,10 @@
       "description": "Per-organization object storage settings"
     },
     {
+      "name": "SFTP",
+      "description": "SFTP access to the organization's object storage"
+    },
+    {
       "name": "Organization Features",
       "description": "Per-organization effective feature flags"
     },
@@ -105119,6 +108809,10 @@
     {
       "name": "Security Policies",
       "description": "Security policies the platform applies to the organization"
+    },
+    {
+      "name": "Image Trust",
+      "description": "Signature status of images"
     },
     {
       "name": "AI Agents",
