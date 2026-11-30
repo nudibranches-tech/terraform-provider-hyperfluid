@@ -62,6 +62,7 @@ func TestComputeDockDataSource(t *testing.T) {
 
 	got, d := readDataSource(t, &computeDockDataSource{p: r.p}, computeDockDataSourceModel{
 		Env: types.StringValue(f.env.String()), Name: types.StringValue("hpc"), Tags: types.ListNull(types.StringType),
+		VolumeBackup: types.ObjectNull(volumeBackupType.AttrTypes),
 	})
 	mustSucceed(t, d)
 	if got.ID != created.ID || got.Phase.ValueString() != "Running" {

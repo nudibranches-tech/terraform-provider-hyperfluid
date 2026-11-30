@@ -68,6 +68,7 @@ type computeDockModel struct {
 	AccountingEnabled      types.Bool   `tfsdk:"accounting_enabled"`
 	OciJobs                types.Bool   `tfsdk:"oci_jobs"`
 	AutoSuspendIdleMinutes types.Int64  `tfsdk:"auto_suspend_idle_minutes"`
+	VolumeBackup           types.Object `tfsdk:"volume_backup"`
 
 	Slug         types.String `tfsdk:"slug"`
 	Phase        types.String `tfsdk:"phase"`
@@ -203,6 +204,7 @@ func (r *computeDockResource) Schema(_ context.Context, _ resource.SchemaRequest
 				MarkdownDescription: "Idle minutes after which the cluster suspends; omitted, it never suspends on its own.",
 				Validators:          []validator.Int64{int64validator.AtLeast(1)},
 			},
+			"volume_backup": volumeBackupAttribute("the shared `/home` is"),
 
 			"slug":          computedStr("Derived slug."),
 			"phase":         computedStr("Lifecycle phase, e.g. `Running` or `Suspended`."),
@@ -251,6 +253,11 @@ func (r *computeDockResource) Create(ctx context.Context, req resource.CreateReq
 		LoginReplicas:     int32PtrFromInt64(plan.LoginReplicas),
 		AccountingEnabled: boolPtr(plan.AccountingEnabled),
 		OciJobs:           boolPtr(plan.OciJobs),
+	}
+	body.VolumeBackup, diags = volumeBackupInput(ctx, plan.VolumeBackup)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
 	}
 	if !plan.Engine.IsNull() && !plan.Engine.IsUnknown() {
 		e := console.ComputeEngineInput(plan.Engine.ValueString())
@@ -404,6 +411,11 @@ func (r *computeDockResource) readInto(ctx context.Context, id string, ociJobs t
 	if spec.AutoSuspendEnabled {
 		idle = optInt64FromInt32(spec.AutoSuspendIdleMinutes)
 	}
+	volumeBackup, err := volumeBackupObject(ctx, r.p.API, r.p.OrgID, d.HarborId.String(),
+		&spec.VolumeBackupEnabled, spec.VolumeBackupTarget, types.ObjectNull(volumeBackupType.AttrTypes))
+	if err != nil {
+		return computeDockModel{}, err
+	}
 	m := computeDockModel{
 		ID:                     types.StringValue(id),
 		Env:                    types.StringValue(d.HarborId.String()),
@@ -423,6 +435,7 @@ func (r *computeDockResource) readInto(ctx context.Context, id string, ociJobs t
 		AccountingEnabled:      types.BoolValue(spec.AccountingEnabled),
 		OciJobs:                ociJobs,
 		AutoSuspendIdleMinutes: idle,
+		VolumeBackup:           volumeBackup,
 		Slug:                   types.StringValue(d.Slug),
 		Phase:                  optString(d.Phase),
 		SSHEndpoint:            optString(d.SshEndpoint),
@@ -466,6 +479,9 @@ func computeDockPatch(ctx context.Context, plan, state computeDockModel) (consol
 	if changed(plan.AutoSuspendIdleMinutes, state.AutoSuspendIdleMinutes) {
 		body.AutoSuspend = autoSuspendRequest(plan.AutoSuspendIdleMinutes)
 	}
+	volumeBackup, d := volumeBackupChange(ctx, plan.VolumeBackup, state.VolumeBackup)
+	diags.Append(d...)
+	body.VolumeBackup = volumeBackup
 	return body, diags
 }
 

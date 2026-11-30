@@ -64,6 +64,7 @@ type managedPostgresqlModel struct {
 	BackupPlacement  types.String `tfsdk:"backup_placement"`
 	Configuration    types.String `tfsdk:"configuration"`
 	ExposeToInternet types.Bool   `tfsdk:"expose_to_internet"`
+	PortForward      types.Bool   `tfsdk:"port_forward"`
 	Description      types.String `tfsdk:"description"`
 	Tags             types.List   `tfsdk:"tags"`
 
@@ -83,6 +84,8 @@ type managedPostgresqlModel struct {
 	ExternalEndpoint types.String `tfsdk:"external_endpoint"`
 	Slug             types.String `tfsdk:"slug"`
 	ExtensionStatus  types.List   `tfsdk:"extension_status"`
+
+	PortForwardAllowed types.Bool `tfsdk:"port_forward_allowed"`
 
 	ArchiveIntervalSeconds   types.Int64  `tfsdk:"archive_interval_seconds"`
 	FirstRecoverabilityPoint types.String `tfsdk:"first_recoverability_point"`
@@ -217,7 +220,10 @@ func (r *managedPostgresqlResource) Schema(_ context.Context, _ resource.SchemaR
 				MarkdownDescription: "Whether the cluster gets an external endpoint reachable from the internet. Defaults to false.",
 				Default:             booldefault.StaticBool(false),
 			},
-			"description": schema.StringAttribute{Optional: true, MarkdownDescription: "Free-form description."},
+			"port_forward": portForwardAttribute("its PostgreSQL port", "managed_postgresql:port_forward",
+				"the `managed_postgresql_port_forward` security rule"),
+			"port_forward_allowed": portForwardAllowedAttribute(),
+			"description":          schema.StringAttribute{Optional: true, MarkdownDescription: "Free-form description."},
 			"tags": schema.ListAttribute{
 				ElementType: types.StringType, Optional: true, Computed: true,
 				MarkdownDescription: "User-defined tags.",
@@ -336,6 +342,7 @@ func (r *managedPostgresqlResource) Create(ctx context.Context, req resource.Cre
 		Description:      stringPtr(plan.Description),
 		StorageCapacity:  int32PtrFromInt64(plan.StorageCapacity),
 		ExposeToInternet: boolPtr(plan.ExposeToInternet),
+		PortForward:      portForwardCreate(plan.PortForward),
 	}
 	if tags != nil {
 		body.Tags = &tags
@@ -481,6 +488,7 @@ func (r *managedPostgresqlResource) Update(ctx context.Context, req resource.Upd
 		Description:      stringPtr(plan.Description),
 		StorageCapacity:  int32PtrFromInt64(plan.StorageCapacity),
 		ExposeToInternet: boolPtr(plan.ExposeToInternet),
+		PortForward:      portForwardChange(plan.PortForward, state.PortForward),
 	}
 	if tags != nil {
 		body.Tags = &tags
@@ -687,6 +695,7 @@ func (r *managedPostgresqlResource) readInto(ctx context.Context, id string, kee
 		BackupPolicy:     optString(&c.BackupPolicy),
 		Configuration:    types.StringValue(c.Configuration),
 		ExposeToInternet: types.BoolValue(spec.ExposeToInternet),
+		PortForward:      optBool(spec.PortForward),
 		Description:      optString(c.Description),
 		Tags:             tags,
 		Phase:            optString(c.Phase),
@@ -697,6 +706,7 @@ func (r *managedPostgresqlResource) readInto(ctx context.Context, id string, kee
 		ExternalEndpoint: optString(c.ExternalEndpoint),
 		Slug:             types.StringValue(c.Slug),
 
+		PortForwardAllowed:       optBool(spec.PortForwardAllowed),
 		BackupTargetID:           keep.BackupTargetID,
 		BackupPlacement:          keep.BackupPlacement,
 		Pitr:                     keep.Pitr,

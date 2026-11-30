@@ -49,6 +49,7 @@ type fakeConsole struct {
 	autoscaledTo      int32 // replicas an autoscaler runs; 0 = what the spec asks
 
 	declaredPorts *[]console.ContainerAppPortInput // the spec's `ports`; nil = absent
+	backupTargets []console.BackupTargetResponse   // the environment's backup targets
 	legacyPort    *int32                           // the spec's deprecated `port`
 }
 
@@ -159,12 +160,16 @@ func (f *fakeConsole) serve(w http.ResponseWriter, r *http.Request) {
 			f.spec.HealthCheckPath, f.spec.HealthCheckPort = req.HealthCheckPath, req.HealthCheckPort
 		}
 		f.attach(req.ImageSource)
+		f.spec.PortForward = req.PortForward
+		f.applyVolumeBackup(req.VolumeBackup)
 		f.bump()
 		if f.noBody {
 			reply(201, nil)
 			return
 		}
 		reply(201, map[string]string{"id": f.appID.String(), "name": f.meta.Name, "slug": f.meta.Slug})
+	case r.Method == http.MethodGet && strings.HasSuffix(p, "/backup-targets"):
+		reply(200, f.backupTargets)
 	case r.Method == http.MethodGet && strings.HasSuffix(p, "/container-apps"):
 		reply(200, []console.ContainerAppResponse{f.statusResponse()})
 	case r.Method == http.MethodGet && strings.HasSuffix(p, "/crd"):
@@ -219,6 +224,10 @@ func (f *fakeConsole) serve(w http.ResponseWriter, r *http.Request) {
 			f.spec.Replicas = *req.Replicas
 		}
 		f.applyPorts(req.Ports, req.Port, false)
+		if req.PortForward != nil {
+			f.spec.PortForward = req.PortForward
+		}
+		f.applyVolumeBackup(req.VolumeBackup)
 		if req.ImageSource != nil {
 			f.attach(req.ImageSource)
 		}
@@ -254,6 +263,20 @@ func (f *fakeConsole) serve(w http.ResponseWriter, r *http.Request) {
 	default:
 		f.t.Errorf("unexpected request %s %s (body %v)", r.Method, p, parsed)
 		reply(404, map[string]string{"message": "unexpected"})
+	}
+}
+
+// applyVolumeBackup replaces the app's backup choice, as the console does: the
+// target is taken by id and reported by slug. An absent choice changes nothing.
+func (f *fakeConsole) applyVolumeBackup(in *console.VolumeBackupInput) {
+	if in == nil {
+		return
+	}
+	f.spec.VolumeBackupEnabled, f.spec.VolumeBackupTarget = &in.Enabled, nil
+	for _, target := range f.backupTargets {
+		if in.BackupTargetId != nil && target.Id == *in.BackupTargetId {
+			f.spec.VolumeBackupTarget = &target.Slug
+		}
 	}
 }
 
@@ -473,6 +496,7 @@ func nullApp(f *fakeConsole) containerAppModel {
 		DisplayName: types.StringNull(), Description: types.StringNull(), Tags: types.ListNull(types.StringType),
 		ImageRepository: types.StringNull(), ImageTag: types.StringNull(), Port: types.Int64Null(),
 		Replicas: types.Int64Null(), Enabled: types.BoolValue(true), ExposeToInternet: types.BoolValue(false),
+		PortForward: types.BoolValue(false), VolumeBackup: types.ObjectNull(volumeBackupType.AttrTypes),
 		ResourceTier: types.StringNull(), HealthCheckPath: types.StringNull(), HealthCheckPort: types.Int64Null(),
 		ResourceVersion: types.StringNull(), CPURequest: types.StringNull(), CPULimit: types.StringNull(),
 		MemoryRequest: types.StringNull(), MemoryLimit: types.StringNull(), Phase: types.StringNull(),

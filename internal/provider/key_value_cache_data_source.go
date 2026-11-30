@@ -38,6 +38,7 @@ func (d *keyValueCacheDataSource) Schema(_ context.Context, _ datasource.SchemaR
 	cs := func(desc string) schema.StringAttribute {
 		return schema.StringAttribute{Computed: true, MarkdownDescription: desc}
 	}
+	portForward, portForwardAllowed := portForwardDataSourceAttributes()
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Look up an existing key-value cache by name within an environment.",
 		Attributes: map[string]schema.Attribute{
@@ -68,6 +69,8 @@ func (d *keyValueCacheDataSource) Schema(_ context.Context, _ datasource.SchemaR
 			"credentials_secret_name": cs("Secret holding the connection credentials."),
 			"phase":                   cs("Current lifecycle phase."),
 			"slug":                    cs("Derived slug."),
+			"port_forward":            portForward,
+			"port_forward_allowed":    portForwardAllowed,
 		},
 	}
 }

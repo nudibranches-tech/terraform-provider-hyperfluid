@@ -76,6 +76,7 @@ output "ssh_endpoint" {
 - `rest_api_replicas` (Number) Number of `slurmrestd` replicas. Changing this forces a new dock.
 - `tags` (List of String) User-defined tags.
 - `version` (String) Slurm image tag; omitted, the platform default is used, and removing it keeps the current tag.
+- `volume_backup` (Attributes) Whether the shared `/home` is backed up, and where the restore points go. Left out at creation, the platform decides: no backups, unless the organization's `volume_backups_required` security rule is on. Left out afterwards, the current choice is kept: set `enabled = false` to turn backups off, which the platform refuses while that rule is on. (see [below for nested schema](#nestedatt--volume_backup))
 
 ### Read-Only
 
@@ -101,6 +102,18 @@ Optional:
 - `gpu` (Number) GPUs per node.
 - `node_min` (Number) Nodes kept running; `0` scales to zero.
 - `walltime_max` (String) Maximum job duration, e.g. `"04:00:00"`.
+
+
+<a id="nestedatt--volume_backup"></a>
+### Nested Schema for `volume_backup`
+
+Required:
+
+- `enabled` (Boolean) `true` backs the volumes up.
+
+Optional:
+
+- `backup_target_id` (String) Id of a `hyperfluid_backup_target` of the same environment that receives the restore points. It must be ready and the organization's own. Left out, they go to the platform's placement.
 
 ## Import
 

@@ -47,6 +47,7 @@ type managedPostgresqlDataSourceModel struct {
 	BackupTargetID   types.String `tfsdk:"backup_target_id"`
 	Configuration    types.String `tfsdk:"configuration"`
 	ExposeToInternet types.Bool   `tfsdk:"expose_to_internet"`
+	PortForward      types.Bool   `tfsdk:"port_forward"`
 	Description      types.String `tfsdk:"description"`
 	Tags             types.List   `tfsdk:"tags"`
 	Phase            types.String `tfsdk:"phase"`
@@ -61,6 +62,8 @@ type managedPostgresqlDataSourceModel struct {
 	FirstRecoverabilityPoint types.String `tfsdk:"first_recoverability_point"`
 	LastSuccessfulBackupTime types.String `tfsdk:"last_successful_backup_time"`
 	LastFailedBackupTime     types.String `tfsdk:"last_failed_backup_time"`
+
+	PortForwardAllowed types.Bool `tfsdk:"port_forward_allowed"`
 }
 
 // dataSource projects the resource model onto the readable attributes.
@@ -78,6 +81,8 @@ func (m managedPostgresqlModel) dataSource() managedPostgresqlDataSourceModel {
 		BackupTargetID:           m.BackupTargetID,
 		Configuration:            m.Configuration,
 		ExposeToInternet:         m.ExposeToInternet,
+		PortForward:              m.PortForward,
+		PortForwardAllowed:       m.PortForwardAllowed,
 		Description:              m.Description,
 		Tags:                     m.Tags,
 		Phase:                    m.Phase,
@@ -105,30 +110,33 @@ func (d *managedPostgresqlDataSource) Schema(_ context.Context, _ datasource.Sch
 	ci := func(desc string) schema.Int64Attribute {
 		return schema.Int64Attribute{Computed: true, MarkdownDescription: desc}
 	}
+	portForward, portForwardAllowed := portForwardDataSourceAttributes()
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Look up an existing managed PostgreSQL cluster by name within an environment.",
 		Attributes: map[string]schema.Attribute{
-			"env":                schema.StringAttribute{Required: true, MarkdownDescription: "Environment id the cluster runs in."},
-			"name":               schema.StringAttribute{Required: true, MarkdownDescription: "Cluster name."},
-			"id":                 cs("Cluster id."),
-			"database_name":      cs("Application database name."),
-			"engine":             cs("Database engine."),
-			"version":            cs("Engine version."),
-			"node_tier":          cs("Node tier."),
-			"storage_capacity":   ci("Storage capacity in GB."),
-			"backup_policy":      cs("Backup policy."),
-			"backup_target_id":   cs("Always null: the API does not report it."),
-			"configuration":      cs("Cluster configuration (e.g. standalone)."),
-			"expose_to_internet": schema.BoolAttribute{Computed: true, MarkdownDescription: "Whether the cluster has an external endpoint."},
-			"description":        cs("Free-form description."),
-			"tags":               schema.ListAttribute{ElementType: types.StringType, Computed: true, MarkdownDescription: "User-defined tags."},
-			"phase":              cs("Current lifecycle phase."),
-			"instances":          ci("Configured instance count."),
-			"ready_instances":    ci("Ready instance count."),
-			"write_endpoint":     cs("Primary (read-write) endpoint."),
-			"read_endpoint":      cs("Read endpoint."),
-			"external_endpoint":  cs("External endpoint, if exposed."),
-			"slug":               cs("Derived slug. This is the name a `hyperfluid_service_link` endpoint takes."),
+			"env":                  schema.StringAttribute{Required: true, MarkdownDescription: "Environment id the cluster runs in."},
+			"name":                 schema.StringAttribute{Required: true, MarkdownDescription: "Cluster name."},
+			"id":                   cs("Cluster id."),
+			"database_name":        cs("Application database name."),
+			"engine":               cs("Database engine."),
+			"version":              cs("Engine version."),
+			"node_tier":            cs("Node tier."),
+			"storage_capacity":     ci("Storage capacity in GB."),
+			"backup_policy":        cs("Backup policy."),
+			"backup_target_id":     cs("Always null: the API does not report it."),
+			"configuration":        cs("Cluster configuration (e.g. standalone)."),
+			"expose_to_internet":   schema.BoolAttribute{Computed: true, MarkdownDescription: "Whether the cluster has an external endpoint."},
+			"port_forward":         portForward,
+			"port_forward_allowed": portForwardAllowed,
+			"description":          cs("Free-form description."),
+			"tags":                 schema.ListAttribute{ElementType: types.StringType, Computed: true, MarkdownDescription: "User-defined tags."},
+			"phase":                cs("Current lifecycle phase."),
+			"instances":            ci("Configured instance count."),
+			"ready_instances":      ci("Ready instance count."),
+			"write_endpoint":       cs("Primary (read-write) endpoint."),
+			"read_endpoint":        cs("Read endpoint."),
+			"external_endpoint":    cs("External endpoint, if exposed."),
+			"slug":                 cs("Derived slug. This is the name a `hyperfluid_service_link` endpoint takes."),
 			"archive_interval_seconds": ci("Seconds between forced WAL switches on the running cluster. `0` " +
 				"means none; null means the database is not archived or not reported yet."),
 			"first_recoverability_point":  cs("Earliest time a restore can target, or null when no base backup has completed."),

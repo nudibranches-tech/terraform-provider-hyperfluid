@@ -39,6 +39,7 @@ type computeDockDataSourceModel struct {
 	Phase        types.String `tfsdk:"phase"`
 	SSHEndpoint  types.String `tfsdk:"ssh_endpoint"`
 	RestEndpoint types.String `tfsdk:"rest_endpoint"`
+	VolumeBackup types.Object `tfsdk:"volume_backup"`
 }
 
 func (d *computeDockDataSource) Metadata(_ context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -63,6 +64,7 @@ func (d *computeDockDataSource) Schema(_ context.Context, _ datasource.SchemaReq
 			"phase":         cs("Lifecycle phase."),
 			"ssh_endpoint":  cs("SSH endpoint of the login node."),
 			"rest_endpoint": cs("`slurmrestd` endpoint."),
+			"volume_backup": volumeBackupDataSourceAttribute("the shared `/home` is"),
 		},
 	}
 }
@@ -103,6 +105,7 @@ func (d *computeDockDataSource) Read(ctx context.Context, req datasource.ReadReq
 	out := computeDockDataSourceModel{
 		ID: m.ID, Env: m.Env, Name: m.Name, Description: m.Description, Tags: m.Tags, Enabled: m.Enabled,
 		Version: m.Version, Slug: m.Slug, Phase: m.Phase, SSHEndpoint: m.SSHEndpoint, RestEndpoint: m.RestEndpoint,
+		VolumeBackup: m.VolumeBackup,
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &out)...)
 }

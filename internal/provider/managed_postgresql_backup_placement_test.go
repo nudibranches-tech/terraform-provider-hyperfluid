@@ -24,12 +24,23 @@ func fakeDatabases(t *testing.T) (*fakeAPI, *managedPostgresqlResource) {
 		Engine: "postgresql", Version: "17", NodeTier: "small", StorageSize: "10Gi", Configuration: "standalone",
 		BackupPolicy: "manual", Instances: 1, ReadyInstances: 1, Tags: []string{}, CreatedAt: time.Now(), UpdatedAt: time.Now(),
 	}
-	f.on("POST", `/managed-postgresqls/crd`, func(string, []byte) (int, any) { return 201, db })
+	var portForward *bool
+	f.on("POST", `/managed-postgresqls/crd`, func(_ string, raw []byte) (int, any) {
+		portForward = decodeInto[console.CreateManagedPostgresqlCrdRequestBody](t, raw).PortForward
+		return 201, db
+	})
 	f.on("GET", `/managed-postgresqls/[^/]+/crd`, func(string, []byte) (int, any) {
-		return 200, console.ManagedPostgresqlCrdSpecResponse{Engine: "postgresql", Instances: 1, StorageSize: "10Gi", Version: "17"}
+		return 200, console.ManagedPostgresqlCrdSpecResponse{
+			Engine: "postgresql", Instances: 1, StorageSize: "10Gi", Version: "17", PortForward: portForward,
+		}
 	})
 	f.on("GET", `/managed-postgresqls/[^/]+`, func(string, []byte) (int, any) { return 200, db })
-	f.on("PATCH", `/managed-postgresqls/[^/]+/crd`, func(string, []byte) (int, any) { return 200, nil })
+	f.on("PATCH", `/managed-postgresqls/[^/]+/crd`, func(_ string, raw []byte) (int, any) {
+		if req := decodeInto[console.PatchManagedPostgresqlCrdRequestBody](t, raw); req.PortForward != nil {
+			portForward = req.PortForward
+		}
+		return 200, nil
+	})
 	fakeExtensionsOn(f)
 	return f, &managedPostgresqlResource{p: pd}
 }

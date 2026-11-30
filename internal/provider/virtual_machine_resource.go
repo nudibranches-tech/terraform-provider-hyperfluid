@@ -63,10 +63,27 @@ type virtualMachineModel struct {
 	Running             types.Bool   `tfsdk:"running"`
 	InstallMediaRemoved types.Bool   `tfsdk:"install_media_removed"`
 
-	Slug         types.String `tfsdk:"slug"`
-	Phase        types.String `tfsdk:"phase"`
-	IPAddress    types.String `tfsdk:"ip_address"`
-	InstallMedia types.String `tfsdk:"install_media"`
+	RootDiskVolumeBackend types.String `tfsdk:"root_disk_volume_backend"`
+	PortForward           types.Bool   `tfsdk:"port_forward"`
+	VolumeBackup          types.Object `tfsdk:"volume_backup"`
+
+	Slug               types.String `tfsdk:"slug"`
+	Phase              types.String `tfsdk:"phase"`
+	IPAddress          types.String `tfsdk:"ip_address"`
+	InstallMedia       types.String `tfsdk:"install_media"`
+	PortForwardAllowed types.Bool   `tfsdk:"port_forward_allowed"`
+}
+
+// virtualMachineKeep carries what a read does not settle: the root disk's
+// volume backend, which no read reports, and the prior `volume_backup`, kept
+// when the read could not tell the choice.
+type virtualMachineKeep struct {
+	RootDiskVolumeBackend types.String
+	VolumeBackup          types.Object
+}
+
+func (m virtualMachineModel) keep() virtualMachineKeep {
+	return virtualMachineKeep{RootDiskVolumeBackend: m.RootDiskVolumeBackend, VolumeBackup: m.VolumeBackup}
 }
 
 func (r *virtualMachineResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -128,11 +145,23 @@ func (r *virtualMachineResource) Schema(_ context.Context, _ resource.SchemaRequ
 					"image at the next restart. It cannot be set back to `false`.",
 				PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
 			},
+			"root_disk_volume_backend": schema.StringAttribute{
+				Optional: true,
+				MarkdownDescription: "Volume backend of the root disk; it must be granted to the environment and serve " +
+					"virtual machines. Left out, the platform chooses (the environment, organization or platform default). " +
+					"Not recovered by import. Changing this forces a new virtual machine.",
+				Validators:    []validator.String{stringvalidator.LengthAtLeast(1)},
+				PlanModifiers: []planmodifier.String{requiresReplaceIfKnown()},
+			},
+			"port_forward": portForwardAttribute("its ports", "virtual_machine:port_forward",
+				"port forwarding for virtual machines"),
+			"volume_backup": volumeBackupAttribute("the root disk is"),
 
-			"slug":          computedStr("Derived slug."),
-			"phase":         computedStr("Lifecycle phase, e.g. `Running` or `Stopped`."),
-			"ip_address":    computedStr("Primary IP address of the guest, once it runs."),
-			"install_media": computedStr("`Attached` or `Removed` for an installer image; null for a disk image."),
+			"slug":                 computedStr("Derived slug."),
+			"phase":                computedStr("Lifecycle phase, e.g. `Running` or `Stopped`."),
+			"ip_address":           computedStr("Primary IP address of the guest, once it runs."),
+			"install_media":        computedStr("`Attached` or `Removed` for an installer image; null for a disk image."),
+			"port_forward_allowed": portForwardAllowedAttribute(),
 		},
 	}
 }
@@ -187,6 +216,10 @@ func virtualMachineReplaced(plan, state virtualMachineModel) bool {
 			return true
 		}
 	}
+	// Adopted, not replaced, from a state that never recorded it.
+	if !state.RootDiskVolumeBackend.IsNull() && !plan.RootDiskVolumeBackend.Equal(state.RootDiskVolumeBackend) {
+		return true
+	}
 	return false
 }
 
@@ -207,7 +240,13 @@ func (r *virtualMachineResource) Create(ctx context.Context, req resource.Create
 		ImageKey:           plan.ImageKey.ValueString(),
 		UserDataSecretName: stringPtr(plan.UserDataSecretName),
 		Running:            boolPtr(plan.Running),
+
+		RootDiskVolumeBackend: stringPtr(plan.RootDiskVolumeBackend),
+		PortForward:           portForwardCreate(plan.PortForward),
 	}
+	var d diag.Diagnostics
+	body.VolumeBackup, d = volumeBackupInput(ctx, plan.VolumeBackup)
+	resp.Diagnostics.Append(d...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -223,8 +262,12 @@ func (r *virtualMachineResource) Create(ctx context.Context, req resource.Create
 		resp.Diagnostics.AddError("Virtual machine did not become ready", err.Error())
 		return
 	}
-	state, d := virtualMachineFrom(ctx, vm)
+	state, d := r.modelFrom(ctx, vm, plan.keep())
 	resp.Diagnostics.Append(d...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	state.settle(plan)
 	resp.Diagnostics.Append(resp.State.Set(ctx, state)...)
 }
 
@@ -243,8 +286,11 @@ func (r *virtualMachineResource) Read(ctx context.Context, req resource.ReadRequ
 		addGatedError(&resp.Diagnostics, "Failed to read virtual machine", featureVMs, err)
 		return
 	}
-	state, d := virtualMachineFrom(ctx, vm)
+	state, d := r.modelFrom(ctx, vm, prior.keep())
 	resp.Diagnostics.Append(d...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, state)...)
 }
 
@@ -274,8 +320,12 @@ func (r *virtualMachineResource) Update(ctx context.Context, req resource.Update
 		resp.Diagnostics.AddError("Virtual machine did not become ready after update", err.Error())
 		return
 	}
-	newState, d := virtualMachineFrom(ctx, vm)
+	newState, d := r.modelFrom(ctx, vm, plan.keep())
 	resp.Diagnostics.Append(d...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	newState.settle(plan)
 	resp.Diagnostics.Append(resp.State.Set(ctx, newState)...)
 }
 
@@ -344,6 +394,31 @@ func (r *virtualMachineResource) waitReady(ctx context.Context, id string, runni
 	})
 }
 
+// modelFrom is virtualMachineFrom with what needs the API or the prior value:
+// `volume_backup`, whose backup target is reported by slug and looked up, and
+// the root disk's volume backend.
+func (r *virtualMachineResource) modelFrom(ctx context.Context, vm *console.VirtualMachineResponse, keep virtualMachineKeep) (virtualMachineModel, diag.Diagnostics) {
+	m, diags := virtualMachineFrom(ctx, vm)
+	backup, err := volumeBackupObject(ctx, r.p.API, r.p.OrgID, vm.HarborId.String(),
+		vm.VolumeBackupEnabled, vm.VolumeBackupTarget, keep.VolumeBackup)
+	if err != nil {
+		diags.AddError("Failed to read the virtual machine's volume backup", err.Error())
+	}
+	m.VolumeBackup = backup
+	if !keep.RootDiskVolumeBackend.IsUnknown() {
+		m.RootDiskVolumeBackend = keep.RootDiskVolumeBackend
+	}
+	return m, diags
+}
+
+// settle takes the planned `port_forward` over the one just read: the platform
+// records the opt-in after the write returns, so the read can still lag.
+func (m *virtualMachineModel) settle(plan virtualMachineModel) {
+	if !plan.PortForward.IsUnknown() && !plan.PortForward.IsNull() {
+		m.PortForward = plan.PortForward
+	}
+}
+
 func virtualMachineFrom(ctx context.Context, vm *console.VirtualMachineResponse) (virtualMachineModel, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	installMedia := types.StringNull()
@@ -368,6 +443,11 @@ func virtualMachineFrom(ctx context.Context, vm *console.VirtualMachineResponse)
 		Phase:               optString(vm.Phase),
 		IPAddress:           optNonEmpty(vm.IpAddress),
 		InstallMedia:        installMedia,
+
+		RootDiskVolumeBackend: types.StringNull(),
+		PortForward:           optBool(vm.PortForward),
+		PortForwardAllowed:    optBool(vm.PortForwardAllowed),
+		VolumeBackup:          types.ObjectNull(volumeBackupType.AttrTypes),
 	}, diags
 }
 
@@ -393,5 +473,9 @@ func virtualMachinePatch(ctx context.Context, plan, state virtualMachineModel) (
 		remove := true
 		body.RemoveInstallMedia = &remove
 	}
+	body.PortForward = portForwardChange(plan.PortForward, state.PortForward)
+	volumeBackup, d := volumeBackupChange(ctx, plan.VolumeBackup, state.VolumeBackup)
+	diags.Append(d...)
+	body.VolumeBackup = volumeBackup
 	return body, diags
 }
