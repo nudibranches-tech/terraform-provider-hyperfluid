@@ -4,6 +4,7 @@
 package client
 
 import (
+	"encoding/json"
 	"reflect"
 	"strings"
 	"testing"
@@ -73,5 +74,40 @@ func TestBuildSecretValueScmCredentialRejects(t *testing.T) {
 func TestBuildSecretValueUnknownType(t *testing.T) {
 	if _, err := BuildSecretValue("oci_registry_config", "{}"); err == nil {
 		t.Fatal("an unsupported type must be refused")
+	}
+}
+
+// The wire shape is the stored shape: the platform writes `value` as given and
+// serves it back as is, so a wrapper here would become the secret's content.
+func TestBuildSecretValueSendsTheBareValue(t *testing.T) {
+	for name, tc := range map[string]struct {
+		secretType, in, wantJSON string
+	}{
+		"plaintext is a JSON string":                {"plaintext", "s3cr3t", `"s3cr3t"`},
+		"plaintext that looks like JSON stays text": {"plaintext", `{"a":1}`, `"{\"a\":1}"`},
+		"empty plaintext":                           {"plaintext", "", `""`},
+		"json object":                               {"json", `{"feature_flags":{"beta":true}}`, `{"feature_flags":{"beta":true}}`},
+		"json scalar":                               {"json", `42`, `42`},
+	} {
+		t.Run(name, func(t *testing.T) {
+			got, err := BuildSecretValue(tc.secretType, tc.in)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			wire, err := json.Marshal(map[string]interface{}{"value": got})
+			if err != nil {
+				t.Fatalf("marshal: %v", err)
+			}
+			if want := `{"value":` + tc.wantJSON + `}`; string(wire) != want {
+				t.Errorf("wire = %s, want %s", wire, want)
+			}
+		})
+	}
+}
+
+func TestBuildSecretValueJSONRejectsInvalid(t *testing.T) {
+	_, err := BuildSecretValue("json", "{not json")
+	if err == nil {
+		t.Fatal("expected an error for invalid JSON")
 	}
 }
