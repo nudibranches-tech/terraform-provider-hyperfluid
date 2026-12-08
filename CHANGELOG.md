@@ -1,4 +1,4 @@
-## Unreleased
+## 0.13.1 (December 8, 2026)
 
 BUG FIXES:
 
