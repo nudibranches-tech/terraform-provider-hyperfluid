@@ -1,3 +1,9 @@
+## Unreleased
+
+BUG FIXES:
+
+* resource/hyperfluid_secret: `plaintext` and `json` values are sent as the bare value the platform stores (a string, or the parsed JSON document) instead of a `{type, value}` envelope. The platform stored that envelope as the value itself, so a `plaintext` secret created or rotated by this provider could not be read back (a container app referencing it never started, with `Failed to read secret value … status 500`), and a `json` secret gave its consumers the envelope instead of the document. Secrets already created this way are repaired by the platform; no change to the configuration or the state is needed.
+
 ## 0.13.0 (November 30, 2026)
 
 FEATURES:

@@ -14,24 +14,27 @@ import (
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
-// BuildSecretValue builds the `value` payload the API expects for a given
+// BuildSecretValue builds the `value` the platform stores for a given
 // secret_type. The request body's value is an untyped `interface{}`, so we
 // construct it directly.
 //
-// plaintext and json are sent as a `{type, value}` envelope; scm_credential is
-// sent as the bare credential object, because the platform validates that
-// shape itself and refuses an envelope. The oci_registry_config type is not
+// Every type is sent as the bare value the platform stores and serves back:
+// a JSON string for plaintext, the parsed document for json, the credential
+// object for scm_credential. Releases up to 0.13.0 wrapped plaintext and json
+// in a `{type, value}` envelope, which the platform stored as the value itself:
+// a plaintext secret made that way could not be read back, and a json secret
+// handed its consumers the envelope. The oci_registry_config type is not
 // supported yet.
 func BuildSecretValue(secretType, valueStr string) (interface{}, error) {
 	switch secretType {
 	case "plaintext":
-		return map[string]interface{}{"type": "plaintext", "value": valueStr}, nil
+		return valueStr, nil
 	case "json":
 		var v interface{}
 		if err := json.Unmarshal([]byte(valueStr), &v); err != nil {
 			return nil, fmt.Errorf("secret_type=json requires `value` to be valid JSON: %w", err)
 		}
-		return map[string]interface{}{"type": "json", "value": v}, nil
+		return v, nil
 	case "scm_credential":
 		return buildScmCredentialValue(valueStr)
 	default:
