@@ -18,17 +18,17 @@ func TestAccRabbitMQDataSource(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: `
-data "hyperfluid_env" "default" {
+data "hyperfluid_environment" "default" {
   name = "default"
 }
 
 resource "hyperfluid_rabbitmq" "mq" {
-  env  = data.hyperfluid_env.default.id
+  env  = data.hyperfluid_environment.default.id
   name = "tf-acc-ds-mq"
 }
 
 data "hyperfluid_rabbitmq" "by_name" {
-  env        = data.hyperfluid_env.default.id
+  env        = data.hyperfluid_environment.default.id
   name       = hyperfluid_rabbitmq.mq.name
   depends_on = [hyperfluid_rabbitmq.mq]
 }

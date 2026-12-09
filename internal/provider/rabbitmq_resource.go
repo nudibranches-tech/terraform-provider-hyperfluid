@@ -243,6 +243,14 @@ func (r *rabbitMQResource) Create(ctx context.Context, req resource.CreateReques
 		resp.Diagnostics.AddError("Failed to read broker after create", err.Error())
 		return
 	}
+	// Configured sizes are kept as written, as Update does: the platform may
+	// spell a size differently (`21G` read back in another unit).
+	if !plan.Replicas.IsUnknown() && !plan.Replicas.IsNull() {
+		state.Replicas = plan.Replicas
+	}
+	if !plan.Storage.IsUnknown() && !plan.Storage.IsNull() {
+		state.Storage = plan.Storage
+	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, state)...)
 }
 

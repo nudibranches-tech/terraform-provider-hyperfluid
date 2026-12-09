@@ -341,12 +341,12 @@ func TestAccRabbitMQResource(t *testing.T) {
 
 func testAccRabbitMQConfig(replicas int, storage, plugins string) string {
 	return `
-data "hyperfluid_env" "default" {
+data "hyperfluid_environment" "default" {
   name = "default"
 }
 
 resource "hyperfluid_rabbitmq" "mq" {
-  env      = data.hyperfluid_env.default.id
+  env      = data.hyperfluid_environment.default.id
   name     = "tf-acc-mq"
   replicas = ` + strconv.Itoa(replicas) + `
   storage  = "` + storage + `"
