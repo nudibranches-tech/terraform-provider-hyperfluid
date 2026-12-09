@@ -33,13 +33,13 @@ import (
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
-// rabbitmq_resource.go — managed RabbitMQ broker (ADR-0055). Connection is
+// rabbitmq_resource.go — managed RabbitMQ broker. Connection is
 // surfaced via host/ports + the secret-manager paths of the credentials the
 // platform generates (never the values).
 //
 // `image`, `replicas`, `storage` and `resources` are pinned only when set:
 // omitted, they stay null in state and the platform resolves its default at
-// reconcile time, so a bump of that default reaches the broker.
+// reconcile time, so a change of that default reaches the broker.
 
 var (
 	_ resource.Resource                = &rabbitMQResource{}
@@ -59,7 +59,7 @@ var rabbitMQPlugins = []string{
 	string(console.RabbitMqPluginMqtt),
 }
 
-// Mirrors the HfRabbitMq CRD's CEL rules.
+// Mirrors the platform's name and storage validation.
 var (
 	rabbitMQNameRe    = regexp.MustCompile(`^[a-z]([a-z0-9-]*[a-z0-9])?$`)
 	rabbitMQStorageRe = regexp.MustCompile(`^[1-9][0-9]*(Ki|Mi|Gi|Ti|Pi|k|M|G|T|P)?$`)
@@ -151,13 +151,13 @@ func (r *rabbitMQResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 			},
 			"name": schema.StringAttribute{
 				Required: true,
-				MarkdownDescription: fmt.Sprintf("Broker name (RFC 1035 label, at most %d characters). Changing this forces a new broker.",
+				MarkdownDescription: fmt.Sprintf("Broker name: lowercase letters, digits and hyphens, starting with a letter, at most %d characters. Changing this forces a new broker.",
 					rabbitMQNameMaxLen),
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Validators: []validator.String{
 					stringvalidator.LengthAtMost(rabbitMQNameMaxLen),
 					stringvalidator.RegexMatches(rabbitMQNameRe,
-						"must be an RFC 1035 label: lowercase letters, digits and hyphens, starting with a letter and ending with a letter or digit"),
+						"must use lowercase letters, digits and hyphens, start with a letter and end with a letter or digit"),
 				},
 			},
 			"replicas": schema.Int64Attribute{
@@ -173,11 +173,11 @@ func (r *rabbitMQResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 			},
 			"storage": schema.StringAttribute{
 				Optional: true, Computed: true,
-				MarkdownDescription: "Volume size per node, a whole Kubernetes quantity such as `\"20Gi\"`. Can only grow: a smaller value " +
+				MarkdownDescription: "Volume size per node, a whole-number size such as `\"20Gi\"` (units `Ki`, `Mi`, `Gi`, `Ti`, `Pi` or `k`, `M`, `G`, `T`, `P`). Can only grow: a smaller value " +
 					"is rejected at plan time. Omitted, the platform default applies and is never written into state; removing it after " +
 					"it was set keeps the current size.",
 				Validators: []validator.String{
-					stringvalidator.RegexMatches(rabbitMQStorageRe, "must be a whole Kubernetes quantity, e.g. \"20Gi\""),
+					stringvalidator.RegexMatches(rabbitMQStorageRe, "must be a whole-number size, e.g. \"20Gi\""),
 				},
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
@@ -197,13 +197,13 @@ func (r *rabbitMQResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 			"plugins": schema.SetAttribute{
 				ElementType: types.StringType, Optional: true, Computed: true,
 				MarkdownDescription: "Optional plugins to enable, from the allowlist: `" + strings.Join(rabbitMQPlugins, "`, `") + "`. " +
-					"The management, Prometheus and Kubernetes peer-discovery plugins are always on. Defaults to none.",
+					"The management, Prometheus and clustering plugins are always on. Defaults to none.",
 				Default:    setdefault.StaticValue(types.SetValueMust(types.StringType, []attr.Value{})),
 				Validators: []validator.Set{setvalidator.ValueStringsAre(stringvalidator.OneOf(rabbitMQPlugins...))},
 			},
 			"image": schema.StringAttribute{
 				Optional: true, Computed: true,
-				MarkdownDescription: "RabbitMQ container image. Omitted, the broker tracks the platform-pinned image, resolved at reconcile time, " +
+				MarkdownDescription: "RabbitMQ container image. Omitted, the broker follows the platform's current image, " +
 					"and this stays null; removing it after it was set keeps the current pin.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
@@ -277,6 +277,13 @@ func (r *rabbitMQResource) Create(ctx context.Context, req resource.CreateReques
 
 	if err := r.waitReady(ctx, id); err != nil {
 		resp.Diagnostics.AddError("Broker did not become ready", err.Error())
+		// Keep the broker in state so Terraform taints it rather than losing
+		// track of it: the next apply replaces it instead of hitting a name conflict.
+		if partial, rerr := r.readInto(ctx, id); rerr == nil {
+			resp.Diagnostics.Append(resp.State.Set(ctx, partial)...)
+		} else {
+			resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), id)...)
+		}
 		return
 	}
 	state, err := r.readInto(ctx, id)
@@ -333,6 +340,11 @@ func (r *rabbitMQResource) Update(ctx context.Context, req resource.UpdateReques
 		Image:       stringPtr(plan.Image),
 		Description: stringPtr(plan.Description),
 	}
+	// The API clears the description on an empty string; a left-out one is kept.
+	if plan.Description.IsNull() && !state.Description.IsNull() {
+		empty := ""
+		body.Description = &empty
+	}
 	if tags != nil {
 		body.Tags = &tags
 	}
@@ -347,7 +359,7 @@ func (r *rabbitMQResource) Update(ctx context.Context, req resource.UpdateReques
 		resp.Diagnostics.AddError("Failed to read broker after update", err.Error())
 		return
 	}
-	// In-place fields reflect the plan (the operator converges): a scale-up or
+	// In-place fields reflect the plan: a scale-up or
 	// a volume expansion is eventually consistent, so the read can still report
 	// the old value right after PATCH. Computed fields come from the read.
 	if !plan.Replicas.IsUnknown() && !plan.Replicas.IsNull() {
@@ -442,7 +454,7 @@ func (r *rabbitMQResource) readInto(ctx context.Context, id string) (rabbitMQMod
 	envID := b.HarborId.String()
 	envSlug, err := r.p.API.FindEnvSlug(ctx, r.p.OrgID, envID)
 	if err != nil {
-		return rabbitMQModel{}, fmt.Errorf("resolve environment %s: %w", envID, err)
+		return rabbitMQModel{}, fmt.Errorf("resolve environment %s: %v", envID, err)
 	}
 
 	tags, d := stringSliceToList(ctx, b.Tags)

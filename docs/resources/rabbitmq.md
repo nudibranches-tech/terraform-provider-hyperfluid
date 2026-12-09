@@ -48,16 +48,16 @@ output "amqp_uri_secret" {
 ### Required
 
 - `env` (String) Environment id the broker runs in. Changing this forces a new broker.
-- `name` (String) Broker name (RFC 1035 label, at most 59 characters). Changing this forces a new broker.
+- `name` (String) Broker name: lowercase letters, digits and hyphens, starting with a letter, at most 59 characters. Changing this forces a new broker.
 
 ### Optional
 
 - `description` (String) Free-form description.
-- `image` (String) RabbitMQ container image. Omitted, the broker tracks the platform-pinned image, resolved at reconcile time, and this stays null; removing it after it was set keeps the current pin.
-- `plugins` (Set of String) Optional plugins to enable, from the allowlist: `stream`, `shovel`, `federation`, `mqtt`. The management, Prometheus and Kubernetes peer-discovery plugins are always on. Defaults to none.
+- `image` (String) RabbitMQ container image. Omitted, the broker follows the platform's current image, and this stays null; removing it after it was set keeps the current pin.
+- `plugins` (Set of String) Optional plugins to enable, from the allowlist: `stream`, `shovel`, `federation`, `mqtt`. The management, Prometheus and clustering plugins are always on. Defaults to none.
 - `replicas` (Number) Number of broker nodes: `1`, `3` or `5`. Can only grow: a RabbitMQ cluster cannot be scaled down, so a lower value is rejected at plan time. Omitted, the platform default applies and is never written into state; removing it after it was set keeps the current node count.
 - `resources` (Attributes) CPU and memory requests and limits per node. Omitted, the platform default applies. Leaving `limits.cpu` unset avoids CPU throttling. (see [below for nested schema](#nestedatt--resources))
-- `storage` (String) Volume size per node, a whole Kubernetes quantity such as `"20Gi"`. Can only grow: a smaller value is rejected at plan time. Omitted, the platform default applies and is never written into state; removing it after it was set keeps the current size.
+- `storage` (String) Volume size per node, a whole-number size such as `"20Gi"` (units `Ki`, `Mi`, `Gi`, `Ti`, `Pi` or `k`, `M`, `G`, `T`, `P`). Can only grow: a smaller value is rejected at plan time. Omitted, the platform default applies and is never written into state; removing it after it was set keeps the current size.
 - `tags` (List of String) User-defined tags.
 
 ### Read-Only
