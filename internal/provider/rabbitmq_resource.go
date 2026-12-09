@@ -33,10 +33,6 @@ import (
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
-// rabbitmq_resource.go — managed RabbitMQ broker. Connection is
-// surfaced via host/ports + the secret-manager paths of the credentials the
-// platform generates (never the values).
-//
 // `image`, `replicas`, `storage` and `resources` are pinned only when set:
 // omitted, they stay null in state and the platform resolves its default at
 // reconcile time, so a change of that default reaches the broker.
@@ -210,7 +206,7 @@ func (r *rabbitMQResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 			"description": schema.StringAttribute{Optional: true, MarkdownDescription: "Free-form description."},
 			"tags": schema.ListAttribute{
 				ElementType: types.StringType, Optional: true, Computed: true,
-				MarkdownDescription: "User-defined tags.",
+				MarkdownDescription: "User-defined tags. Removing the attribute keeps the current tags; set `tags = []` to clear them.",
 			},
 
 			"host":                       computedStr("Broker host, once provisioned."),
