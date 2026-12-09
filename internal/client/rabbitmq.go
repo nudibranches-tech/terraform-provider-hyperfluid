@@ -76,8 +76,10 @@ func (c *Client) FindRabbitMQ(ctx context.Context, orgID, harborID, name string)
 	if resp.JSON200 == nil {
 		return "", ErrNotFound
 	}
+	// Matched on the slug, the broker's unique key in its environment. It equals
+	// the name for brokers created through the console or Terraform.
 	m, err := findByName(*resp.JSON200, name, func(x *console.HfRabbitMqResponse) string {
-		return x.Name
+		return x.Slug
 	})
 	if err != nil {
 		return "", err
