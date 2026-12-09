@@ -55,31 +55,6 @@ func (c *Client) GetRabbitMQ(ctx context.Context, orgID, brokerID string) (*cons
 	return resp.JSON200, nil
 }
 
-// GetRabbitMQSpec reads the broker's CRD spec view. It is the only shape that
-// carries `resources`; its `image` is the operator's resolved image, so it is
-// never used to populate the user's pinned `image`.
-func (c *Client) GetRabbitMQSpec(ctx context.Context, orgID, brokerID string) (*console.HfRabbitMqCrdSpecResponse, error) {
-	org, err := parseUUID("organization_id", orgID)
-	if err != nil {
-		return nil, err
-	}
-	broker, err := parseUUID("id", brokerID)
-	if err != nil {
-		return nil, err
-	}
-	resp, err := c.api.GetHfRabbitmqCrdWithResponse(ctx, org, broker)
-	if err != nil {
-		return nil, err
-	}
-	if err := statusErr("get rabbitmq broker spec", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: get rabbitmq broker spec: empty response")
-	}
-	return resp.JSON200, nil
-}
-
 // FindRabbitMQ resolves a broker's id by name within an environment, or
 // ErrNotFound. Backs the data source.
 func (c *Client) FindRabbitMQ(ctx context.Context, orgID, harborID, name string) (string, error) {

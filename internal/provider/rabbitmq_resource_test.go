@@ -189,25 +189,19 @@ func TestRabbitMQNameAndEnvForceReplacement(t *testing.T) {
 			t.Errorf("changing %s does not force a new broker", attr)
 		}
 	}
-	for _, attr := range []string{"storage", "image"} {
+	for _, attr := range []string{"storage"} {
 		if requiresReplaceString(t, s, path.Root(attr), types.StringValue("1Gi"), types.StringValue("2Gi")) {
 			t.Errorf("changing %s forces a new broker", attr)
 		}
 	}
 }
 
-// The platform resolves an omitted image at reconcile time: the provider must
-// never put a default into the configuration it sends.
-func TestRabbitMQImageHasNoDefault(t *testing.T) {
+// An omitted size follows the platform default: the provider must never put a
+// default into the configuration it sends.
+func TestRabbitMQSizesHaveNoDefault(t *testing.T) {
 	s := resourceSchema(t, NewRabbitMQResource()).Schema
-	for _, name := range []string{"image", "storage"} {
-		a, ok := s.Attributes[name].(schema.StringAttribute)
-		if !ok {
-			t.Fatalf("%s is not a string attribute", name)
-		}
-		if a.Default != nil {
-			t.Errorf("%s declares a default", name)
-		}
+	if a, ok := s.Attributes["storage"].(schema.StringAttribute); !ok || a.Default != nil {
+		t.Error("storage declares a default")
 	}
 	if a, ok := s.Attributes["replicas"].(schema.Int64Attribute); !ok || a.Default != nil {
 		t.Error("replicas declares a default")
@@ -253,28 +247,41 @@ func TestRabbitMQReady(t *testing.T) {
 	}
 }
 
-func TestRabbitMQResourcesRoundTrip(t *testing.T) {
+// The broker image and its CPU and memory are the platform's to manage, as in
+// the console's broker form.
+func TestRabbitMQExposesNoPlatformManagedFields(t *testing.T) {
+	s := resourceSchema(t, NewRabbitMQResource()).Schema
+	for _, name := range []string{"image", "resources"} {
+		if _, ok := s.Attributes[name]; ok {
+			t.Errorf("resource exposes %q", name)
+		}
+	}
+}
+
+func TestRabbitMQTagsClearOnRemove(t *testing.T) {
 	ctx := context.Background()
-	cpu, mem := "500m", "1Gi"
-	in := &console.ResourceRequirementsSpec{Requests: &console.ResourceSpec{Cpu: &cpu, Memory: &mem}}
-
-	obj, d := rabbitMQResourcesToObject(in)
-	if d.HasError() {
-		t.Fatalf("to object: %v", d)
+	null := types.ListNull(types.StringType)
+	empty := types.ListValueMust(types.StringType, []attr.Value{})
+	set := types.ListValueMust(types.StringType, []attr.Value{types.StringValue("x")})
+	unknown := types.ListUnknown(types.StringType)
+	cases := []struct {
+		name                string
+		config, state, plan types.List
+		want                types.List
+	}{
+		{"removed tags clear", null, set, unknown, empty},
+		{"no tags stay quiet", null, empty, unknown, empty},
+		{"configured tags win", set, empty, set, set},
+		{"create has no state", null, null, unknown, unknown},
 	}
-	out, d := rabbitMQResourcesFrom(ctx, obj)
-	if d.HasError() {
-		t.Fatalf("from object: %v", d)
-	}
-	if out.Limits != nil {
-		t.Errorf("limits = %+v, want nil", out.Limits)
-	}
-	if out.Requests == nil || *out.Requests.Cpu != cpu || *out.Requests.Memory != mem {
-		t.Errorf("requests = %+v, want cpu %s memory %s", out.Requests, cpu, mem)
-	}
-
-	if obj, _ := rabbitMQResourcesToObject(nil); !obj.IsNull() {
-		t.Error("absent resources do not map to null")
+	for _, c := range cases {
+		resp := &planmodifier.ListResponse{PlanValue: c.plan}
+		rabbitMQTagsClearOnRemove{}.PlanModifyList(ctx, planmodifier.ListRequest{
+			ConfigValue: c.config, StateValue: c.state, PlanValue: c.plan,
+		}, resp)
+		if !resp.PlanValue.Equal(c.want) {
+			t.Errorf("%s: plan = %s, want %s", c.name, resp.PlanValue, c.want)
+		}
 	}
 }
 
@@ -308,7 +315,6 @@ func TestAccRabbitMQResource(t *testing.T) {
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("hyperfluid_rabbitmq.mq", "name", "tf-acc-mq"),
 					resource.TestCheckResourceAttr("hyperfluid_rabbitmq.mq", "replicas", "1"),
-					resource.TestCheckNoResourceAttr("hyperfluid_rabbitmq.mq", "image"),
 					resource.TestCheckResourceAttrSet("hyperfluid_rabbitmq.mq", "host"),
 					resource.TestCheckResourceAttrSet("hyperfluid_rabbitmq.mq", "amqp_port"),
 					resource.TestCheckResourceAttrSet("hyperfluid_rabbitmq.mq", "amqp_uri_secret_name"),

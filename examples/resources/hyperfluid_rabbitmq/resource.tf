@@ -1,23 +1,15 @@
-data "hyperfluid_env" "default" {
+data "hyperfluid_environment" "default" {
   name = "default"
 }
 
 resource "hyperfluid_rabbitmq" "orders" {
-  env      = data.hyperfluid_env.default.id
-  name     = "orders"
-  replicas = 3      # 1, 3 or 5; can only grow
-  storage  = "20Gi" # per node; can only grow
-  plugins  = ["stream", "shovel"]
-
-  resources = {
-    requests = {
-      cpu    = "500m"
-      memory = "1Gi"
-    }
-    limits = {
-      memory = "2Gi"
-    }
-  }
+  env         = data.hyperfluid_environment.default.id
+  name        = "orders"
+  replicas    = 3      # 1, 3 or 5; can only grow
+  storage     = "20Gi" # per node; can only grow
+  plugins     = ["stream", "shovel"]
+  description = "Order events"
+  tags        = ["orders"]
 }
 
 # Credentials live in the secret manager; the provider only exposes their

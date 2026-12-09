@@ -13,26 +13,18 @@ A managed RabbitMQ broker. The platform generates its credentials and stores the
 ## Example Usage
 
 ```terraform
-data "hyperfluid_env" "default" {
+data "hyperfluid_environment" "default" {
   name = "default"
 }
 
 resource "hyperfluid_rabbitmq" "orders" {
-  env      = data.hyperfluid_env.default.id
-  name     = "orders"
-  replicas = 3      # 1, 3 or 5; can only grow
-  storage  = "20Gi" # per node; can only grow
-  plugins  = ["stream", "shovel"]
-
-  resources = {
-    requests = {
-      cpu    = "500m"
-      memory = "1Gi"
-    }
-    limits = {
-      memory = "2Gi"
-    }
-  }
+  env         = data.hyperfluid_environment.default.id
+  name        = "orders"
+  replicas    = 3      # 1, 3 or 5; can only grow
+  storage     = "20Gi" # per node; can only grow
+  plugins     = ["stream", "shovel"]
+  description = "Order events"
+  tags        = ["orders"]
 }
 
 # Credentials live in the secret manager; the provider only exposes their
@@ -53,12 +45,10 @@ output "amqp_uri_secret" {
 ### Optional
 
 - `description` (String) Free-form description.
-- `image` (String) RabbitMQ container image. Omitted, the broker follows the platform's current image, and this stays null; removing it after it was set keeps the current pin.
 - `plugins` (Set of String) Optional plugins to enable, from the allowlist: `stream`, `shovel`, `federation`, `mqtt`. The management, Prometheus and clustering plugins are always on. Defaults to none.
 - `replicas` (Number) Number of broker nodes: `1`, `3` or `5`. Can only grow: a RabbitMQ cluster cannot be scaled down, so a lower value is rejected at plan time. Omitted, the platform default applies and is never written into state; removing it after it was set keeps the current node count.
-- `resources` (Attributes) CPU and memory requests and limits per node. Omitted, the platform default applies. Leaving `limits.cpu` unset avoids CPU throttling. (see [below for nested schema](#nestedatt--resources))
 - `storage` (String) Volume size per node, a whole-number size such as `"20Gi"` (units `Ki`, `Mi`, `Gi`, `Ti`, `Pi` or `k`, `M`, `G`, `T`, `P`). Can only grow: a smaller value is rejected at plan time. Omitted, the platform default applies and is never written into state; removing it after it was set keeps the current size.
-- `tags` (List of String) User-defined tags. Removing the attribute keeps the current tags; set `tags = []` to clear them.
+- `tags` (List of String) User-defined tags. Removing the attribute clears them.
 
 ### Read-Only
 
@@ -72,31 +62,6 @@ output "amqp_uri_secret" {
 - `phase` (String) Current lifecycle phase.
 - `slug` (String) Derived slug.
 - `username_secret_name` (String) Secret-manager name of the broker username (reference it with `secret:<name>`).
-
-<a id="nestedatt--resources"></a>
-### Nested Schema for `resources`
-
-Optional:
-
-- `limits` (Attributes) Resource limits. (see [below for nested schema](#nestedatt--resources--limits))
-- `requests` (Attributes) Resource requests. (see [below for nested schema](#nestedatt--resources--requests))
-
-<a id="nestedatt--resources--limits"></a>
-### Nested Schema for `resources.limits`
-
-Optional:
-
-- `cpu` (String) CPU quantity, e.g. `"500m"` or `"1"`.
-- `memory` (String) Memory quantity, e.g. `"1Gi"`.
-
-
-<a id="nestedatt--resources--requests"></a>
-### Nested Schema for `resources.requests`
-
-Optional:
-
-- `cpu` (String) CPU quantity, e.g. `"500m"` or `"1"`.
-- `memory` (String) Memory quantity, e.g. `"1Gi"`.
 
 ## Import
 

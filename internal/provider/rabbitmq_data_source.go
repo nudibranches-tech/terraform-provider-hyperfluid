@@ -38,34 +38,15 @@ func (d *rabbitMQDataSource) Schema(_ context.Context, _ datasource.SchemaReques
 	cs := func(desc string) schema.StringAttribute {
 		return schema.StringAttribute{Computed: true, MarkdownDescription: desc}
 	}
-	quantity := func(desc string) schema.SingleNestedAttribute {
-		return schema.SingleNestedAttribute{
-			Computed:            true,
-			MarkdownDescription: desc,
-			Attributes: map[string]schema.Attribute{
-				"cpu":    cs("CPU quantity."),
-				"memory": cs("Memory quantity."),
-			},
-		}
-	}
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Look up an existing RabbitMQ broker by name within an environment.",
 		Attributes: map[string]schema.Attribute{
-			"env":      schema.StringAttribute{Required: true, MarkdownDescription: "Environment id the broker runs in."},
-			"name":     schema.StringAttribute{Required: true, MarkdownDescription: "Broker name."},
-			"id":       cs("Broker id."),
-			"replicas": schema.Int64Attribute{Computed: true, MarkdownDescription: "Pinned node count; null when the broker tracks the platform default."},
-			"storage":  cs("Pinned volume size per node; null when the broker tracks the platform default."),
-			"resources": schema.SingleNestedAttribute{
-				Computed:            true,
-				MarkdownDescription: "Pinned CPU and memory requests and limits per node; null when the broker tracks the platform default.",
-				Attributes: map[string]schema.Attribute{
-					"requests": quantity("Resource requests."),
-					"limits":   quantity("Resource limits."),
-				},
-			},
+			"env":                        schema.StringAttribute{Required: true, MarkdownDescription: "Environment id the broker runs in."},
+			"name":                       schema.StringAttribute{Required: true, MarkdownDescription: "Broker name."},
+			"id":                         cs("Broker id."),
+			"replicas":                   schema.Int64Attribute{Computed: true, MarkdownDescription: "Pinned node count; null when the broker tracks the platform default."},
+			"storage":                    cs("Pinned volume size per node; null when the broker tracks the platform default."),
 			"plugins":                    schema.SetAttribute{ElementType: types.StringType, Computed: true, MarkdownDescription: "Enabled optional plugins."},
-			"image":                      cs("Pinned image; null when the broker tracks the platform default."),
 			"description":                cs("Free-form description."),
 			"tags":                       schema.ListAttribute{ElementType: types.StringType, Computed: true, MarkdownDescription: "User-defined tags."},
 			"host":                       cs("Connection host."),
@@ -114,7 +95,7 @@ func (d *rabbitMQDataSource) Read(ctx context.Context, req datasource.ReadReques
 
 	// Reuse the resource's mapper (it only needs the API client) so the model
 	// mapping lives in one place.
-	state, err := (&rabbitMQResource{p: d.p}).readInto(ctx, id)
+	state, err := (&rabbitMQResource{p: d.p}).readInto(ctx, id, nil)
 	if err != nil {
 		resp.Diagnostics.AddError("Failed to read RabbitMQ broker", err.Error())
 		return

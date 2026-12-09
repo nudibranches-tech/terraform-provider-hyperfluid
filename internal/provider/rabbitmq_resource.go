@@ -21,21 +21,19 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
-// `image`, `replicas`, `storage` and `resources` are pinned only when set:
-// omitted, they stay null in state and the platform resolves its default at
-// reconcile time, so a change of that default reaches the broker.
+// The resource carries what the console's broker form offers. `replicas` and
+// `storage` are pinned only when set: omitted, they stay null in state and the
+// platform default applies, so a later change of that default reaches the broker.
 
 var (
 	_ resource.Resource                = &rabbitMQResource{}
@@ -77,9 +75,7 @@ type rabbitMQModel struct {
 	Name        types.String `tfsdk:"name"`
 	Replicas    types.Int64  `tfsdk:"replicas"`
 	Storage     types.String `tfsdk:"storage"`
-	Resources   types.Object `tfsdk:"resources"`
 	Plugins     types.Set    `tfsdk:"plugins"`
-	Image       types.String `tfsdk:"image"`
 	Description types.String `tfsdk:"description"`
 	Tags        types.List   `tfsdk:"tags"`
 
@@ -95,17 +91,6 @@ type rabbitMQModel struct {
 	ManagementURISecretName types.String `tfsdk:"management_uri_secret_name"`
 }
 
-var (
-	rabbitMQQuantityAttrTypes = map[string]attr.Type{
-		"cpu":    types.StringType,
-		"memory": types.StringType,
-	}
-	rabbitMQResourcesAttrTypes = map[string]attr.Type{
-		"requests": types.ObjectType{AttrTypes: rabbitMQQuantityAttrTypes},
-		"limits":   types.ObjectType{AttrTypes: rabbitMQQuantityAttrTypes},
-	}
-)
-
 func (r *rabbitMQResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = req.ProviderTypeName + "_rabbitmq"
 }
@@ -120,16 +105,6 @@ func (r *rabbitMQResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 		return schema.StringAttribute{
 			Computed: true, MarkdownDescription: desc,
 			PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-		}
-	}
-	quantity := func(desc string) schema.SingleNestedAttribute {
-		return schema.SingleNestedAttribute{
-			Optional:            true,
-			MarkdownDescription: desc,
-			Attributes: map[string]schema.Attribute{
-				"cpu":    schema.StringAttribute{Optional: true, MarkdownDescription: "CPU quantity, e.g. `\"500m\"` or `\"1\"`."},
-				"memory": schema.StringAttribute{Optional: true, MarkdownDescription: "Memory quantity, e.g. `\"1Gi\"`."},
-			},
 		}
 	}
 	resp.Schema = schema.Schema{
@@ -180,16 +155,6 @@ func (r *rabbitMQResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 					rabbitMQStorageNoShrink{},
 				},
 			},
-			"resources": schema.SingleNestedAttribute{
-				Optional: true, Computed: true,
-				MarkdownDescription: "CPU and memory requests and limits per node. Omitted, the platform default applies. " +
-					"Leaving `limits.cpu` unset avoids CPU throttling.",
-				Attributes: map[string]schema.Attribute{
-					"requests": quantity("Resource requests."),
-					"limits":   quantity("Resource limits."),
-				},
-				PlanModifiers: []planmodifier.Object{objectplanmodifier.UseStateForUnknown()},
-			},
 			"plugins": schema.SetAttribute{
 				ElementType: types.StringType, Optional: true, Computed: true,
 				MarkdownDescription: "Optional plugins to enable, from the allowlist: `" + strings.Join(rabbitMQPlugins, "`, `") + "`. " +
@@ -197,16 +162,11 @@ func (r *rabbitMQResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 				Default:    setdefault.StaticValue(types.SetValueMust(types.StringType, []attr.Value{})),
 				Validators: []validator.Set{setvalidator.ValueStringsAre(stringvalidator.OneOf(rabbitMQPlugins...))},
 			},
-			"image": schema.StringAttribute{
-				Optional: true, Computed: true,
-				MarkdownDescription: "RabbitMQ container image. Omitted, the broker follows the platform's current image, " +
-					"and this stays null; removing it after it was set keeps the current pin.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-			},
 			"description": schema.StringAttribute{Optional: true, MarkdownDescription: "Free-form description."},
 			"tags": schema.ListAttribute{
 				ElementType: types.StringType, Optional: true, Computed: true,
-				MarkdownDescription: "User-defined tags. Removing the attribute keeps the current tags; set `tags = []` to clear them.",
+				MarkdownDescription: "User-defined tags. Removing the attribute clears them.",
+				PlanModifiers:       []planmodifier.List{rabbitMQTagsClearOnRemove{}},
 			},
 
 			"host":                       computedStr("Broker host, once provisioned."),
@@ -245,8 +205,6 @@ func (r *rabbitMQResource) Create(ctx context.Context, req resource.CreateReques
 	resp.Diagnostics.Append(d...)
 	plugins, d := rabbitMQPluginsFrom(ctx, plan.Plugins)
 	resp.Diagnostics.Append(d...)
-	resources, d := rabbitMQResourcesFrom(ctx, plan.Resources)
-	resp.Diagnostics.Append(d...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -255,9 +213,7 @@ func (r *rabbitMQResource) Create(ctx context.Context, req resource.CreateReques
 		Name:        plan.Name.ValueString(),
 		Replicas:    int32PtrFromInt64(plan.Replicas),
 		Storage:     stringPtr(plan.Storage),
-		Resources:   resources,
 		Plugins:     plugins,
-		Image:       stringPtr(plan.Image),
 		Description: stringPtr(plan.Description),
 	}
 	if tags != nil {
@@ -275,14 +231,14 @@ func (r *rabbitMQResource) Create(ctx context.Context, req resource.CreateReques
 		resp.Diagnostics.AddError("Broker did not become ready", err.Error())
 		// Keep the broker in state so Terraform taints it rather than losing
 		// track of it: the next apply replaces it instead of hitting a name conflict.
-		if partial, rerr := r.readInto(ctx, id); rerr == nil {
+		if partial, rerr := r.readInto(ctx, id, nil); rerr == nil {
 			resp.Diagnostics.Append(resp.State.Set(ctx, partial)...)
 		} else {
 			resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), id)...)
 		}
 		return
 	}
-	state, err := r.readInto(ctx, id)
+	state, err := r.readInto(ctx, id, nil)
 	if err != nil {
 		resp.Diagnostics.AddError("Failed to read broker after create", err.Error())
 		return
@@ -296,7 +252,7 @@ func (r *rabbitMQResource) Read(ctx context.Context, req resource.ReadRequest, r
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	state, err := r.readInto(ctx, prior.ID.ValueString())
+	state, err := r.readInto(ctx, prior.ID.ValueString(), &prior)
 	if errors.Is(err, client.ErrNotFound) {
 		resp.State.RemoveResource(ctx)
 		return
@@ -309,9 +265,10 @@ func (r *rabbitMQResource) Read(ctx context.Context, req resource.ReadRequest, r
 }
 
 func (r *rabbitMQResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var plan, state rabbitMQModel
+	var plan, state, config rabbitMQModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -320,26 +277,26 @@ func (r *rabbitMQResource) Update(ctx context.Context, req resource.UpdateReques
 	resp.Diagnostics.Append(d...)
 	plugins, d := rabbitMQPluginsFrom(ctx, plan.Plugins)
 	resp.Diagnostics.Append(d...)
-	resources, d := rabbitMQResourcesFrom(ctx, plan.Resources)
-	resp.Diagnostics.Append(d...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	// A null field is left out of the PATCH, which keeps the broker's current
-	// value: the API cannot unpin a field once set.
+	// Sizes come from the configuration, not the plan: the plan carries state
+	// values for omitted ones, and sending those would pin them. An omitted
+	// size keeps the broker's current value, as the API cannot unpin one.
 	body := console.PatchHfRabbitMqCrdRequestBody{
-		Replicas:    int32PtrFromInt64(plan.Replicas),
-		Storage:     stringPtr(plan.Storage),
-		Resources:   resources,
+		Replicas:    int32PtrFromInt64(config.Replicas),
+		Storage:     stringPtr(config.Storage),
 		Plugins:     plugins,
-		Image:       stringPtr(plan.Image),
 		Description: stringPtr(plan.Description),
 	}
 	// The API clears the description on an empty string; a left-out one is kept.
 	if plan.Description.IsNull() && !state.Description.IsNull() {
 		empty := ""
 		body.Description = &empty
+	}
+	if tags == nil && !plan.Tags.IsNull() && !plan.Tags.IsUnknown() {
+		tags = []string{}
 	}
 	if tags != nil {
 		body.Tags = &tags
@@ -350,7 +307,7 @@ func (r *rabbitMQResource) Update(ctx context.Context, req resource.UpdateReques
 		resp.Diagnostics.AddError("Failed to update RabbitMQ broker", err.Error())
 		return
 	}
-	newState, err := r.readInto(ctx, id)
+	newState, err := r.readInto(ctx, id, &state)
 	if err != nil {
 		resp.Diagnostics.AddError("Failed to read broker after update", err.Error())
 		return
@@ -363,12 +320,6 @@ func (r *rabbitMQResource) Update(ctx context.Context, req resource.UpdateReques
 	}
 	if !plan.Storage.IsUnknown() && !plan.Storage.IsNull() {
 		newState.Storage = plan.Storage
-	}
-	if !plan.Resources.IsUnknown() && !plan.Resources.IsNull() {
-		newState.Resources = plan.Resources
-	}
-	if !plan.Image.IsUnknown() && !plan.Image.IsNull() {
-		newState.Image = plan.Image
 	}
 	if !plan.Plugins.IsUnknown() {
 		newState.Plugins = plan.Plugins
@@ -437,20 +388,30 @@ func rabbitMQReady(b *console.HfRabbitMqResponse) (bool, error) {
 	}
 }
 
-func (r *rabbitMQResource) readInto(ctx context.Context, id string) (rabbitMQModel, error) {
+// readInto maps a broker into the model. With prior state, the secret names are
+// kept from it: they derive from the environment and the name, which both force
+// a new broker, so a refresh does not need to look the environment up again.
+func (r *rabbitMQResource) readInto(ctx context.Context, id string, prior *rabbitMQModel) (rabbitMQModel, error) {
 	b, err := r.p.API.GetRabbitMQ(ctx, r.p.OrgID, id)
 	if err != nil {
 		return rabbitMQModel{}, err
 	}
-	// `resources` is only carried by the CRD spec view.
-	spec, err := r.p.API.GetRabbitMQSpec(ctx, r.p.OrgID, id)
-	if err != nil {
-		return rabbitMQModel{}, err
-	}
 	envID := b.HarborId.String()
-	envSlug, err := r.p.API.FindEnvSlug(ctx, r.p.OrgID, envID)
-	if err != nil {
-		return rabbitMQModel{}, fmt.Errorf("resolve environment %s: %v", envID, err)
+	var secrets rabbitMQSecrets
+	if prior != nil && prior.Env.ValueString() == envID && prior.Slug.ValueString() == b.Slug &&
+		prior.UsernameSecretName.ValueString() != "" {
+		secrets = rabbitMQSecrets{
+			username:      prior.UsernameSecretName.ValueString(),
+			password:      prior.PasswordSecretName.ValueString(),
+			amqpURI:       prior.AmqpURISecretName.ValueString(),
+			managementURI: prior.ManagementURISecretName.ValueString(),
+		}
+	} else {
+		envSlug, err := r.p.API.FindEnvSlug(ctx, r.p.OrgID, envID)
+		if err != nil {
+			return rabbitMQModel{}, fmt.Errorf("resolve environment %s: %v", envID, err)
+		}
+		secrets = rabbitMQSecretNames(envSlug, b.Slug)
 	}
 
 	tags, d := stringSliceToList(ctx, b.Tags)
@@ -461,11 +422,6 @@ func (r *rabbitMQResource) readInto(ctx context.Context, id string) (rabbitMQMod
 	if d.HasError() {
 		return rabbitMQModel{}, errors.New("failed to convert plugins")
 	}
-	resources, d := rabbitMQResourcesToObject(spec.Resources)
-	if d.HasError() {
-		return rabbitMQModel{}, errors.New("failed to convert resources")
-	}
-	secrets := rabbitMQSecretNames(envSlug, b.Slug)
 
 	return rabbitMQModel{
 		ID:                      types.StringValue(id),
@@ -473,9 +429,7 @@ func (r *rabbitMQResource) readInto(ctx context.Context, id string) (rabbitMQMod
 		Name:                    types.StringValue(b.Name),
 		Replicas:                optInt64FromInt32(b.Replicas),
 		Storage:                 optString(b.Storage),
-		Resources:               resources,
 		Plugins:                 plugins,
-		Image:                   optString(b.Image),
 		Description:             optString(b.Description),
 		Tags:                    tags,
 		Host:                    optString(b.Host),
@@ -494,7 +448,7 @@ type rabbitMQSecrets struct {
 	username, password, amqpURI, managementURI string
 }
 
-// rabbitMQSecretNames returns the secret-manager names the operator publishes a
+// rabbitMQSecretNames returns the secret-manager names the platform publishes a
 // broker's credentials under: `<env-slug>/hf-rabbitmq/<broker-slug>/<field>`.
 func rabbitMQSecretNames(envSlug, brokerSlug string) rabbitMQSecrets {
 	base := envSlug + "/hf-rabbitmq/" + brokerSlug + "/"
@@ -531,52 +485,7 @@ func rabbitMQPluginsToSet(ctx context.Context, plugins []console.RabbitMqPlugin)
 	return types.SetValueFrom(ctx, types.StringType, names)
 }
 
-func rabbitMQResourcesFrom(ctx context.Context, o types.Object) (*console.ResourceRequirementsSpec, diag.Diagnostics) {
-	if o.IsNull() || o.IsUnknown() {
-		return nil, nil
-	}
-	var diags diag.Diagnostics
-	quantity := func(name string) *console.ResourceSpec {
-		v, ok := o.Attributes()[name].(basetypes.ObjectValue)
-		if !ok || v.IsNull() || v.IsUnknown() {
-			return nil
-		}
-		var q struct {
-			CPU    types.String `tfsdk:"cpu"`
-			Memory types.String `tfsdk:"memory"`
-		}
-		diags.Append(v.As(ctx, &q, basetypes.ObjectAsOptions{})...)
-		return &console.ResourceSpec{Cpu: stringPtr(q.CPU), Memory: stringPtr(q.Memory)}
-	}
-	out := &console.ResourceRequirementsSpec{Requests: quantity("requests"), Limits: quantity("limits")}
-	return out, diags
-}
-
-func rabbitMQResourcesToObject(spec *console.ResourceRequirementsSpec) (types.Object, diag.Diagnostics) {
-	if spec == nil {
-		return types.ObjectNull(rabbitMQResourcesAttrTypes), nil
-	}
-	var diags diag.Diagnostics
-	quantity := func(q *console.ResourceSpec) types.Object {
-		if q == nil {
-			return types.ObjectNull(rabbitMQQuantityAttrTypes)
-		}
-		v, d := types.ObjectValue(rabbitMQQuantityAttrTypes, map[string]attr.Value{
-			"cpu":    optString(q.Cpu),
-			"memory": optString(q.Memory),
-		})
-		diags.Append(d...)
-		return v
-	}
-	v, d := types.ObjectValue(rabbitMQResourcesAttrTypes, map[string]attr.Value{
-		"requests": quantity(spec.Requests),
-		"limits":   quantity(spec.Limits),
-	})
-	diags.Append(d...)
-	return v, diags
-}
-
-// parseRabbitMQStorageBytes parses the whole Kubernetes quantities the CRD
+// parseRabbitMQStorageBytes parses the whole sizes the platform
 // accepts (`20Gi`, `500M`, `1073741824`) into bytes, as the platform does to
 // refuse a shrink. ok is false for anything else.
 func parseRabbitMQStorageBytes(s string) (*big.Int, bool) {
@@ -659,4 +568,28 @@ func (rabbitMQStorageNoShrink) PlanModifyString(_ context.Context, req planmodif
 			fmt.Sprintf("storage cannot go from %s to %s: volumes can only grow. Keep %s or more, or replace the broker.",
 				prev, next, prev))
 	}
+}
+
+// rabbitMQTagsClearOnRemove plans an empty list when `tags` is removed from the
+// configuration, so the update clears them; with no tags in state, it keeps the
+// state value instead of an unknown.
+type rabbitMQTagsClearOnRemove struct{}
+
+func (rabbitMQTagsClearOnRemove) Description(context.Context) string {
+	return "removing tags from the configuration clears them"
+}
+
+func (m rabbitMQTagsClearOnRemove) MarkdownDescription(ctx context.Context) string {
+	return m.Description(ctx)
+}
+
+func (rabbitMQTagsClearOnRemove) PlanModifyList(_ context.Context, req planmodifier.ListRequest, resp *planmodifier.ListResponse) {
+	if !req.ConfigValue.IsNull() || req.StateValue.IsNull() {
+		return
+	}
+	if len(req.StateValue.Elements()) > 0 {
+		resp.PlanValue = types.ListValueMust(types.StringType, []attr.Value{})
+		return
+	}
+	resp.PlanValue = req.StateValue
 }

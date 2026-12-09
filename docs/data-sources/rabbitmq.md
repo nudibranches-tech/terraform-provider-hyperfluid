@@ -13,12 +13,12 @@ Look up an existing RabbitMQ broker by name within an environment.
 ## Example Usage
 
 ```terraform
-data "hyperfluid_env" "default" {
+data "hyperfluid_environment" "default" {
   name = "default"
 }
 
 data "hyperfluid_rabbitmq" "orders" {
-  env  = data.hyperfluid_env.default.id
+  env  = data.hyperfluid_environment.default.id
   name = "orders"
 }
 
@@ -42,40 +42,13 @@ output "broker_endpoint" {
 - `description` (String) Free-form description.
 - `host` (String) Connection host.
 - `id` (String) Broker id.
-- `image` (String) Pinned image; null when the broker tracks the platform default.
 - `management_port` (Number) Management (HTTP API) port.
 - `management_uri_secret_name` (String) Secret-manager name of the management API URI.
 - `password_secret_name` (String) Secret-manager name of the broker password.
 - `phase` (String) Current lifecycle phase.
 - `plugins` (Set of String) Enabled optional plugins.
 - `replicas` (Number) Pinned node count; null when the broker tracks the platform default.
-- `resources` (Attributes) Pinned CPU and memory requests and limits per node; null when the broker tracks the platform default. (see [below for nested schema](#nestedatt--resources))
 - `slug` (String) Derived slug.
 - `storage` (String) Pinned volume size per node; null when the broker tracks the platform default.
 - `tags` (List of String) User-defined tags.
 - `username_secret_name` (String) Secret-manager name of the broker username.
-
-<a id="nestedatt--resources"></a>
-### Nested Schema for `resources`
-
-Read-Only:
-
-- `limits` (Attributes) Resource limits. (see [below for nested schema](#nestedatt--resources--limits))
-- `requests` (Attributes) Resource requests. (see [below for nested schema](#nestedatt--resources--requests))
-
-<a id="nestedatt--resources--limits"></a>
-### Nested Schema for `resources.limits`
-
-Read-Only:
-
-- `cpu` (String) CPU quantity.
-- `memory` (String) Memory quantity.
-
-
-<a id="nestedatt--resources--requests"></a>
-### Nested Schema for `resources.requests`
-
-Read-Only:
-
-- `cpu` (String) CPU quantity.
-- `memory` (String) Memory quantity.
