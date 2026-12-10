@@ -21,3 +21,9 @@ output-options:
   # distinct suffix the generated per-operation response wrappers collide with
   # them. We reference methods + fields, never these wrapper type names.
   response-type-suffix: HTTPResp
+  # Keep `omitempty` on optional nullable fields. Without it a nil pointer is sent
+  # as `null`, which a PATCH reads as "clear this field" instead of "leave it".
+  struct-tags:
+    tags:
+      - name: json
+        template: '{{.FieldName}}{{if or .OmitEmpty .IsOptional}},omitempty{{end}}{{if .OmitZero}},omitzero{{end}}'
