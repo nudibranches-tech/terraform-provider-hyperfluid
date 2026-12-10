@@ -8,7 +8,7 @@ on:
 
 jobs:
   lock:
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     steps:
       # NOTE: When TSCCR updates the GitHub action version, update the template workflow file to avoid drift:
       # https://github.com/hashicorp/terraform-devex-repos/blob/main/modules/repo/workflows/lock.tftpl
