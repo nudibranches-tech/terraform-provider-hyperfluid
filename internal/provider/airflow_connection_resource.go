@@ -72,8 +72,8 @@ const (
 // the S3 verbs of a scoped object-store identity for a bucket one. A Trino
 // connection has no answer at all — see permission_level's ConflictsWith.
 var airflowPermissionLevels = []string{
-	string(console.PermissionLevelViewer),
-	string(console.PermissionLevelEditor),
+	string(console.AirflowConnectionPermissionLevelViewer),
+	string(console.AirflowConnectionPermissionLevelEditor),
 }
 
 // The catalog rules, mirrored from the CRD's own CEL validations
@@ -386,7 +386,7 @@ func (r *airflowConnectionResource) Create(ctx context.Context, req resource.Cre
 	// why it goes through a converter that keeps null null rather than through a
 	// zero value.
 	if level := stringPtr(plan.PermissionLevel); level != nil {
-		body.PermissionLevel = ptr(console.PermissionLevel(*level))
+		body.PermissionLevel = ptr(console.AirflowConnectionPermissionLevel(*level))
 	}
 
 	created, err := r.p.API.CreateAirflowConnection(ctx, r.p.OrgID, airflowID, body)
@@ -500,7 +500,7 @@ func (r *airflowConnectionResource) Update(ctx context.Context, req resource.Upd
 	// the configuration — so this stays absent rather than having to be cleared.
 	if !plan.PermissionLevel.Equal(state.PermissionLevel) {
 		if level := stringPtr(plan.PermissionLevel); level != nil {
-			body.PermissionLevel = ptr(console.PermissionLevel(*level))
+			body.PermissionLevel = ptr(console.AirflowConnectionPermissionLevel(*level))
 		}
 	}
 

@@ -202,6 +202,24 @@ func (e AiUsagePrincipalType) Valid() bool {
 	}
 }
 
+// Defines values for AirflowConnectionPermissionLevel.
+const (
+	AirflowConnectionPermissionLevelEditor AirflowConnectionPermissionLevel = "editor"
+	AirflowConnectionPermissionLevelViewer AirflowConnectionPermissionLevel = "viewer"
+)
+
+// Valid indicates whether the value is a known member of the AirflowConnectionPermissionLevel enum.
+func (e AirflowConnectionPermissionLevel) Valid() bool {
+	switch e {
+	case AirflowConnectionPermissionLevelEditor:
+		return true
+	case AirflowConnectionPermissionLevelViewer:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AirflowLinkKind.
 const (
 	AirflowLinkKindContainerApp      AirflowLinkKind = "ContainerApp"
@@ -5642,6 +5660,7 @@ func (e PermissionKey) Valid() bool {
 const (
 	PermissionLevelEditor PermissionLevel = "editor"
 	PermissionLevelViewer PermissionLevel = "viewer"
+	PermissionLevelWriter PermissionLevel = "writer"
 )
 
 // Valid indicates whether the value is a known member of the PermissionLevel enum.
@@ -5650,6 +5669,8 @@ func (e PermissionLevel) Valid() bool {
 	case PermissionLevelEditor:
 		return true
 	case PermissionLevelViewer:
+		return true
+	case PermissionLevelWriter:
 		return true
 	default:
 		return false
@@ -11170,6 +11191,9 @@ type AirflowConnectionConditionResponse struct {
 	Type    string  `json:"type_"`
 }
 
+// AirflowConnectionPermissionLevel Permission level granted to the user on the target database.
+type AirflowConnectionPermissionLevel string
+
 // AirflowConnectionResponse defines model for AirflowConnectionResponse.
 type AirflowConnectionResponse struct {
 	AirflowName string `json:"airflow_name"`
@@ -15509,7 +15533,7 @@ type CreateAirflowConnectionRequest struct {
 	ManagedPostgresqlRef *string `json:"managed_postgresql_ref,omitempty"`
 
 	// PermissionLevel Permission level granted to the user on the target database.
-	PermissionLevel *PermissionLevel `json:"permission_level,omitempty"`
+	PermissionLevel *AirflowConnectionPermissionLevel `json:"permission_level,omitempty"`
 
 	// TrinoRef Name of the Trino `DataDock` to connect to, for a Trino connection.
 	// Requires `catalog` beside it.
@@ -25281,7 +25305,7 @@ type PatchAirflowConnectionRequest struct {
 	ManagedPostgresqlRef *string `json:"managed_postgresql_ref,omitempty"`
 
 	// PermissionLevel Permission level granted to the user on the target database.
-	PermissionLevel *PermissionLevel `json:"permission_level,omitempty"`
+	PermissionLevel *AirflowConnectionPermissionLevel `json:"permission_level,omitempty"`
 
 	// TakeoverChallenge A collision challenge copied from the current safe projection. The
 	// controller consumes it once after its own final observation.

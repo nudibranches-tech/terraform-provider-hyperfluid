@@ -33,6 +33,15 @@ var (
 
 const managedPostgresqlUserWaitTimeout = 5 * time.Minute
 
+// managedPostgresqlUserPermissionLevels are the levels a user can hold. A change
+// of level is applied in place: the platform grants the new level's rights and,
+// moving to `writer`, takes back what the previous level gave.
+var managedPostgresqlUserPermissionLevels = []string{
+	string(console.PermissionLevelViewer),
+	string(console.PermissionLevelEditor),
+	string(console.PermissionLevelWriter),
+}
+
 func NewManagedPostgresqlUserResource() resource.Resource {
 	return &managedPostgresqlUserResource{}
 }
@@ -78,8 +87,15 @@ func (r *managedPostgresqlUserResource) Schema(_ context.Context, _ resource.Sch
 			},
 			"permission_level": schema.StringAttribute{
 				Optional: true, Computed: true,
-				MarkdownDescription: "Permission level: `editor` or `viewer`.",
-				Validators:          []validator.String{stringvalidator.OneOf("editor", "viewer")},
+				MarkdownDescription: "Permission level: `viewer`, `editor` or `writer`. " +
+					"`viewer` reads every table (`pg_read_all_data`). " +
+					"`editor` may also create schemas and objects (`CREATE` on the database and on `public`) and has every right on the tables of `public`. " +
+					"`writer` connects and uses `public` but is granted nothing on tables: it reads and writes what the schema owner grants it, " +
+					"and may create nothing (no `CREATE` on the database or on any schema). " +
+					"Changing the level is done in place. Moving to `writer` revokes what the previous level granted, " +
+					"and is refused (the user stays `Drifted`) while the role still owns objects or could create one in another way: " +
+					"reassign what it owns first.",
+				Validators: []validator.String{stringvalidator.OneOf(managedPostgresqlUserPermissionLevels...)},
 			},
 			"description": schema.StringAttribute{Optional: true, MarkdownDescription: "Free-form description."},
 			"tags": schema.ListAttribute{
