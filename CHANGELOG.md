@@ -1,5 +1,9 @@
 ## Unreleased
 
+FEATURES:
+
+* resource/hyperfluid_managed_postgresql_user: `permission_level = "writer"`, a level that connects and uses `public`, reads and writes the tables its schema owner grants it (`SELECT`, `INSERT`, `UPDATE`, `DELETE`, table by table), and may create nothing: no `CREATE` on the database or on any schema. Needs a Hyperfluid release whose operator knows the level. Changing an existing user's level to `writer` is done in place, with no new role or password: the platform revokes what `editor` (`CREATE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`, default privileges) or `viewer` (`pg_read_all_data`) granted, keeps the `SELECT`/`INSERT`/`UPDATE`/`DELETE` already held on tables of `public`, and refuses the change, leaving the user `Drifted`, while the role still owns objects or could create one another way; reassign what it owns first.
+
 BUG FIXES:
 
 * resource/hyperfluid_ai_api_key: changing or removing `max_llm_rpm` or `max_llm_tpm` works again on current platforms, which no longer have the route the provider called for it.
