@@ -65110,6 +65110,14 @@
           }
         }
       },
+      "AirflowConnectionPermissionLevel": {
+        "type": "string",
+        "description": "Permission level granted to the user on the target database.",
+        "enum": [
+          "viewer",
+          "editor"
+        ]
+      },
       "AirflowConnectionResponse": {
         "type": "object",
         "required": [
@@ -73296,7 +73304,7 @@
             "nullable": true
           },
           "permission_level": {
-            "$ref": "#/components/schemas/PermissionLevel",
+            "$ref": "#/components/schemas/AirflowConnectionPermissionLevel",
             "nullable": true
           },
           "trino_ref": {
@@ -91259,7 +91267,7 @@
             "nullable": true
           },
           "permission_level": {
-            "$ref": "#/components/schemas/PermissionLevel",
+            "$ref": "#/components/schemas/AirflowConnectionPermissionLevel",
             "nullable": true
           },
           "takeover_challenge": {
@@ -92423,7 +92431,8 @@
         "description": "Permission level granted to the user on the target database.",
         "enum": [
           "viewer",
-          "editor"
+          "editor",
+          "writer"
         ]
       },
       "PermissionPolicyView": {

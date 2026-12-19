@@ -567,7 +567,7 @@ func TestAirflowConnectionCollisionSuffix(t *testing.T) {
 
 func TestAirflowPermissionLevelsAreWireValues(t *testing.T) {
 	for _, level := range airflowPermissionLevels {
-		if !console.PermissionLevel(level).Valid() {
+		if !console.AirflowConnectionPermissionLevel(level).Valid() {
 			t.Errorf("permission level %q is not a value the API accepts", level)
 		}
 	}
