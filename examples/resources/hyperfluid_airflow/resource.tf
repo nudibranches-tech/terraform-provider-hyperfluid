@@ -22,7 +22,7 @@ resource "hyperfluid_airflow" "analytics" {
   env  = data.hyperfluid_environment.default.id
   name = "analytics"
 
-  dag_bucket_ref = hyperfluid_bucket.dags.name
+  dag_bucket_ref = hyperfluid_bucket.dags.full_name
 
   # There is no nano tier: 512Mi cannot hold an Airflow 3 triggerer, so the
   # catalogue starts one tier up.

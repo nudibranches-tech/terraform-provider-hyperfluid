@@ -39,7 +39,7 @@ resource "hyperfluid_bucket" "exports" {
 resource "hyperfluid_airflow" "analytics" {
   env            = data.hyperfluid_environment.default.id
   name           = "analytics"
-  dag_bucket_ref = hyperfluid_bucket.dags.name
+  dag_bucket_ref = hyperfluid_bucket.dags.full_name
 }
 
 # A DAG asks Airflow for conn_id "warehouse" and gets a working connection: the
@@ -66,7 +66,7 @@ resource "hyperfluid_airflow_connection" "exports" {
   airflow = hyperfluid_airflow.analytics.id
   conn_id = "exports"
 
-  bucket_ref       = hyperfluid_bucket.exports.name
+  bucket_ref       = hyperfluid_bucket.exports.full_name
   permission_level = "editor"
 }
 
@@ -118,7 +118,7 @@ output "exports_connection_level" {
 
 ### Optional
 
-- `bucket_ref` (String) Name of a `hyperfluid_bucket` in the same environment to connect to. Exactly one of this, `managed_postgresql_ref` and `trino_ref` must be set.
+- `bucket_ref` (String) Full name of a `hyperfluid_bucket` in the same environment to connect to. Exactly one of this, `managed_postgresql_ref` and `trino_ref` must be set.
 - `catalog` (String) Default Trino catalog for unqualified table names, required with `trino_ref` and refused without it: ASCII letters, digits, `_` and `-`, at most 63 characters.
 - `managed_postgresql_ref` (String) Name of a `hyperfluid_managed_postgresql` in the same environment to connect to. Exactly one of this, `bucket_ref` and `trino_ref` must be set.
 - `permission_level` (String) Access level on the target, `viewer` or `editor`; omitted, the platform default applies. Not allowed with `trino_ref`, and removing it forces a new connection.

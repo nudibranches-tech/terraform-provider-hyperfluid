@@ -179,18 +179,23 @@ func (c *Client) GetBucket(ctx context.Context, harborID, name string) (*hyperfl
 }
 
 // CreateBucket places the bucket in zoneID, or the org's primary zone when
-// zoneID is empty (the API resolves an omitted zone_id to "default").
-func (c *Client) CreateBucket(ctx context.Context, harborID, name, zoneID string) error {
+// zoneID is empty (the API resolves an omitted zone_id to "default"). It
+// returns the bucket's full name, which every other bucket call takes: on some
+// zones the platform puts an organization prefix in front of name.
+func (c *Client) CreateBucket(ctx context.Context, harborID, name, zoneID string) (string, error) {
 	harbor, err := parseUUID("environment", harborID)
 	if err != nil {
-		return err
+		return "", err
 	}
 	body := hyperfluid.CreateHfBucketRequest{Name: name}
 	if zoneID != "" {
 		body.ZoneID = &zoneID
 	}
-	_, err = c.api.Buckets().Create(ctx, harbor, body)
-	return apiErr("create bucket", err)
+	out, err := c.api.Buckets().Create(ctx, harbor, body)
+	if err != nil {
+		return "", apiErr("create bucket", err)
+	}
+	return out.Name, nil
 }
 
 func (c *Client) PatchBucket(ctx context.Context, harborID, name string, body hyperfluid.PatchHfBucketRequest) error {

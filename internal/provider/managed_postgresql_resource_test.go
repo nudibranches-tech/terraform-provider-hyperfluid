@@ -54,6 +54,8 @@ func TestAccManagedPostgresql(t *testing.T) {
 				ResourceName:      "hyperfluid_managed_postgresql_user.editor",
 				ImportState:       true,
 				ImportStateVerify: true,
+				// Reported by the platform some time after the user is created.
+				ImportStateVerifyIgnore: []string{"phase"},
 				ImportStateIdFunc: func(s *terraform.State) (string, error) {
 					cluster := s.RootModule().Resources["hyperfluid_managed_postgresql.db"]
 					user := s.RootModule().Resources["hyperfluid_managed_postgresql_user.editor"]

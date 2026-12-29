@@ -1,3 +1,14 @@
+## 0.15.1 (Unreleased)
+
+FEATURES:
+
+* resource/hyperfluid_bucket: the computed `full_name`, the name to give to anything that takes a bucket name. It is `name`, with the organization's prefix in front when the storage zone is an external S3 service.
+
+BUG FIXES:
+
+* resource/hyperfluid_bucket: buckets of a storage zone that is an external S3 service work. The platform puts the organization's prefix in front of their name, and the provider looked for them without it: the bucket was created, then the apply failed with `Bucket did not become ready` and left it out of the state. Before applying again, delete a bucket left behind this way, or import it with `name` set to its full name. In a configuration that refers to such a bucket, replace `.name` with `.full_name`; on other zones both are the same.
+* resource/hyperfluid_container_app, resource/hyperfluid_compute_dock, resource/hyperfluid_virtual_machine, resource/hyperfluid_volume: leaving `volume_backup` out no longer plans an update on every run. The same goes for `ports` of a container app that sets `port`, `storage` of `hyperfluid_nextflow` and `mail` of `hyperfluid_agent`.
+
 ## 0.15.0 (December 29, 2026)
 
 BREAKING CHANGES:

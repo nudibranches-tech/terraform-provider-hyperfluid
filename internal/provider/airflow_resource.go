@@ -239,7 +239,7 @@ func (r *airflowResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			},
 			"dag_bucket_ref": schema.StringAttribute{
 				Optional: true,
-				MarkdownDescription: "Name of a `hyperfluid_bucket` in the same environment to deliver DAGs " +
+				MarkdownDescription: "Full name of a `hyperfluid_bucket` in the same environment to deliver DAGs " +
 					"through; omitted, the platform provisions `<name>-airflow`. Changing this forces a new environment.",
 				Validators:    []validator.String{stringvalidator.LengthBetween(1, 63)},
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},

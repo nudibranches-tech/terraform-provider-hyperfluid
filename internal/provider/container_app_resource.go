@@ -494,6 +494,7 @@ func (r *containerAppResource) ValidateConfig(ctx context.Context, req resource.
 // ModifyPlan refuses on a new app what the platform refuses on create: declared
 // with neither `ports` nor `port`, it listens on no port.
 func (r *containerAppResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	keepStateWhenUnchanged(req, resp)
 	if !req.State.Raw.IsNull() || req.Plan.Raw.IsNull() {
 		return
 	}

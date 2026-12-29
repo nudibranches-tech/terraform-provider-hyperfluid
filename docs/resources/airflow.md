@@ -40,7 +40,7 @@ resource "hyperfluid_airflow" "analytics" {
   env  = data.hyperfluid_environment.default.id
   name = "analytics"
 
-  dag_bucket_ref = hyperfluid_bucket.dags.name
+  dag_bucket_ref = hyperfluid_bucket.dags.full_name
 
   # There is no nano tier: 512Mi cannot hold an Airflow 3 triggerer, so the
   # catalogue starts one tier up.
@@ -101,7 +101,7 @@ output "dag_bucket" {
 ### Optional
 
 - `config` (Map of String) `airflow.cfg` overrides keyed `section.key`, such as `{ "core.parallelism" = "64" }`. Settings the platform owns (executor, auth, database, logging, secrets) are refused.
-- `dag_bucket_ref` (String) Name of a `hyperfluid_bucket` in the same environment to deliver DAGs through; omitted, the platform provisions `<name>-airflow`. Changing this forces a new environment.
+- `dag_bucket_ref` (String) Full name of a `hyperfluid_bucket` in the same environment to deliver DAGs through; omitted, the platform provisions `<name>-airflow`. Changing this forces a new environment.
 - `description` (String) Free-form description, 1 to 500 characters.
 - `egress` (Attributes) Extra network egress for task pods, beyond the platform baseline. It is the complete set of extra grants: removing it revokes them all. (see [below for nested schema](#nestedatt--egress))
 - `node_tier` (String) Size of each Airflow component: `micro`, `small`, `medium`, `large`. Defaults to `small`; changing it restarts the components.

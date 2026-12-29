@@ -35,7 +35,7 @@ resource "hyperfluid_pipeline" "invoices" {
     pipeline_type = "markitdown"
     source = {
       type        = "harbor_bucket"
-      bucket_name = hyperfluid_bucket.inbox.name
+      bucket_name = hyperfluid_bucket.inbox.full_name
     }
     metadata_storage = {
       data_container_id = var.documents_container_id

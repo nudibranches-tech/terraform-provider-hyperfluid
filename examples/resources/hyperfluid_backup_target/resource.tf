@@ -60,5 +60,5 @@ resource "hyperfluid_bucket" "pg_backups" {
 resource "hyperfluid_backup_target" "in_environment" {
   env         = data.hyperfluid_environment.default.id
   name        = "in-environment"
-  bucket_name = hyperfluid_bucket.pg_backups.name
+  bucket_name = hyperfluid_bucket.pg_backups.full_name
 }

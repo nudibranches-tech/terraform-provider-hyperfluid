@@ -42,7 +42,7 @@ resource "hyperfluid_bucket" "lake_pinned" {
 ### Required
 
 - `env` (String) Environment id the bucket lives in. Changing this forces a new bucket.
-- `name` (String) Bucket name. Changing this forces a new bucket.
+- `name` (String) Bucket name. Changing this forces a new bucket. An import sets it to the full name, which the configuration must then hold.
 
 ### Optional
 
@@ -50,7 +50,8 @@ resource "hyperfluid_bucket" "lake_pinned" {
 
 ### Read-Only
 
-- `id` (String) Composite identifier `env/name`.
+- `full_name` (String) Name the platform knows the bucket by, the one to give to anything that takes a bucket name. It is `name`, with the organization's prefix in front when the storage zone is an external S3 service.
+- `id` (String) Composite identifier `env/full_name`.
 - `ready` (Boolean) Whether the bucket is provisioned and ready.
 
 ## Import
@@ -60,6 +61,6 @@ Import is supported using the following syntax:
 The [`terraform import` command](https://developer.hashicorp.com/terraform/cli/commands/import) can be used, for example:
 
 ```shell
-# Bucket import id is "env/name".
+# Bucket import id is "env/full_name".
 terraform import hyperfluid_bucket.lake default/data-lake
 ```

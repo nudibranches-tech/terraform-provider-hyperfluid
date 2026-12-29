@@ -6,7 +6,9 @@ package provider
 import (
 	"context"
 	"fmt"
+	"maps"
 	"math/big"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -28,6 +30,7 @@ type tfDriver struct {
 	typeName string
 	typ      tftypes.Object
 	computed map[string]bool
+	attrs    []*tfprotov6.SchemaAttribute
 }
 
 // tfState is what Terraform keeps between runs: the state and the private
@@ -68,7 +71,7 @@ func newDriver(t *testing.T, pd *providerData, typeName string) *tfDriver {
 	if !ok {
 		t.Fatalf("%s: schema is not an object", typeName)
 	}
-	d := &tfDriver{t: t, srv: srv, typeName: typeName, typ: typ, computed: map[string]bool{}}
+	d := &tfDriver{t: t, srv: srv, typeName: typeName, typ: typ, computed: map[string]bool{}, attrs: s.Block.Attributes}
 	for _, a := range s.Block.Attributes {
 		d.computed[a.Name] = a.Computed
 	}
@@ -149,6 +152,13 @@ func value(typ tftypes.Type, v any) tftypes.Value {
 			elems = append(elems, value(typ.ElementType, e))
 		}
 		return tftypes.NewValue(typ, elems)
+	case tftypes.List:
+		var elems []tftypes.Value
+		l, _ := v.([]any)
+		for _, e := range l {
+			elems = append(elems, value(typ.ElementType, e))
+		}
+		return tftypes.NewValue(typ, elems)
 	}
 	return tftypes.NewValue(typ, v)
 }
@@ -157,22 +167,67 @@ func value(typ tftypes.Type, v any) tftypes.Value {
 func (d *tfDriver) config(attrs map[string]any) tftypes.Value { return value(d.typ, attrs) }
 
 // proposed is Terraform's proposed new state: the configuration, with the
-// prior value of every computed attribute the configuration leaves null.
+// prior value of every computed attribute the configuration leaves null. As in
+// Terraform, a prior nested value holding something only a configuration can set
+// is taken for a removed one, and proposed null.
 func (d *tfDriver) proposed(prior, config tftypes.Value) tftypes.Value {
 	if prior.IsNull() {
 		return config
 	}
+	return proposedObject(d.attrs, prior, config)
+}
+
+func proposedObject(attrs []*tfprotov6.SchemaAttribute, prior, config tftypes.Value) tftypes.Value {
 	var p, c map[string]tftypes.Value
 	_ = prior.As(&p)
 	_ = config.As(&c)
-	out := map[string]tftypes.Value{}
-	for name, v := range c {
-		out[name] = v
-		if v.IsNull() && d.computed[name] {
-			out[name] = p[name]
+	out := maps.Clone(c)
+	for _, a := range attrs {
+		switch {
+		case c[a.Name].IsNull():
+			removed := a.Optional && a.NestedType != nil && fromConfig(a.NestedType.Attributes, p[a.Name])
+			if a.Computed && !removed {
+				out[a.Name] = p[a.Name]
+			}
+		case a.NestedType != nil && !p[a.Name].IsNull():
+			out[a.Name] = proposedNested(a.NestedType, p[a.Name], c[a.Name])
 		}
 	}
-	return tftypes.NewValue(d.typ, out)
+	return tftypes.NewValue(config.Type(), out)
+}
+
+// proposedNested pairs list elements by index, as Terraform does. Set elements,
+// which Terraform pairs by content, are left as configured.
+func proposedNested(nested *tfprotov6.SchemaObject, prior, config tftypes.Value) tftypes.Value {
+	switch nested.Nesting {
+	case tfprotov6.SchemaObjectNestingModeSingle:
+		return proposedObject(nested.Attributes, prior, config)
+	case tfprotov6.SchemaObjectNestingModeList:
+		var p, c []tftypes.Value
+		_ = prior.As(&p)
+		_ = config.As(&c)
+		out := slices.Clone(c)
+		for i := range min(len(p), len(c)) {
+			out[i] = proposedObject(nested.Attributes, p[i], c[i])
+		}
+		return tftypes.NewValue(config.Type(), out)
+	}
+	return config
+}
+
+// fromConfig reports whether a nested value sets something only a
+// configuration can.
+func fromConfig(attrs []*tfprotov6.SchemaAttribute, v tftypes.Value) bool {
+	if v.IsNull() || !v.IsKnown() {
+		return false
+	}
+	var set map[string]tftypes.Value
+	if v.As(&set) == nil {
+		return slices.ContainsFunc(attrs, func(a *tfprotov6.SchemaAttribute) bool { return !a.Computed && !set[a.Name].IsNull() })
+	}
+	var elems []tftypes.Value
+	_ = v.As(&elems)
+	return slices.ContainsFunc(elems, func(e tftypes.Value) bool { return fromConfig(attrs, e) })
 }
 
 type planResult struct {

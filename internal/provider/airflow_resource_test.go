@@ -5,6 +5,7 @@ package provider
 
 import (
 	"reflect"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -787,7 +788,7 @@ func TestAirflowLinkKindsAreWireValues(t *testing.T) {
 
 // ── acceptance tests (skipped without credentials) ────────────────────────
 
-// TestAccAirflowResource covers create → read → update (tier + egress) →
+// TestAccAirflowResource covers create → read → refused egress → update (tier) →
 // import → destroy. Skipped unless HYPERFLUID_CREDENTIALS is set.
 func TestAccAirflowResource(t *testing.T) {
 	resource.Test(t, resource.TestCase{
@@ -812,22 +813,21 @@ func TestAccAirflowResource(t *testing.T) {
 				),
 			},
 			{
-				// Tier change plus an egress grant, both applied in place.
-				Config: testAccAirflowConfig("small", `
+				// The platform refuses a list the environment does not have.
+				Config: testAccAirflowConfig("micro", `
   egress = {
     allowlists = ["tf-acc-unknown"]
   }
 `),
-				Check: resource.ComposeAggregateTestCheckFunc(
-					resource.TestCheckResourceAttr("hyperfluid_airflow.etl", "node_tier", "small"),
-					resource.TestCheckResourceAttr("hyperfluid_airflow.etl", "egress.allowlists.#", "1"),
-					resource.TestCheckResourceAttr("hyperfluid_airflow.etl", "unresolved_allowlists.0", "tf-acc-unknown"),
-				),
+				ExpectError: regexp.MustCompile(`egress list 'tf-acc-unknown'\s+not found`),
 			},
 			{
-				// Removing the block revokes the grants rather than keeping them.
+				// Tier change, applied in place.
 				Config: testAccAirflowConfig("small", ""),
-				Check:  resource.TestCheckNoResourceAttr("hyperfluid_airflow.etl", "egress"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("hyperfluid_airflow.etl", "node_tier", "small"),
+					resource.TestCheckNoResourceAttr("hyperfluid_airflow.etl", "egress"),
+				),
 			},
 			{
 				ResourceName:      "hyperfluid_airflow.etl",

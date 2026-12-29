@@ -332,7 +332,7 @@ func TestAirflowConnectionToModelKeepsAnAbsentPinAbsent(t *testing.T) {
 	model, d := airflowConnectionToModel(ctx, "11111111-1111-1111-1111-111111111111", &hyperfluid.AirflowConnectionResponse{
 		Name:                    "etl-lake-9c11",
 		ConnID:                  "lake",
-		ConnectionType:          "bucket",
+		ConnectionType:          "aws",
 		BucketRef:               ptr("lake"),
 		PermissionLevel:         nil,
 		ResolvedPermissionLevel: "viewer",
@@ -697,7 +697,7 @@ func TestAccAirflowConnectionResource(t *testing.T) {
 					// what the platform default actually granted.
 					resource.TestCheckNoResourceAttr("hyperfluid_airflow_connection.lake", "permission_level"),
 					resource.TestCheckResourceAttrSet("hyperfluid_airflow_connection.lake", "resolved_permission_level"),
-					resource.TestCheckResourceAttr("hyperfluid_airflow_connection.lake", "connection_type", "bucket"),
+					resource.TestCheckResourceAttr("hyperfluid_airflow_connection.lake", "connection_type", "aws"),
 
 					resource.TestCheckResourceAttrPair(
 						"data.hyperfluid_airflow_connection.by_conn_id", "name",
@@ -875,7 +875,7 @@ resource "hyperfluid_airflow_connection" "warehouse" {
 resource "hyperfluid_airflow_connection" "lake" {
   airflow    = hyperfluid_airflow.etl.id
   conn_id    = "tf_acc_lake"
-  bucket_ref = hyperfluid_bucket.lake.name
+  bucket_ref = hyperfluid_bucket.lake.full_name
 }
 
 data "hyperfluid_airflow_connection" "by_conn_id" {

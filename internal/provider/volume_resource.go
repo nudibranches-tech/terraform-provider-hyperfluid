@@ -138,6 +138,7 @@ func (r *volumeResource) Configure(_ context.Context, req resource.ConfigureRequ
 // ModifyPlan refuses a shrink at plan time: the platform would refuse it at
 // apply, and replacing the volume to honour it would lose its data.
 func (r *volumeResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	keepStateWhenUnchanged(req, resp)
 	if req.Plan.Raw.IsNull() || req.State.Raw.IsNull() {
 		return
 	}

@@ -75,7 +75,7 @@ resource "hyperfluid_bucket" "pg_backups" {
 resource "hyperfluid_backup_target" "in_environment" {
   env         = data.hyperfluid_environment.default.id
   name        = "in-environment"
-  bucket_name = hyperfluid_bucket.pg_backups.name
+  bucket_name = hyperfluid_bucket.pg_backups.full_name
 }
 ```
 
@@ -90,7 +90,7 @@ resource "hyperfluid_backup_target" "in_environment" {
 ### Optional
 
 - `access_key_secret_name` (String) Name of the secret holding the S3 access key id. Required without `bucket_name`.
-- `bucket_name` (String) Name of an existing bucket of the environment to back up into. Conflicts with the external endpoint attributes. Changing this forces a new target.
+- `bucket_name` (String) Full name of an existing bucket of the environment to back up into. Conflicts with the external endpoint attributes. Changing this forces a new target.
 - `description` (String) Free-form description.
 - `destination_path` (String) Bucket and prefix, e.g. `s3://backups/`. Required without `bucket_name`.
 - `endpoint_url` (String) S3-compatible endpoint URL, e.g. `https://s3.eu-west-3.amazonaws.com`. Required without `bucket_name`.

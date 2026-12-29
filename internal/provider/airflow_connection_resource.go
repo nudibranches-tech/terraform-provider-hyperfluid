@@ -236,7 +236,7 @@ func (r *airflowConnectionResource) Schema(_ context.Context, _ resource.SchemaR
 			},
 			"bucket_ref": schema.StringAttribute{
 				Optional: true,
-				MarkdownDescription: "Name of a `hyperfluid_bucket` in the same environment to connect to. Exactly " +
+				MarkdownDescription: "Full name of a `hyperfluid_bucket` in the same environment to connect to. Exactly " +
 					"one of this, `managed_postgresql_ref` and `trino_ref` must be set.",
 				Validators: []validator.String{stringvalidator.LengthBetween(1, 63)},
 			},
