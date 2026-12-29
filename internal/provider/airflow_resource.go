@@ -109,7 +109,6 @@ var airflowLinkKinds = []string{
 // Ceilings the API enforces; mirrored here so an over-long list is a plan error
 // rather than a 400 halfway through an apply.
 const (
-	airflowMaxEgressFqdns     = 100
 	airflowMaxInClusterLinks  = 20
 	airflowMaxEgressAllowlist = 10
 	airflowMaxConfigEntries   = 100
@@ -117,15 +116,6 @@ const (
 	airflowMaxTaskQuotaPods   = 10000
 	airflowMaxRuntimeImageLen = 512
 )
-
-// airflowFqdnPattern accepts exactly the FQDNs the platform does: lowercase,
-// at least two labels, an optional leading `*.` that must still leave two
-// labels behind it, and a final label starting with a letter (which is what
-// rules out IPv4 literals). Matching the server's rule here matters beyond
-// error quality: the API normalises what it stores (trim + lowercase), so an
-// entry that needed normalising would come back different from the one that was
-// written and Terraform would fail the apply as an inconsistent result.
-var airflowFqdnPattern = regexp.MustCompile(`^(\*\.)?([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]([a-z0-9-]*[a-z0-9])?$`)
 
 // airflowDNSLabelPattern is the DNS-1123 label the platform requires of an
 // in-cluster target's slug and of an egress allow-list's name.
@@ -182,7 +172,6 @@ type airflowModel struct {
 }
 
 type airflowEgressModel struct {
-	Fqdns      types.Set `tfsdk:"fqdns"`
 	InCluster  types.Set `tfsdk:"in_cluster"`
 	Allowlists types.Set `tfsdk:"allowlists"`
 }
@@ -201,7 +190,6 @@ func airflowInClusterLinkType() attr.Type {
 
 func airflowEgressAttrTypes() map[string]attr.Type {
 	return map[string]attr.Type{
-		"fqdns":      types.SetType{ElemType: types.StringType},
 		"in_cluster": types.SetType{ElemType: airflowInClusterLinkType()},
 		"allowlists": types.SetType{ElemType: types.StringType},
 	}
@@ -322,16 +310,6 @@ func (r *airflowResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 				MarkdownDescription: "Extra network egress for task pods, beyond the platform baseline. It is the " +
 					"complete set of extra grants: removing it revokes them all.",
 				Attributes: map[string]schema.Attribute{
-					"fqdns": schema.SetAttribute{
-						ElementType: types.StringType, Optional: true,
-						MarkdownDescription: "Public hostnames task pods may reach on port 443, such as `api.example.com` " +
-							"or `*.example.org`: lowercase, at least two labels besides `*.`, no IP addresses.",
-						Validators: []validator.Set{
-							setvalidator.SizeBetween(1, airflowMaxEgressFqdns),
-							setvalidator.ValueStringsAre(stringvalidator.RegexMatches(airflowFqdnPattern,
-								"must be a lowercase hostname of at least two labels, optionally prefixed with \"*.\", and not an IP literal")),
-						},
-					},
 					"in_cluster": schema.SetNestedAttribute{
 						Optional:            true,
 						MarkdownDescription: "Services in the same environment that task pods may reach.",
@@ -537,9 +515,9 @@ const (
 	airflowEgressUndecidable
 )
 
-// airflowEgressVerdictOf classifies an `egress` object. It looks at all three
-// collections before deciding: stopping at the first unknown one would let a
-// block that is unknown in one place and empty in the other two read the same
+// airflowEgressVerdictOf classifies an `egress` object. It looks at both
+// collections before deciding: stopping at an unknown one would let a
+// block that is unknown in one place and empty in the other read the same
 // as a block that genuinely grants something.
 func airflowEgressVerdictOf(ctx context.Context, obj types.Object) (airflowEgressVerdict, diag.Diagnostics) {
 	var diags diag.Diagnostics
@@ -555,7 +533,7 @@ func airflowEgressVerdictOf(ctx context.Context, obj types.Object) (airflowEgres
 		return airflowEgressUndecidable, diags
 	}
 	undecidable := false
-	for _, set := range []types.Set{egress.Fqdns, egress.InCluster, egress.Allowlists} {
+	for _, set := range []types.Set{egress.InCluster, egress.Allowlists} {
 		switch {
 		case set.IsUnknown():
 			undecidable = true
@@ -575,7 +553,7 @@ func airflowEgressVerdictOf(ctx context.Context, obj types.Object) (airflowEgres
 func airflowEmptyEgressDiagnostic(atApply bool) (summary, detail string) {
 	detail = "The egress block names no grant. An empty grant set and no grant set mean the same thing " +
 		"to the platform — baseline egress only — so remove the whole block instead of leaving " +
-		"it empty, or give it at least one of fqdns, in_cluster or allowlists."
+		"it empty, or give it in_cluster or allowlists."
 	if atApply {
 		detail += "\n\nThis could not be reported at plan time: the grants come from a value that was " +
 			"still unknown then — a computed attribute of another resource — and only resolved to an " +
@@ -804,7 +782,7 @@ func airflowReadModel(
 	var diags diag.Diagnostics
 	tags, d := stringSliceToList(ctx, instance.Tags)
 	diags.Append(d...)
-	unresolved, d := stringSliceToList(ctx, crd.Status.UnresolvedAllowlists)
+	unresolved, d := stringSliceToList(ctx, airflowMissingAllowlists(crd.Status.Egress))
 	diags.Append(d...)
 	egress, d := airflowEgressToObject(ctx, crd.Egress)
 	diags.Append(d...)
@@ -1047,12 +1025,6 @@ func airflowEgressFromObject(ctx context.Context, obj types.Object) (*hyperfluid
 
 	out := &hyperfluid.AirflowEgressRequest{}
 
-	fqdns, d := setToStringSlice(ctx, model.Fqdns)
-	diags.Append(d...)
-	if len(fqdns) > 0 {
-		out.Fqdns = fqdns
-	}
-
 	allowlists, d := setToStringSlice(ctx, model.Allowlists)
 	diags.Append(d...)
 	if len(allowlists) > 0 {
@@ -1076,19 +1048,26 @@ func airflowEgressFromObject(ctx context.Context, obj types.Object) (*hyperfluid
 	return out, diags
 }
 
+// airflowMissingAllowlists names the attached allow-lists that do not exist. The
+// platform reports no egress status before its first reconcile: none are missing.
+func airflowMissingAllowlists(s *hyperfluid.WorkloadEgressStatus) []string {
+	if s == nil || s.MissingLists == nil {
+		return []string{}
+	}
+	return s.MissingLists
+}
+
 func airflowEgressIsEmpty(e *hyperfluid.AirflowEgressRequest) bool {
 	if e == nil {
 		return true
 	}
-	return len(e.Fqdns) == 0 &&
-		len(e.Allowlists) == 0 &&
-		len(e.InCluster) == 0
+	return len(e.Allowlists) == 0 && len(e.InCluster) == 0
 }
 
 // airflowEgressToObject maps the CRD's egress back into state. An absent — or
 // entirely empty — grant set becomes a null object, matching a configuration
 // with no `egress` block; within a present block each empty collection becomes
-// null too, so naming only `fqdns` does not plan a change on the other two.
+// null too, so naming only `allowlists` does not plan a change on `in_cluster`.
 func airflowEgressToObject(ctx context.Context, e *hyperfluid.AirflowEgressRequest) (types.Object, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	attrTypes := airflowEgressAttrTypes()
@@ -1096,12 +1075,6 @@ func airflowEgressToObject(ctx context.Context, e *hyperfluid.AirflowEgressReque
 		return types.ObjectNull(attrTypes), diags
 	}
 
-	fqdns := types.SetNull(types.StringType)
-	if len(e.Fqdns) > 0 {
-		v, d := stringSliceToSet(ctx, e.Fqdns)
-		diags.Append(d...)
-		fqdns = v
-	}
 	allowlists := types.SetNull(types.StringType)
 	if len(e.Allowlists) > 0 {
 		v, d := stringSliceToSet(ctx, e.Allowlists)
@@ -1123,7 +1096,6 @@ func airflowEgressToObject(ctx context.Context, e *hyperfluid.AirflowEgressReque
 	}
 
 	obj, d := types.ObjectValue(attrTypes, map[string]attr.Value{
-		"fqdns":      fqdns,
 		"in_cluster": inCluster,
 		"allowlists": allowlists,
 	})

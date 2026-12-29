@@ -53,7 +53,7 @@ func (d *storageZoneDataSource) Schema(_ context.Context, _ datasource.SchemaReq
 			"zone_id":           schema.StringAttribute{Required: true, MarkdownDescription: "Zone id, e.g. `default`."},
 			"name":              schema.StringAttribute{Computed: true, MarkdownDescription: "Human-readable zone name."},
 			"description":       schema.StringAttribute{Computed: true, MarkdownDescription: "Free-form description (null if unset)."},
-			"primary":           schema.BoolAttribute{Computed: true, MarkdownDescription: "Whether this is the organization's primary zone, which is always enabled."},
+			"primary":           schema.BoolAttribute{Computed: true, MarkdownDescription: "Whether this is the platform's `default` zone, which is always enabled."},
 			"enabled":           schema.BoolAttribute{Computed: true, MarkdownDescription: "Whether the organization has enabled storage in this zone."},
 			"ready":             schema.BoolAttribute{Computed: true, MarkdownDescription: "Whether the zone's storage is ready."},
 			"external_endpoint": schema.StringAttribute{Computed: true, MarkdownDescription: "External S3 endpoint of the zone, once provisioned."},

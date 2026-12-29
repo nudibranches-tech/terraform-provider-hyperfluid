@@ -1,4 +1,12 @@
-## Unreleased
+## 0.15.0 (Unreleased)
+
+BREAKING CHANGES:
+
+* resource/hyperfluid_airflow, resource/hyperfluid_nextflow, data-source/hyperfluid_airflow: `egress.fqdns` is removed. Hyperfluid 2.89.0 no longer takes hostnames on the workload: put them in an egress list of the environment (console, Network > Egress, or `hfctl egress`) and name that list in `egress.allowlists`. Until the platform's egress mode is `Enforced`, traffic to the outside is open and an `egress` block that only named hostnames can be removed. In `hyperfluid_nextflow`, `allowlists` is now required within an `egress` block.
+
+FEATURES:
+
+* resource/hyperfluid_managed_postgresql_user: `permission_level = "writer"`, a level that connects and uses `public`, reads and writes the tables its schema owner grants it (`SELECT`, `INSERT`, `UPDATE`, `DELETE`, table by table), and may create nothing: no `CREATE` on the database or on any schema. Needs a Hyperfluid release whose operator knows the level. Changing an existing user's level to `writer` is done in place, with no new role or password: the platform revokes what `editor` (`CREATE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`, default privileges) or `viewer` (`pg_read_all_data`) granted, keeps the `SELECT`/`INSERT`/`UPDATE`/`DELETE` already held on tables of `public`, and refuses the change, leaving the user `Drifted`, while the role still owns objects or could create one another way; reassign what it owns first.
 
 BUG FIXES:
 
@@ -7,7 +15,8 @@ BUG FIXES:
 NOTES:
 
 * The provider now calls the API through the [Hyperfluid Go SDK](https://github.com/nudibranches-tech/hyperfluid-sdks) instead of a client generated in this repository. No configuration or state changes.
-* This release needs platform 2.85.0 or later: an answer that lacks a property the current API requires is now an error. If an apply against an older platform fails while decoding the answer to a create, the object may exist without being in the state: import it or delete it before applying again.
+* This release needs Hyperfluid 2.89.0 or later: an answer that lacks a property the current API requires is now an error. If an apply against an older platform fails while decoding the answer to a create, the object may exist without being in the state: import it or delete it before applying again.
+* data-source/hyperfluid_storage_zone: `primary` keeps its meaning, the platform's `default` zone, which the API now names `always_enabled`.
 
 ## 0.14.0 (December 10, 2026)
 

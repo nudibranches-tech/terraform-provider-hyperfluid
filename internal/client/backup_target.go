@@ -93,7 +93,7 @@ func (c *Client) FindBackupTarget(ctx context.Context, orgID, harborID, name str
 	if err != nil {
 		return "", err
 	}
-	out, err := c.api.BackupTargets().List(ctx, org, harbor)
+	out, err := c.api.BackupTargets().List(ctx, org, harbor, nil)
 	if err != nil {
 		return "", apiErr("list backup targets", err)
 	}
@@ -144,7 +144,7 @@ func (c *Client) FindBackupTargetBySlug(ctx context.Context, orgID, harborID, sl
 	if err != nil {
 		return "", err
 	}
-	out, err := c.api.BackupTargets().List(ctx, org, harbor)
+	out, err := c.api.BackupTargets().List(ctx, org, harbor, nil)
 	if err != nil {
 		return "", apiErr("list backup targets", err)
 	}

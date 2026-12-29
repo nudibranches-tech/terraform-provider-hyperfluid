@@ -76,18 +76,10 @@ func isNilPointer(v any) bool {
 
 // airflowEgressObject builds an egress object value the way a configuration
 // would, with an absent collection left null rather than empty.
-func airflowEgressObject(t *testing.T, fqdns []string, links []airflowInClusterLinkModel, allowlists []string) types.Object {
+func airflowEgressObject(t *testing.T, links []airflowInClusterLinkModel, allowlists []string) types.Object {
 	t.Helper()
 	ctx := t.Context()
 
-	fqdnSet := types.SetNull(types.StringType)
-	if fqdns != nil {
-		v, d := types.SetValueFrom(ctx, types.StringType, fqdns)
-		if d.HasError() {
-			t.Fatalf("building fqdns: %v", d.Errors())
-		}
-		fqdnSet = v
-	}
 	linkSet := types.SetNull(airflowInClusterLinkType())
 	if links != nil {
 		v, d := types.SetValueFrom(ctx, airflowInClusterLinkType(), links)
@@ -106,7 +98,6 @@ func airflowEgressObject(t *testing.T, fqdns []string, links []airflowInClusterL
 	}
 
 	obj, d := types.ObjectValue(airflowEgressAttrTypes(), map[string]attr.Value{
-		"fqdns":      fqdnSet,
 		"in_cluster": linkSet,
 		"allowlists": allowSet,
 	})
@@ -153,7 +144,7 @@ func airflowFullModel(t *testing.T) airflowModel {
 		TaskQuotaMaxPods: types.Int64Value(40),
 		Description:      types.StringValue("nightly load"),
 		Tags:             tags,
-		Egress: airflowEgressObject(t, []string{"api.example.com"},
+		Egress: airflowEgressObject(t,
 			[]airflowInClusterLinkModel{{Kind: types.StringValue("ManagedPostgreSQL"), Name: types.StringValue("warehouse")}},
 			nil),
 		Config: config,
@@ -239,7 +230,6 @@ func TestAirflowValidateConfigRejectsEmptyEgress(t *testing.T) {
 	s := resourceSchema(t, NewAirflowResource()).Schema
 
 	emptyBlock, d := types.ObjectValue(airflowEgressAttrTypes(), map[string]attr.Value{
-		"fqdns":      types.SetNull(types.StringType),
 		"in_cluster": types.SetNull(airflowInClusterLinkType()),
 		"allowlists": types.SetNull(types.StringType),
 	})
@@ -249,9 +239,8 @@ func TestAirflowValidateConfigRejectsEmptyEgress(t *testing.T) {
 	// A collection assigned from another resource is unknown until that
 	// resource exists; judging it as absent would reject a good configuration.
 	unknownBlock, d := types.ObjectValue(airflowEgressAttrTypes(), map[string]attr.Value{
-		"fqdns":      types.SetUnknown(types.StringType),
 		"in_cluster": types.SetNull(airflowInClusterLinkType()),
-		"allowlists": types.SetNull(types.StringType),
+		"allowlists": types.SetUnknown(types.StringType),
 	})
 	if d.HasError() {
 		t.Fatalf("building the unknown block: %v", d.Errors())
@@ -263,7 +252,7 @@ func TestAirflowValidateConfigRejectsEmptyEgress(t *testing.T) {
 		wantErr bool
 	}{
 		{"no block", types.ObjectNull(airflowEgressAttrTypes()), false},
-		{"a real grant", airflowEgressObject(t, []string{"api.example.com"}, nil, nil), false},
+		{"a real grant", airflowEgressObject(t, nil, []string{"shared-apis"}), false},
 		{"empty block", emptyBlock, true},
 		{"not yet known", unknownBlock, false},
 	}
@@ -377,7 +366,6 @@ func TestAirflowCreateBodySleepModeFalseStaysAbsent(t *testing.T) {
 func TestAirflowCreateBodyEmptyCollectionsStayAbsent(t *testing.T) {
 	ctx := t.Context()
 	empty, d := types.ObjectValue(airflowEgressAttrTypes(), map[string]attr.Value{
-		"fqdns":      types.SetNull(types.StringType),
 		"in_cluster": types.SetNull(airflowInClusterLinkType()),
 		"allowlists": types.SetNull(types.StringType),
 	})
@@ -407,7 +395,7 @@ func TestAirflowCreateBodyEmptyCollectionsStayAbsent(t *testing.T) {
 
 func TestAirflowCreateBodySendsWhatWasAskedFor(t *testing.T) {
 	ctx := t.Context()
-	egress := airflowEgressObject(t, []string{"api.example.com"},
+	egress := airflowEgressObject(t,
 		[]airflowInClusterLinkModel{{Kind: types.StringValue("ManagedPostgreSQL"), Name: types.StringValue("warehouse")}},
 		[]string{"shared-apis"})
 	config, d := types.MapValueFrom(ctx, types.StringType, map[string]string{"core.parallelism": "64"})
@@ -448,8 +436,8 @@ func TestAirflowCreateBodySendsWhatWasAskedFor(t *testing.T) {
 	if body.TaskQuotaMaxPods == nil || *body.TaskQuotaMaxPods != 40 {
 		t.Errorf("task_quota_max_pods = %v, want 40", body.TaskQuotaMaxPods)
 	}
-	if body.Egress == nil || body.Egress.Fqdns == nil || (body.Egress.Fqdns)[0] != "api.example.com" {
-		t.Errorf("egress.fqdns = %#v", body.Egress)
+	if body.Egress == nil || len(body.Egress.Allowlists) != 1 || body.Egress.Allowlists[0] != "shared-apis" {
+		t.Errorf("egress.allowlists = %#v", body.Egress)
 	}
 	if body.Egress == nil || body.Egress.InCluster == nil || (body.Egress.InCluster)[0].Kind != hyperfluid.AirflowLinkKindManagedPostgreSQL {
 		t.Errorf("egress.in_cluster = %#v", body.Egress)
@@ -536,7 +524,7 @@ func TestAirflowPatchBodySendsChangedValues(t *testing.T) {
 	plan.NodeTier = types.StringValue("large")
 	plan.RuntimeImage = types.StringValue("registry.example.com/airflow:3.1-new")
 	plan.TaskQuotaMaxPods = types.Int64Value(80)
-	plan.Egress = airflowEgressObject(t, []string{"other.example.com"}, nil, nil)
+	plan.Egress = airflowEgressObject(t, nil, []string{"other-apis"})
 
 	body, d := airflowPatchBody(ctx, plan, state)
 	if d.HasError() {
@@ -551,9 +539,10 @@ func TestAirflowPatchBodySendsChangedValues(t *testing.T) {
 	if body.TaskQuotaMaxPods == nil || nullableValue(body.TaskQuotaMaxPods) != 80 {
 		t.Errorf("task_quota_max_pods = %v, want 80", nullablePtr(body.TaskQuotaMaxPods))
 	}
-	// Replace, not merge: the old fqdn and the in-cluster grant are simply gone.
-	if body.Egress == nil || nullablePtr(body.Egress).Fqdns == nil || len(nullablePtr(body.Egress).Fqdns) != 1 || (nullablePtr(body.Egress).Fqdns)[0] != "other.example.com" {
-		t.Errorf("egress.fqdns = %#v, want exactly the new set", nullablePtr(body.Egress))
+	// Replace, not merge: the old allow-list and the in-cluster grant are simply gone.
+	egress := nullableValue(body.Egress)
+	if len(egress.Allowlists) != 1 || egress.Allowlists[0] != "other-apis" {
+		t.Errorf("egress.allowlists = %#v, want exactly the new set", egress)
 	}
 	if body.Egress != nil && nullablePtr(body.Egress).InCluster != nil {
 		t.Errorf("egress.in_cluster = %#v, want absent: the new block does not name any", listPtr(nullablePtr(body.Egress).InCluster))
@@ -616,7 +605,6 @@ func TestAirflowNodeTierFromResources(t *testing.T) {
 func TestAirflowEgressRoundTrip(t *testing.T) {
 	ctx := t.Context()
 	obj := airflowEgressObject(t,
-		[]string{"api.example.com", "*.cdn.example.org"},
 		[]airflowInClusterLinkModel{
 			{Kind: types.StringValue("ManagedPostgreSQL"), Name: types.StringValue("warehouse")},
 			{Kind: types.StringValue("HfKeyValueCache"), Name: types.StringValue("cache")},
@@ -636,19 +624,18 @@ func TestAirflowEgressRoundTrip(t *testing.T) {
 	}
 }
 
-// TestAirflowEgressToObjectNullsEmptyCollections: the API always serialises all
-// three collections, empty ones included, so an absent grant has to map back to
-// null rather than to `[]` — otherwise a block naming only `fqdns` would plan a
-// change on the other two on every run.
+// TestAirflowEgressToObjectNullsEmptyCollections: the API always serialises both
+// collections, empty ones included, so an absent grant has to map back to null
+// rather than to `[]` — otherwise a block naming only `allowlists` would plan a
+// change on `in_cluster` on every run.
 func TestAirflowEgressToObjectNullsEmptyCollections(t *testing.T) {
 	ctx := t.Context()
-	fqdns := []string{"api.example.com"}
+	allowlists := []string{"shared-apis"}
 	none := []string{}
 	noLinks := []hyperfluid.AirflowInClusterLinkRequest{}
 
 	obj, d := airflowEgressToObject(ctx, &hyperfluid.AirflowEgressRequest{
-		Fqdns:      fqdns,
-		Allowlists: none,
+		Allowlists: allowlists,
 		InCluster:  noLinks,
 	})
 	if d.HasError() {
@@ -658,18 +645,15 @@ func TestAirflowEgressToObjectNullsEmptyCollections(t *testing.T) {
 	if d := obj.As(ctx, &model, basetypes.ObjectAsOptions{}); d.HasError() {
 		t.Fatalf("reading the object back: %v", d.Errors())
 	}
-	if model.Fqdns.IsNull() {
-		t.Error("fqdns = null, want the one grant that was set")
-	}
-	if !model.Allowlists.IsNull() {
-		t.Errorf("allowlists = %v, want null for an empty collection", model.Allowlists)
+	if model.Allowlists.IsNull() {
+		t.Error("allowlists = null, want the one grant that was set")
 	}
 	if !model.InCluster.IsNull() {
 		t.Errorf("in_cluster = %v, want null for an empty collection", model.InCluster)
 	}
 
 	// Nothing granted at all is the same as no block.
-	empty, d := airflowEgressToObject(ctx, &hyperfluid.AirflowEgressRequest{Fqdns: none, Allowlists: none, InCluster: noLinks})
+	empty, d := airflowEgressToObject(ctx, &hyperfluid.AirflowEgressRequest{Allowlists: none, InCluster: noLinks})
 	if d.HasError() {
 		t.Fatalf("unexpected diagnostics: %v", d.Errors())
 	}
@@ -715,35 +699,6 @@ func TestAirflowConfigRoundTrip(t *testing.T) {
 }
 
 // ── validator patterns ────────────────────────────────────────────────────
-
-// TestAirflowFqdnPattern mirrors the platform's own fqdn rule. It has to reject
-// anything the API would normalise (uppercase, surrounding space) rather than
-// merely anything it would refuse: a value that came back normalised would
-// differ from the plan and fail the apply as an inconsistent result.
-func TestAirflowFqdnPattern(t *testing.T) {
-	for _, ok := range []string{"example.com", "api.example.com", "*.example.org", "*.api.example.org", "a1-b.example.com"} {
-		if !airflowFqdnPattern.MatchString(ok) {
-			t.Errorf("%q rejected, want accepted", ok)
-		}
-	}
-	for _, bad := range []string{
-		"Example.com",       // would be lowercased by the API
-		" example.com",      // would be trimmed by the API
-		"example.com ",      // ditto
-		"example",           // single label
-		"*",                 // bare wildcard
-		"*.com",             // wildcard over a whole TLD
-		"api.*.example.com", // wildcard anywhere but in front
-		"10.0.0.1",          // ip literal
-		"-bad.example.com",  // label starting with a hyphen
-		"bad-.example.com",  // label ending with a hyphen
-		"",
-	} {
-		if airflowFqdnPattern.MatchString(bad) {
-			t.Errorf("%q accepted, want rejected", bad)
-		}
-	}
-}
 
 func TestAirflowConfigKeyPattern(t *testing.T) {
 	for _, ok := range []string{"core.parallelism", "scheduler.min_file_process_interval", "c1.k2"} {
@@ -860,12 +815,13 @@ func TestAccAirflowResource(t *testing.T) {
 				// Tier change plus an egress grant, both applied in place.
 				Config: testAccAirflowConfig("small", `
   egress = {
-    fqdns = ["api.example.com"]
+    allowlists = ["tf-acc-unknown"]
   }
 `),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("hyperfluid_airflow.etl", "node_tier", "small"),
-					resource.TestCheckResourceAttr("hyperfluid_airflow.etl", "egress.fqdns.#", "1"),
+					resource.TestCheckResourceAttr("hyperfluid_airflow.etl", "egress.allowlists.#", "1"),
+					resource.TestCheckResourceAttr("hyperfluid_airflow.etl", "unresolved_allowlists.0", "tf-acc-unknown"),
 				),
 			},
 			{
@@ -1049,16 +1005,14 @@ func TestAirflowReadModelUsesTheSettledCrd(t *testing.T) {
 	settled := &hyperfluid.AirflowCrdSpecResponse{
 		TriggererEnabled: true,
 		Status: hyperfluid.AirflowCrdStatusResponse{
-			Phase:                airflowPhaseRunning,
-			SpecObserved:         true,
-			UnresolvedAllowlists: []string{},
+			Phase:        airflowPhaseRunning,
+			SpecObserved: true,
 		},
 	}
 	refetched := &hyperfluid.AirflowCrdSpecResponse{
 		Status: hyperfluid.AirflowCrdStatusResponse{
-			Phase:                airflowPhaseError,
-			SpecObserved:         true,
-			UnresolvedAllowlists: []string{},
+			Phase:        airflowPhaseError,
+			SpecObserved: true,
 		},
 	}
 
@@ -1107,7 +1061,6 @@ func TestAirflowEgressVerdictOf(t *testing.T) {
 	ctx := t.Context()
 
 	empty, d := types.ObjectValue(airflowEgressAttrTypes(), map[string]attr.Value{
-		"fqdns":      types.SetNull(types.StringType),
 		"in_cluster": types.SetNull(airflowInClusterLinkType()),
 		"allowlists": types.SetNull(types.StringType),
 	})
@@ -1115,11 +1068,10 @@ func TestAirflowEgressVerdictOf(t *testing.T) {
 		t.Fatalf("building the empty block: %v", d.Errors())
 	}
 	// An unknown collection FIRST and a real grant after it: scanning has to
-	// look at all three, or the block reads as undecidable when it plainly
+	// look at both, or the block reads as undecidable when it plainly
 	// grants something.
 	unknownThenGrant, d := types.ObjectValue(airflowEgressAttrTypes(), map[string]attr.Value{
-		"fqdns":      types.SetUnknown(types.StringType),
-		"in_cluster": types.SetNull(airflowInClusterLinkType()),
+		"in_cluster": types.SetUnknown(airflowInClusterLinkType()),
 		"allowlists": func() types.Set {
 			v, d := types.SetValueFrom(ctx, types.StringType, []string{"shared-apis"})
 			if d.HasError() {
@@ -1132,7 +1084,6 @@ func TestAirflowEgressVerdictOf(t *testing.T) {
 		t.Fatalf("building the mixed block: %v", d.Errors())
 	}
 	unknownOnly, d := types.ObjectValue(airflowEgressAttrTypes(), map[string]attr.Value{
-		"fqdns":      types.SetNull(types.StringType),
 		"in_cluster": types.SetNull(airflowInClusterLinkType()),
 		"allowlists": types.SetUnknown(types.StringType),
 	})
@@ -1141,9 +1092,8 @@ func TestAirflowEgressVerdictOf(t *testing.T) {
 	}
 	// An explicitly empty collection is not a grant either.
 	explicitlyEmpty, d := types.ObjectValue(airflowEgressAttrTypes(), map[string]attr.Value{
-		"fqdns":      types.SetValueMust(types.StringType, nil),
 		"in_cluster": types.SetNull(airflowInClusterLinkType()),
-		"allowlists": types.SetNull(types.StringType),
+		"allowlists": types.SetValueMust(types.StringType, nil),
 	})
 	if d.HasError() {
 		t.Fatalf("building the explicitly empty block: %v", d.Errors())
@@ -1156,7 +1106,7 @@ func TestAirflowEgressVerdictOf(t *testing.T) {
 	}{
 		{"no block", types.ObjectNull(airflowEgressAttrTypes()), airflowEgressAbsent},
 		{"whole block unknown", types.ObjectUnknown(airflowEgressAttrTypes()), airflowEgressUndecidable},
-		{"a real grant", airflowEgressObject(t, []string{"api.example.com"}, nil, nil), airflowEgressGranting},
+		{"a real grant", airflowEgressObject(t, nil, []string{"shared-apis"}), airflowEgressGranting},
 		{"unknown first, grant after", unknownThenGrant, airflowEgressGranting},
 		{"nothing known to grant", unknownOnly, airflowEgressUndecidable},
 		{"every collection absent", empty, airflowEgressEmpty},
@@ -1187,7 +1137,6 @@ func TestAirflowEmptyEgressIsCaughtAtApply(t *testing.T) {
 	r := &airflowResource{}
 
 	resolvedEmpty, d := types.ObjectValue(airflowEgressAttrTypes(), map[string]attr.Value{
-		"fqdns":      types.SetNull(types.StringType),
 		"in_cluster": types.SetNull(airflowInClusterLinkType()),
 		"allowlists": types.SetValueMust(types.StringType, nil), // the computed set, now known and empty
 	})
@@ -1203,7 +1152,7 @@ func TestAirflowEmptyEgressIsCaughtAtApply(t *testing.T) {
 		t.Fatal("stopping the apply without a diagnostic explains nothing")
 	}
 	detail := diags.Errors()[0].Detail()
-	for _, want := range []string{"egress", "plan time", "fqdns"} {
+	for _, want := range []string{"egress", "plan time", "allowlists"} {
 		if !strings.Contains(detail, want) {
 			t.Errorf("detail = %q, want it to mention %q", detail, want)
 		}
@@ -1215,7 +1164,7 @@ func TestAirflowEmptyEgressIsCaughtAtApply(t *testing.T) {
 	// Everything else goes through untouched, diagnostics clean.
 	for name, egress := range map[string]types.Object{
 		"no block":     types.ObjectNull(airflowEgressAttrTypes()),
-		"a real grant": airflowEgressObject(t, []string{"api.example.com"}, nil, nil),
+		"a real grant": airflowEgressObject(t, nil, []string{"shared-apis"}),
 	} {
 		t.Run(name, func(t *testing.T) {
 			var diags diag.Diagnostics
@@ -1226,5 +1175,22 @@ func TestAirflowEmptyEgressIsCaughtAtApply(t *testing.T) {
 				t.Errorf("diagnostics = %v, want none", diags)
 			}
 		})
+	}
+}
+
+// The names of attached allow-lists that do not exist come from the egress
+// status, which is absent until the platform has reconciled the environment.
+func TestAirflowMissingAllowlists(t *testing.T) {
+	for name, tc := range map[string]struct {
+		status *hyperfluid.WorkloadEgressStatus
+		want   int
+	}{
+		"no status yet": {nil, 0},
+		"none missing":  {&hyperfluid.WorkloadEgressStatus{}, 0},
+		"one missing":   {&hyperfluid.WorkloadEgressStatus{MissingLists: []string{"typo"}}, 1},
+	} {
+		if got := airflowMissingAllowlists(tc.status); got == nil || len(got) != tc.want {
+			t.Errorf("%s: missing = %#v, want %d non-nil entries", name, got, tc.want)
+		}
 	}
 }

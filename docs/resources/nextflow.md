@@ -23,7 +23,7 @@ resource "hyperfluid_nextflow" "genomics" {
   buckets = ["reads", "results"]
 
   egress = {
-    fqdns = ["github.com", "*.githubusercontent.com"]
+    allowlists = ["github"]
   }
 
   # Omit storage, head and task_quota to let the platform size them.
@@ -77,10 +77,9 @@ resource "hyperfluid_nextflow" "genomics" {
 <a id="nestedatt--egress"></a>
 ### Nested Schema for `egress`
 
-Optional:
+Required:
 
 - `allowlists` (Set of String) Names of the environment's egress allow-lists to attach.
-- `fqdns` (Set of String) Public hostnames reachable on port 443, in lowercase.
 
 
 <a id="nestedatt--head"></a>

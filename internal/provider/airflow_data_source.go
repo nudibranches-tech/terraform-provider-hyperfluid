@@ -64,10 +64,6 @@ func (d *airflowDataSource) Schema(_ context.Context, _ datasource.SchemaRequest
 				Computed:            true,
 				MarkdownDescription: "Extra network egress for task pods, or null for none.",
 				Attributes: map[string]schema.Attribute{
-					"fqdns": schema.SetAttribute{
-						ElementType: types.StringType, Computed: true,
-						MarkdownDescription: "Public hostnames task pods may reach on port 443.",
-					},
 					"in_cluster": schema.SetNestedAttribute{
 						Computed:            true,
 						MarkdownDescription: "Services in the same environment that task pods may reach.",

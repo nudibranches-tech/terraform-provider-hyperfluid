@@ -58,7 +58,7 @@ func (c *Client) FindContainerAppIDBySlug(ctx context.Context, orgID, harborID, 
 	if err != nil {
 		return "", err
 	}
-	out, err := c.api.ContainerApps().List(ctx, org, harbor)
+	out, err := c.api.ContainerApps().List(ctx, org, harbor, nil)
 	if err != nil {
 		return "", apiErr("list container apps", err)
 	}

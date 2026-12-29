@@ -89,7 +89,6 @@ output "unresolved_allowlists" {
 Read-Only:
 
 - `allowlists` (Set of String) Names of the shared egress allow-lists attached.
-- `fqdns` (Set of String) Public hostnames task pods may reach on port 443.
 - `in_cluster` (Attributes Set) Services in the same environment that task pods may reach. (see [below for nested schema](#nestedatt--egress--in_cluster))
 
 <a id="nestedatt--egress--in_cluster"></a>

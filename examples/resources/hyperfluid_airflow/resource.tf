@@ -32,8 +32,6 @@ resource "hyperfluid_airflow" "analytics" {
   # Bifrost, DNS). Everything else a DAG reaches is granted here, and the whole
   # block is replaced on change rather than merged.
   egress = {
-    fqdns = ["api.stripe.com", "*.googleapis.com"]
-
     in_cluster = [
       {
         kind = "HfKeyValueCache"
