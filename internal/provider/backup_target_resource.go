@@ -91,7 +91,7 @@ func (r *backupTargetResource) Schema(_ context.Context, _ resource.SchemaReques
 			},
 			"bucket_name": schema.StringAttribute{
 				Optional: true,
-				MarkdownDescription: "Name of an existing bucket of the environment to back up into. Conflicts with the " +
+				MarkdownDescription: "Full name of an existing bucket of the environment to back up into. Conflicts with the " +
 					"external endpoint attributes. Changing this forces a new target.",
 				Validators: []validator.String{
 					stringvalidator.LengthBetween(1, 253),

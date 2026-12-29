@@ -34,7 +34,7 @@ output "bucket_ready" {
 ### Required
 
 - `env` (String) Environment id the bucket lives in.
-- `name` (String) Bucket name.
+- `name` (String) Full name of the bucket, `full_name` on a `hyperfluid_bucket`.
 
 ### Read-Only
 

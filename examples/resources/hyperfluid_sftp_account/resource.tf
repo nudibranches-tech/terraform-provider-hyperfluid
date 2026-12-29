@@ -11,7 +11,7 @@ resource "hyperfluid_bucket" "inbox" {
 resource "hyperfluid_sftp_account" "partner" {
   env    = data.hyperfluid_environment.default.id
   login  = "acme"
-  bucket = hyperfluid_bucket.inbox.name
+  bucket = hyperfluid_bucket.inbox.full_name
   prefix = "acme/"
   access = "upload_only"
 

@@ -36,6 +36,7 @@ var (
 	_ resource.Resource                = &agentResource{}
 	_ resource.ResourceWithConfigure   = &agentResource{}
 	_ resource.ResourceWithImportState = &agentResource{}
+	_ resource.ResourceWithModifyPlan  = &agentResource{}
 )
 
 const agentWaitTimeout = 10 * time.Minute
@@ -288,6 +289,10 @@ func (r *agentResource) Configure(_ context.Context, req resource.ConfigureReque
 		return
 	}
 	r.p = pd
+}
+
+func (r *agentResource) ModifyPlan(_ context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	keepStateWhenUnchanged(req, resp)
 }
 
 func (r *agentResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {

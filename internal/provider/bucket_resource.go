@@ -21,7 +21,7 @@ import (
 
 // bucket_resource.go is the REFERENCE resource — M1 clones this file per
 // resource. It demonstrates the shared patterns: ForceNew identity,
-// wait-for-ready, delete-poll-to-404, and "env/name" import.
+// wait-for-ready, delete-poll-to-404, and "env/full_name" import.
 //
 // quota_gb / freeze_writes are deliberately NOT exposed: they are only settable
 // via the console bucket-PATCH endpoint, which currently 500s for any body
@@ -46,9 +46,10 @@ type bucketResource struct {
 }
 
 type bucketModel struct {
-	ID            types.String `tfsdk:"id"`              // "env/name"
+	ID            types.String `tfsdk:"id"`              // "env/full_name"
 	Env           types.String `tfsdk:"env"`             // ForceNew
 	Name          types.String `tfsdk:"name"`            // ForceNew
+	FullName      types.String `tfsdk:"full_name"`       // computed
 	StorageZoneID types.String `tfsdk:"storage_zone_id"` // ForceNew, computed when omitted
 	Ready         types.Bool   `tfsdk:"ready"`           // computed (status)
 }
@@ -63,7 +64,7 @@ func (r *bucketResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "Composite identifier `env/name`.",
+				MarkdownDescription: "Composite identifier `env/full_name`.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"env": schema.StringAttribute{
@@ -73,8 +74,15 @@ func (r *bucketResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			},
 			"name": schema.StringAttribute{
 				Required:            true,
-				MarkdownDescription: "Bucket name. Changing this forces a new bucket.",
+				MarkdownDescription: "Bucket name. Changing this forces a new bucket. An import sets it to the full name, which the configuration must then hold.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
+			},
+			"full_name": schema.StringAttribute{
+				Computed: true,
+				MarkdownDescription: "Name the platform knows the bucket by, the one to give to anything that takes a " +
+					"bucket name. It is `name`, with the organization's prefix in front when the storage zone is an " +
+					"external S3 service.",
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"storage_zone_id": schema.StringAttribute{
 				Optional: true,
@@ -119,14 +127,14 @@ func (r *bucketResource) Create(ctx context.Context, req resource.CreateRequest,
 	}
 
 	env := plan.Env.ValueString()
-	name := plan.Name.ValueString()
-	if err := r.p.API.CreateBucket(ctx, env, name, plan.StorageZoneID.ValueString()); err != nil {
+	fullName, err := r.p.API.CreateBucket(ctx, env, plan.Name.ValueString(), plan.StorageZoneID.ValueString())
+	if err != nil {
 		resp.Diagnostics.AddError("Failed to create bucket", err.Error())
 		return
 	}
 
 	b, err := waitForReady(ctx, bucketWaitTimeout, func() (*hyperfluid.HfBucketDetail, bool, error) {
-		b, err := r.p.API.GetBucket(ctx, env, name)
+		b, err := r.p.API.GetBucket(ctx, env, fullName)
 		if err != nil {
 			return nil, false, err
 		}
@@ -137,7 +145,7 @@ func (r *bucketResource) Create(ctx context.Context, req resource.CreateRequest,
 		return
 	}
 
-	resp.Diagnostics.Append(resp.State.Set(ctx, r.toModel(env, b))...)
+	resp.Diagnostics.Append(resp.State.Set(ctx, r.toModel(env, plan.Name, b))...)
 }
 
 func (r *bucketResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -148,7 +156,7 @@ func (r *bucketResource) Read(ctx context.Context, req resource.ReadRequest, res
 	}
 
 	env := state.Env.ValueString()
-	b, err := r.p.API.GetBucket(ctx, env, state.Name.ValueString())
+	b, err := r.p.API.GetBucket(ctx, env, state.lookupName())
 	if errors.Is(err, client.ErrNotFound) {
 		resp.State.RemoveResource(ctx) // drifted away → let TF plan a recreate
 		return
@@ -158,7 +166,7 @@ func (r *bucketResource) Read(ctx context.Context, req resource.ReadRequest, res
 		return
 	}
 
-	resp.Diagnostics.Append(resp.State.Set(ctx, r.toModel(env, b))...)
+	resp.Diagnostics.Append(resp.State.Set(ctx, r.toModel(env, state.Name, b))...)
 }
 
 // Update has no in-place-updatable fields — env and name both force replacement
@@ -172,13 +180,13 @@ func (r *bucketResource) Update(ctx context.Context, req resource.UpdateRequest,
 	}
 
 	env := plan.Env.ValueString()
-	b, err := r.p.API.GetBucket(ctx, env, plan.Name.ValueString())
+	b, err := r.p.API.GetBucket(ctx, env, plan.lookupName())
 	if err != nil {
 		resp.Diagnostics.AddError("Failed to read bucket after update", err.Error())
 		return
 	}
 
-	resp.Diagnostics.Append(resp.State.Set(ctx, r.toModel(env, b))...)
+	resp.Diagnostics.Append(resp.State.Set(ctx, r.toModel(env, plan.Name, b))...)
 }
 
 func (r *bucketResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
@@ -189,7 +197,7 @@ func (r *bucketResource) Delete(ctx context.Context, req resource.DeleteRequest,
 	}
 
 	env := state.Env.ValueString()
-	name := state.Name.ValueString()
+	name := state.lookupName()
 	if err := r.p.API.DeleteBucket(ctx, env, name); err != nil && !errors.Is(err, client.ErrNotFound) {
 		resp.Diagnostics.AddError("Failed to delete bucket", err.Error())
 		return
@@ -204,7 +212,7 @@ func (r *bucketResource) Delete(ctx context.Context, req resource.DeleteRequest,
 	}
 }
 
-// ImportState parses the "env/name" import id into the identity attributes;
+// ImportState parses the "env/full_name" import id into the identity attributes;
 // the subsequent Read populates the rest of the state.
 func (r *bucketResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	env, name, err := splitEnvName(req.ID)
@@ -216,11 +224,22 @@ func (r *bucketResource) ImportState(ctx context.Context, req resource.ImportSta
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("name"), name)...)
 }
 
-func (r *bucketResource) toModel(env string, b *hyperfluid.HfBucketDetail) bucketModel {
+// lookupName is the name to call the API with. A state that has no full name
+// yet, just imported or written by an earlier release, holds it in name.
+func (m bucketModel) lookupName() string {
+	if full := m.FullName.ValueString(); full != "" {
+		return full
+	}
+	return m.Name.ValueString()
+}
+
+// toModel keeps the configured name: the API only reports the full one.
+func (r *bucketResource) toModel(env string, name types.String, b *hyperfluid.HfBucketDetail) bucketModel {
 	return bucketModel{
 		ID:            types.StringValue(env + "/" + b.Name),
 		Env:           types.StringValue(env),
-		Name:          types.StringValue(b.Name),
+		Name:          name,
+		FullName:      types.StringValue(b.Name),
 		StorageZoneID: types.StringValue(b.ZoneID),
 		Ready:         types.BoolValue(b.Ready),
 	}

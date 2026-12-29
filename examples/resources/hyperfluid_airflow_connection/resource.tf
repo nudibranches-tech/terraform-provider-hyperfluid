@@ -24,7 +24,7 @@ resource "hyperfluid_bucket" "exports" {
 resource "hyperfluid_airflow" "analytics" {
   env            = data.hyperfluid_environment.default.id
   name           = "analytics"
-  dag_bucket_ref = hyperfluid_bucket.dags.name
+  dag_bucket_ref = hyperfluid_bucket.dags.full_name
 }
 
 # A DAG asks Airflow for conn_id "warehouse" and gets a working connection: the
@@ -51,7 +51,7 @@ resource "hyperfluid_airflow_connection" "exports" {
   airflow = hyperfluid_airflow.analytics.id
   conn_id = "exports"
 
-  bucket_ref       = hyperfluid_bucket.exports.name
+  bucket_ref       = hyperfluid_bucket.exports.full_name
   permission_level = "editor"
 }
 

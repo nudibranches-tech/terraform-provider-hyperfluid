@@ -30,7 +30,7 @@ resource "hyperfluid_bucket" "test" {
 
 data "hyperfluid_bucket_credentials" "creds" {
   env         = data.hyperfluid_env.default.id
-  bucket_name = hyperfluid_bucket.test.name
+  bucket_name = hyperfluid_bucket.test.full_name
   depends_on  = [hyperfluid_bucket.test]
 }
 `,

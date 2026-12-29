@@ -34,6 +34,7 @@ var (
 	_ resource.Resource                = &nextflowResource{}
 	_ resource.ResourceWithConfigure   = &nextflowResource{}
 	_ resource.ResourceWithImportState = &nextflowResource{}
+	_ resource.ResourceWithModifyPlan  = &nextflowResource{}
 )
 
 const nextflowWaitTimeout = 15 * time.Minute
@@ -262,6 +263,10 @@ func (r *nextflowResource) Configure(_ context.Context, req resource.ConfigureRe
 		return
 	}
 	r.p = pd
+}
+
+func (r *nextflowResource) ModifyPlan(_ context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	keepStateWhenUnchanged(req, resp)
 }
 
 func (r *nextflowResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {

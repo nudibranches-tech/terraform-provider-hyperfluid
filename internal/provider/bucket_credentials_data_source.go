@@ -55,7 +55,7 @@ func (d *bucketCredentialsDataSource) Schema(_ context.Context, _ datasource.Sch
 			"~> The `secret_key` is stored in Terraform state: keep the state in an encrypted backend.",
 		Attributes: map[string]schema.Attribute{
 			"env":         schema.StringAttribute{Required: true, MarkdownDescription: "Environment id the bucket lives in."},
-			"bucket_name": schema.StringAttribute{Required: true, MarkdownDescription: "Bucket name to mint credentials for."},
+			"bucket_name": schema.StringAttribute{Required: true, MarkdownDescription: "Full name of the bucket, `full_name` on a `hyperfluid_bucket`."},
 			"id":          schema.StringAttribute{Computed: true, MarkdownDescription: "Composite identifier `env/bucket_name`."},
 			"access_key":  schema.StringAttribute{Computed: true, MarkdownDescription: "S3 access key id."},
 			"secret_key":  schema.StringAttribute{Computed: true, Sensitive: true, MarkdownDescription: "S3 secret access key."},

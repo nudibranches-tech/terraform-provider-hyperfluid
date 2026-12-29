@@ -3,7 +3,7 @@ resource "hyperfluid_sql_engine_catalog" "lake" {
   cluster_id  = hyperfluid_sql_engine_cluster.analytics.id
   name        = "lake"
   kind        = "iceberg"
-  bucket_name = hyperfluid_bucket.warehouse.name
+  bucket_name = hyperfluid_bucket.warehouse.full_name
 }
 
 # A managed database, read through one of its viewer users.

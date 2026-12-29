@@ -181,6 +181,7 @@ func (r *virtualMachineResource) Configure(_ context.Context, req resource.Confi
 // ModifyPlan refuses at plan time what the platform cannot do: create a virtual
 // machine without its installation media, or re-attach removed media.
 func (r *virtualMachineResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	keepStateWhenUnchanged(req, resp)
 	if req.Plan.Raw.IsNull() {
 		return
 	}

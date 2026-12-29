@@ -34,6 +34,7 @@ var (
 	_ resource.Resource                = &computeDockResource{}
 	_ resource.ResourceWithConfigure   = &computeDockResource{}
 	_ resource.ResourceWithImportState = &computeDockResource{}
+	_ resource.ResourceWithModifyPlan  = &computeDockResource{}
 )
 
 const computeDockWaitTimeout = 20 * time.Minute
@@ -224,6 +225,10 @@ func (r *computeDockResource) Configure(_ context.Context, req resource.Configur
 		return
 	}
 	r.p = pd
+}
+
+func (r *computeDockResource) ModifyPlan(_ context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	keepStateWhenUnchanged(req, resp)
 }
 
 func (r *computeDockResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {

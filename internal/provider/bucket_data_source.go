@@ -51,7 +51,7 @@ func (d *bucketDataSource) Schema(_ context.Context, _ datasource.SchemaRequest,
 		MarkdownDescription: "Look up an existing object-storage bucket by name within an environment.",
 		Attributes: map[string]schema.Attribute{
 			"env":             schema.StringAttribute{Required: true, MarkdownDescription: "Environment id the bucket lives in."},
-			"name":            schema.StringAttribute{Required: true, MarkdownDescription: "Bucket name."},
+			"name":            schema.StringAttribute{Required: true, MarkdownDescription: "Full name of the bucket, `full_name` on a `hyperfluid_bucket`."},
 			"id":              schema.StringAttribute{Computed: true, MarkdownDescription: "Composite identifier `env/name`."},
 			"storage_zone_id": schema.StringAttribute{Computed: true, MarkdownDescription: "Storage zone the bucket lives in (`default` for the primary)."},
 			"quota_gb":        schema.Int64Attribute{Computed: true, MarkdownDescription: "Storage quota in GB (null if unset)."},

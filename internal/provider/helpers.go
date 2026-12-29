@@ -13,7 +13,9 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
 )
@@ -149,6 +151,54 @@ func splitEnvName(id string) (env, name string, err error) {
 		return "", "", fmt.Errorf("expected import id in the form \"env/name\", got %q", id)
 	}
 	return parts[0], parts[1], nil
+}
+
+// keepStateWhenUnchanged plans no change when the configuration asks for none.
+// Terraform takes a nested value the platform chose for one removed from the
+// configuration, and the framework then replans every computed attribute.
+func keepStateWhenUnchanged(req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	if req.State.Raw.IsNull() || req.Plan.Raw.IsNull() {
+		return
+	}
+	if !asksForChange(req.Config.Raw, req.Plan.Raw, req.State.Raw) {
+		resp.Plan.Raw = req.State.Raw
+	}
+}
+
+// asksForChange reports a planned value that differs from the state for another
+// reason than being computed and left out of the configuration.
+func asksForChange(config, planned, state tftypes.Value) bool {
+	if planned.Equal(state) || config.IsNull() && !planned.IsKnown() {
+		return false
+	}
+	if config.IsNull() || !config.IsKnown() || planned.IsNull() || !planned.IsKnown() || state.IsNull() {
+		return true
+	}
+	switch planned.Type().(type) {
+	case tftypes.Object:
+		var c, p, s map[string]tftypes.Value
+		if config.As(&c) != nil || planned.As(&p) != nil || state.As(&s) != nil {
+			return true
+		}
+		for name := range p {
+			if asksForChange(c[name], p[name], s[name]) {
+				return true
+			}
+		}
+		return false
+	case tftypes.List:
+		var c, p, s []tftypes.Value
+		if config.As(&c) != nil || planned.As(&p) != nil || state.As(&s) != nil || len(c) != len(p) || len(p) != len(s) {
+			return true
+		}
+		for i := range p {
+			if asksForChange(c[i], p[i], s[i]) {
+				return true
+			}
+		}
+		return false
+	}
+	return true
 }
 
 // pollInterval is how long every wait below sleeps between two attempts.

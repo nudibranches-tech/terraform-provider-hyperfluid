@@ -46,7 +46,7 @@ output "bucket_secret_key" {
 
 ### Required
 
-- `bucket_name` (String) Bucket name to mint credentials for.
+- `bucket_name` (String) Full name of the bucket, `full_name` on a `hyperfluid_bucket`.
 - `env` (String) Environment id the bucket lives in.
 
 ### Read-Only
