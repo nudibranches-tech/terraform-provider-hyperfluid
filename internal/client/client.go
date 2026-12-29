@@ -42,13 +42,25 @@ func New(endpoint string, httpClient *http.Client) (*Client, error) {
 	base := strings.TrimRight(endpoint, "/")
 	api := hyperfluid.New("", &hyperfluid.Options{
 		ServerURL:  base,
-		HTTPClient: httpClient,
+		HTTPClient: withConflictRetry(httpClient),
 		// Resources poll and report failures themselves, and some calls wait on
 		// the platform for longer than the SDK's own limit.
 		Timeout:    -1,
 		MaxRetries: -1,
 	})
 	return &Client{api: api, baseURL: base}, nil
+}
+
+// withConflictRetry wraps the transport with the bounded retry of a
+// concurrent-write 409.
+func withConflictRetry(c *http.Client) *http.Client {
+	next := c.Transport
+	if next == nil {
+		next = http.DefaultTransport
+	}
+	out := *c
+	out.Transport = conflictRetry{next: next}
+	return &out
 }
 
 // BaseURL is the console URL the client sends its requests to, without a

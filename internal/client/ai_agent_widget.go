@@ -17,14 +17,16 @@ import (
 
 // ── Sapience AI agent: public web widget ──────────────────────────────────
 
-// RefusedError is a 400 from the console: the request was understood and
-// refused, and Message is the console's reason, in its own words. The widget
-// routes use it for every rule that is the customer's to fix (an ineligible
-// agent, a service account with write rights, a missing privacy URL, an origin
-// that is not an origin), so the caller can show the reason instead of a
-// status code and a JSON body.
+// RefusedError is a 400 or a 409 from the console: the request was understood
+// and refused, and Message is the console's reason, in its own words. The
+// widget and channel routes use it for every rule that is the customer's to fix
+// (an ineligible agent, a service account with write rights, a missing privacy
+// URL, a secret that is not plaintext, a re-login before the bot's first
+// device), so the caller can show the reason instead of a status code and a
+// JSON body.
 type RefusedError struct {
 	Op      string
+	Status  int
 	Message string
 }
 
@@ -32,11 +34,11 @@ func (e *RefusedError) Error() string {
 	return fmt.Sprintf("hyperfluid: %s refused: %s", e.Op, e.Message)
 }
 
-// refusedOr turns a 400 into a RefusedError and leaves every other status to
-// statusErr.
+// refusedOr turns a 400 or a 409 into a RefusedError and leaves every other
+// status to apiErr.
 func refusedOr(op string, err error) error {
 	status, body := answer(err)
-	if status != http.StatusBadRequest {
+	if status != http.StatusBadRequest && status != http.StatusConflict {
 		return apiErr(op, err)
 	}
 	var parsed struct {
@@ -46,7 +48,7 @@ func refusedOr(op string, err error) error {
 	if json.Unmarshal(body, &parsed) == nil && parsed.Message != "" {
 		msg = parsed.Message
 	}
-	return &RefusedError{Op: op, Message: msg}
+	return &RefusedError{Op: op, Status: status, Message: msg}
 }
 
 func agentIDs(orgID, agentID string) (uuid.UUID, uuid.UUID, error) {
@@ -83,6 +85,20 @@ func (c *Client) EnableAiAgentWidget(ctx context.Context, orgID, agentID string,
 	out, err := c.api.AiAgents().Widget().Enable(ctx, org, id, body)
 	if err != nil {
 		return nil, refusedOr("enable agent widget", err)
+	}
+	return out, nil
+}
+
+// UpdateAiAgentWidget replaces the configuration of a widget that is on and
+// never turns one on: a widget that is off answers 409 (a RefusedError).
+func (c *Client) UpdateAiAgentWidget(ctx context.Context, orgID, agentID string, body hyperfluid.AiAgentWidgetConfig) (*hyperfluid.AiAgentWidgetResponse, error) {
+	org, id, err := agentIDs(orgID, agentID)
+	if err != nil {
+		return nil, err
+	}
+	out, err := c.api.AiAgents().Widget().Update(ctx, org, id, body)
+	if err != nil {
+		return nil, refusedOr("update agent widget", err)
 	}
 	return out, nil
 }
