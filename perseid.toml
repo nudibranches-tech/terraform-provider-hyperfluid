@@ -1,0 +1,8 @@
+#:schema https://raw.githubusercontent.com/meteroid-oss/perseid/main/perseid.schema.json
+# Read by the workflow of nudibranches-tech/hyperfluid that pushes its OpenAPI spec here at each
+# release: where the spec goes, and which repository may push it. Nothing is generated from this
+# file: `sdks` is only there because perseid requires it. See .github/workflows/spec-update.yml.
+spec = "apis/incoming/console-external.openapi.json"
+source = { repo = "nudibranches-tech/hyperfluid", id = 813140093, target_id = 1271017018 }
+name = "Hyperfluid"
+sdks = ["go"]

@@ -1,0 +1,122 @@
+# Hyperfluid pushes its OpenAPI spec to apis/incoming/ at each release (see perseid.toml). The
+# provider doesn't read that copy: this workflow opens a pull request that vendors it and
+# regenerates the client, so main keeps a client that matches its spec.
+name: spec-update
+
+on:
+  push:
+    branches: [main]
+    paths: [apis/incoming/console-external.openapi.json]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: spec-update
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  BRANCH: spec-update
+  INCOMING: apis/incoming/console-external.openapi.json
+  VENDORED: apis/console-external.openapi.json
+
+jobs:
+  pull-request:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+      # An open pull request may hold fixes made by hand: the new spec goes on top of them.
+      - name: Switch to the pull request's branch
+        id: branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          number=$(gh pr list --head "$BRANCH" --state open --json number,isCrossRepository \
+            --jq 'map(select(.isCrossRepository | not)) | .[0].number // empty')
+          if [ -n "$number" ]; then
+            git switch "$BRANCH"
+          else
+            git switch --no-track -C "$BRANCH" origin/main
+          fi
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Vendor the spec and regenerate the client
+        id: client
+        run: |
+          git show "origin/main:$INCOMING" > "$VENDORED"
+          (cd tools && go tool oapi-codegen -config oapi-codegen.yaml "../$VENDORED")
+          release=$(git show origin/main:.perseid/source.json | jq -r '.ref // .sha[0:10]')
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+          git add "$VENDORED" internal/console/console.gen.go
+          if git diff --cached --quiet; then
+            echo "The client already matches the spec of Hyperfluid $release" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Describe the change
+        if: steps.client.outputs.changed == 'true'
+        env:
+          RELEASE: ${{ steps.client.outputs.release }}
+        run: |
+          operations() { jq -r '.paths[][] | objects | .operationId // empty' | LC_ALL=C sort -u; }
+          git show "origin/main:$VENDORED" | operations > "$RUNNER_TEMP/before"
+          operations < "$VENDORED" > "$RUNNER_TEMP/after"
+          LC_ALL=C comm -13 "$RUNNER_TEMP/before" "$RUNNER_TEMP/after" > "$RUNNER_TEMP/added"
+          LC_ALL=C comm -23 "$RUNNER_TEMP/before" "$RUNNER_TEMP/after" > "$RUNNER_TEMP/removed"
+          # `-e` lists every error, not the first ten.
+          if go build -gcflags=-e ./... > "$RUNNER_TEMP/build" 2>&1 && go vet ./... > "$RUNNER_TEMP/build" 2>&1; then
+            built=true
+          else
+            built=false
+          fi
+          section() {
+            printf '\n<details><summary>%s</summary>\n\n```\n' "$1"
+            head -c 20000 "$2"
+            printf '\n```\n\n</details>\n'
+          }
+          {
+            echo "Vendors the console API spec of Hyperfluid $RELEASE and regenerates the client."
+            echo
+            if [ "$built" = true ]; then
+              echo "The provider compiles with it."
+            else
+              echo "**The provider doesn't compile with it yet**: fix the calls below on this branch."
+              section "Compile errors" "$RUNNER_TEMP/build"
+            fi
+            echo
+            echo "New operations have no resource or data source until someone writes one."
+            section "$(wc -l < "$RUNNER_TEMP/added") operations added since main" "$RUNNER_TEMP/added"
+            section "$(wc -l < "$RUNNER_TEMP/removed") operations removed since main" "$RUNNER_TEMP/removed"
+          } > "$RUNNER_TEMP/report.md"
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Push it to the pull request
+        if: steps.client.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ steps.branch.outputs.number }}
+          RELEASE: ${{ steps.client.outputs.release }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --quiet -m "feat: sync the client with the console API of Hyperfluid $RELEASE"
+          if [ -n "$NUMBER" ]; then
+            git push origin "$BRANCH"
+            gh pr comment "$NUMBER" --body-file "$RUNNER_TEMP/report.md"
+          else
+            # No open pull request: a leftover branch belongs to one already merged or closed.
+            git push --force origin "$BRANCH"
+            gh pr create --base main --head "$BRANCH" --title "feat: sync with the console API" \
+              --body-file "$RUNNER_TEMP/report.md"
+          fi

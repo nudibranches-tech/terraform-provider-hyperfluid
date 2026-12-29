@@ -1,6 +1,7 @@
 # Fails if the committed generated client is out of sync with the vendored
 # OpenAPI spec (hand-edits to console.gen.go, or a stale checkout). Refreshing
-# the spec itself from the monorepo is a separate step: `make fetch-spec`.
+# the spec itself is a separate step: spec-update.yml at each Hyperfluid release,
+# or `make fetch-spec`.
 name: spec-drift
 
 on:
