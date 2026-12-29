@@ -117,7 +117,7 @@ func (d *aiApiKeyDataSource) Read(ctx context.Context, req datasource.ReadReques
 	}
 	state := aiApiKeyDataModel{
 		Name:       types.StringValue(k.Name),
-		ID:         types.StringValue(k.Id.String()),
+		ID:         types.StringValue(k.ID.String()),
 		KeyPrefix:  types.StringValue(k.KeyPrefix),
 		Scopes:     scopes,
 		CreatedAt:  timeString(k.CreatedAt),

@@ -11,7 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // fakeNextflow serves one deployment, created by the first POST. Its CRD
@@ -19,8 +19,8 @@ import (
 // write is followed by a wait; the spec keeps what the PATCH sends.
 type fakeNextflow struct {
 	*fakeAPI
-	nf      console.NextflowResponse
-	crd     console.NextflowCrdResponse
+	nf      hyperfluid.NextflowResponse
+	crd     hyperfluid.NextflowCrdResponse
 	pending bool
 	gone    bool
 	failure string
@@ -30,18 +30,18 @@ func newFakeNextflow(t *testing.T) (*fakeNextflow, *nextflowResource) {
 	f, pd := newFakeAPI(t)
 	fn := &fakeNextflow{fakeAPI: f}
 	f.on("POST", `/harbors/[^/]+/nextflows/crd`, func(_ string, raw []byte) (int, any) {
-		req := decodeInto[console.CreateNextflowCrdRequestBody](t, raw)
-		fn.nf = console.NextflowResponse{
-			Id: uuid.New(), HarborId: f.env, OrganizationId: f.org, Name: req.Name, Slug: req.Name,
-			Status: "Pending", Tags: derefStrings(req.Tags), CreatedAt: time.Now(), UpdatedAt: time.Now(),
+		req := decodeInto[hyperfluid.CreateNextflowCrdRequestBody](t, raw)
+		fn.nf = hyperfluid.NextflowResponse{
+			ID: uuid.New(), HarborID: f.env, OrganizationID: f.org, Name: req.Name, Slug: req.Name,
+			Status: "Pending", Tags: derefStrings(listPtr(req.Tags)), CreatedAt: time.Now(), UpdatedAt: time.Now(),
 		}
 		if req.Description != nil {
 			fn.nf.Description = *req.Description
 		}
-		fn.crd = console.NextflowCrdResponse{
-			Buckets: derefStrings(req.Buckets), RuntimeImage: req.RuntimeImage,
+		fn.crd = hyperfluid.NextflowCrdResponse{
+			Buckets: derefStrings(listPtr(req.Buckets)), RuntimeImage: req.RuntimeImage,
 			Egress: req.Egress, Head: req.Head, Scm: req.Scm, Storage: req.Storage, TaskQuota: req.TaskQuota,
-			Status: console.NextflowCrdStatusResponse{Phase: "Ready", GrantedBuckets: []string{}, UnresolvedAllowlists: []string{}},
+			Status: hyperfluid.NextflowCrdStatusResponse{Phase: "Ready", GrantedBuckets: []string{}, UnresolvedAllowlists: []string{}},
 		}
 		if req.Config != nil {
 			fn.crd.Config = *req.Config
@@ -68,14 +68,14 @@ func newFakeNextflow(t *testing.T) (*fakeNextflow, *nextflowResource) {
 		return 200, fn.nf
 	})
 	f.on("PATCH", `/nextflows/[^/]+/crd`, func(_ string, raw []byte) (int, any) {
-		req := decodeInto[console.PatchNextflowCrdRequestBody](t, raw)
+		req := decodeInto[hyperfluid.PatchNextflowCrdRequestBody](t, raw)
 		raw2 := decodeInto[map[string]any](t, raw)
 		if req.Config != nil {
-			fn.crd.Config = *req.Config
+			fn.crd.Config = nullableValue(req.Config)
 		}
 		if req.Head != nil {
-			fn.crd.Head = req.Head
-			if req.Head.Cpu == nil && req.Head.Memory == nil {
+			fn.crd.Head = nullablePtr(req.Head)
+			if nullablePtr(req.Head).CPU == nil && nullablePtr(req.Head).Memory == nil {
 				fn.crd.Head = nil
 			}
 		}
@@ -83,11 +83,11 @@ func newFakeNextflow(t *testing.T) (*fakeNextflow, *nextflowResource) {
 			if v == nil {
 				fn.crd.Scm = nil
 			} else {
-				fn.crd.Scm = req.Scm
+				fn.crd.Scm = nullablePtr(req.Scm)
 			}
 		}
 		if req.Description != nil {
-			fn.nf.Description = *req.Description
+			fn.nf.Description = nullableValue(req.Description)
 		}
 		fn.pending = true
 		return 204, nil

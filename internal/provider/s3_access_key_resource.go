@@ -19,8 +19,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 // s3_access_key_resource.go — a long-lived S3 access key of an environment
@@ -167,10 +167,10 @@ func (r *s3AccessKeyResource) Create(ctx context.Context, req resource.CreateReq
 	// Rotate mints a key at a new epoch, so this resource owns a credential of
 	// its own instead of colliding with one the account already holds.
 	rotate := true
-	issued, err := r.p.API.IssueS3Key(ctx, env, console.IssueS3KeyRequest{
-		ServiceAccountId: said,
+	issued, err := r.p.API.IssueS3Key(ctx, env, hyperfluid.IssueS3KeyRequest{
+		ServiceAccountID: said,
 		Label:            stringPtr(plan.Label),
-		ZoneId:           stringPtr(plan.StorageZoneID),
+		ZoneID:           stringPtr(plan.StorageZoneID),
 		Rotate:           &rotate,
 	})
 	if err != nil {
@@ -178,8 +178,8 @@ func (r *s3AccessKeyResource) Create(ctx context.Context, req resource.CreateReq
 		return
 	}
 	state := plan
-	state.ID = types.StringValue(issued.Id.String())
-	state.AccessKeyID = types.StringValue(issued.AccessKeyId)
+	state.ID = types.StringValue(issued.ID.String())
+	state.AccessKeyID = types.StringValue(issued.AccessKeyID)
 	state.SecretAccessKey = types.StringValue(issued.SecretAccessKey)
 	state.Endpoint = types.StringValue(issued.Endpoint)
 	state.Region = types.StringValue(issued.Region)
@@ -199,17 +199,17 @@ func (r *s3AccessKeyResource) Create(ctx context.Context, req resource.CreateReq
 }
 
 // applyS3KeyEntry copies what the key ledger reports into state.
-func applyS3KeyEntry(ctx context.Context, state *s3AccessKeyModel, entry *console.S3KeyListEntry) diag.Diagnostics {
+func applyS3KeyEntry(ctx context.Context, state *s3AccessKeyModel, entry *hyperfluid.S3KeyListEntry) diag.Diagnostics {
 	scopes, diags := stringSliceToList(ctx, nonNil(entry.Scopes))
 	state.Scopes = scopes
-	state.AccessKeyID = types.StringValue(entry.AccessKeyId)
+	state.AccessKeyID = types.StringValue(entry.AccessKeyID)
 	state.Tenant = types.StringValue(entry.Tenant)
 	state.KeyEpoch = types.Int64Value(int64(entry.KeyEpoch))
 	state.Label = optString(entry.Label)
 	// A key can outlive its account; the account it was issued for stays
 	// recorded.
-	if entry.ServiceAccountId != nil {
-		state.ServiceAccountID = types.StringValue(entry.ServiceAccountId.String())
+	if entry.ServiceAccountID != nil {
+		state.ServiceAccountID = types.StringValue(entry.ServiceAccountID.String())
 	}
 	return diags
 }

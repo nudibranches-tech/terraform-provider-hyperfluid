@@ -6,10 +6,9 @@ package client
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"net/http"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // Container apps are addressed by app id (uuid) for get/patch/delete, but
@@ -19,7 +18,7 @@ import (
 // create with the new app's id, which the spec does not declare; a console that
 // sends none is older than display names, so the slug it was sent as `name`
 // finds the app.
-func (c *Client) CreateContainerApp(ctx context.Context, orgID, harborID string, body console.CreateContainerAppCrdRequestBody) (string, error) {
+func (c *Client) CreateContainerApp(ctx context.Context, orgID, harborID string, body hyperfluid.CreateContainerAppCrdRequestBody) (string, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return "", err
@@ -28,17 +27,16 @@ func (c *Client) CreateContainerApp(ctx context.Context, orgID, harborID string,
 	if err != nil {
 		return "", err
 	}
-	resp, err := c.api.CreateContainerAppCrdWithResponse(ctx, org, harbor, body)
+	// The spec declares no body for the 201, and the console sends the app's id.
+	var answered *http.Response
+	err = c.api.ContainerApps().Crd().Create(ctx, org, harbor, body, hyperfluid.WithResponseInto(&answered))
 	if err != nil {
-		return "", err
-	}
-	if err := statusErr("create container app", resp.StatusCode(), resp.Body); err != nil {
-		return "", err
+		return "", apiErr("create container app", err)
 	}
 	var created struct {
 		ID string `json:"id"`
 	}
-	if json.Unmarshal(resp.Body, &created) == nil && created.ID != "" {
+	if json.NewDecoder(answered.Body).Decode(&created) == nil && created.ID != "" {
 		return created.ID, nil
 	}
 	slug := body.Name
@@ -60,28 +58,22 @@ func (c *Client) FindContainerAppIDBySlug(ctx context.Context, orgID, harborID, 
 	if err != nil {
 		return "", err
 	}
-	resp, err := c.api.ListContainerAppsWithResponse(ctx, org, harbor)
+	out, err := c.api.ContainerApps().List(ctx, org, harbor)
 	if err != nil {
-		return "", err
+		return "", apiErr("list container apps", err)
 	}
-	if err := statusErr("list container apps", resp.StatusCode(), resp.Body); err != nil {
-		return "", err
-	}
-	if resp.JSON200 == nil {
-		return "", ErrNotFound
-	}
-	app, err := findByName(*resp.JSON200, slug, func(a *console.ContainerAppResponse) string {
+	app, err := findByName(out, slug, func(a *hyperfluid.ContainerAppResponse) string {
 		return a.Slug
 	})
 	if err != nil {
 		return "", err
 	}
-	return app.Id.String(), nil
+	return app.ID.String(), nil
 }
 
 // GetContainerAppStatus returns the runtime view (phase, replica counts,
 // endpoint) — used for wait-for-ready and computed status attributes.
-func (c *Client) GetContainerAppStatus(ctx context.Context, orgID, appID string) (*console.ContainerAppResponse, error) {
+func (c *Client) GetContainerAppStatus(ctx context.Context, orgID, appID string) (*hyperfluid.ContainerAppResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -90,22 +82,16 @@ func (c *Client) GetContainerAppStatus(ctx context.Context, orgID, appID string)
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.GetContainerAppWithResponse(ctx, org, app)
+	out, err := c.api.ContainerApps().Retrieve(ctx, org, app)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("get container app status", err)
 	}
-	if err := statusErr("get container app status", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: get container app status: empty response")
-	}
-	return resp.JSON200, nil
+	return out, nil
 }
 
 // GetContainerAppSpec returns the desired spec (image, env, resource_version,
 // tier-expanded cpu/mem) — the read-mapping source. Only the /crd GET carries it.
-func (c *Client) GetContainerAppSpec(ctx context.Context, orgID, appID string) (*console.ContainerAppCrdSpecResponse, error) {
+func (c *Client) GetContainerAppSpec(ctx context.Context, orgID, appID string) (*hyperfluid.ContainerAppCrdSpecResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -114,20 +100,14 @@ func (c *Client) GetContainerAppSpec(ctx context.Context, orgID, appID string) (
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.GetContainerAppCrdWithResponse(ctx, org, app)
+	out, err := c.api.ContainerApps().Crd().Retrieve(ctx, org, app)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("get container app spec", err)
 	}
-	if err := statusErr("get container app spec", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: get container app spec: empty response")
-	}
-	return resp.JSON200, nil
+	return out, nil
 }
 
-func (c *Client) PatchContainerApp(ctx context.Context, orgID, appID string, body console.PatchContainerAppCrdRequestBody) error {
+func (c *Client) PatchContainerApp(ctx context.Context, orgID, appID string, body hyperfluid.PatchContainerAppCrdRequestBody) error {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return err
@@ -136,16 +116,13 @@ func (c *Client) PatchContainerApp(ctx context.Context, orgID, appID string, bod
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.PatchContainerAppCrdWithResponse(ctx, org, app, body)
-	if err != nil {
-		return err
-	}
-	return statusErr("patch container app", resp.StatusCode(), resp.Body)
+	err = c.api.ContainerApps().Crd().Update(ctx, org, app, body)
+	return apiErr("patch container app", err)
 }
 
 // PatchContainerAppMetadata updates an app's display name, description and
 // tags. They live outside the app's spec, so this takes no resource_version.
-func (c *Client) PatchContainerAppMetadata(ctx context.Context, orgID, appID string, body console.PatchContainerAppRequestBody) error {
+func (c *Client) PatchContainerAppMetadata(ctx context.Context, orgID, appID string, body hyperfluid.PatchContainerAppRequestBody) error {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return err
@@ -154,11 +131,8 @@ func (c *Client) PatchContainerAppMetadata(ctx context.Context, orgID, appID str
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.PatchContainerAppWithResponse(ctx, org, app, body)
-	if err != nil {
-		return err
-	}
-	return statusErr("update container app metadata", resp.StatusCode(), resp.Body)
+	_, err = c.api.ContainerApps().Update(ctx, org, app, body)
+	return apiErr("update container app metadata", err)
 }
 
 func (c *Client) DeleteContainerApp(ctx context.Context, orgID, appID string) error {
@@ -170,14 +144,8 @@ func (c *Client) DeleteContainerApp(ctx context.Context, orgID, appID string) er
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.DeleteContainerAppCrdWithResponse(ctx, org, app, nil)
-	if err != nil {
-		return err
-	}
-	if resp.StatusCode() == http.StatusNotFound {
-		return nil
-	}
-	return statusErr("delete container app", resp.StatusCode(), resp.Body)
+	err = c.api.ContainerApps().Crd().Delete(ctx, org, app, nil)
+	return ignoreNotFound(apiErr("delete container app", err))
 }
 
 // DetachImageSource removes an app's Git source. The app keeps running the image
@@ -191,9 +159,6 @@ func (c *Client) DetachImageSource(ctx context.Context, orgID, appID string) err
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.DetachImageSourceWithResponse(ctx, org, app, console.DetachImageSourceJSONRequestBody{})
-	if err != nil {
-		return err
-	}
-	return statusErr("detach image source", resp.StatusCode(), resp.Body)
+	err = c.api.ContainerAppsGitSource().ContainerApps().ImageSource().Detach(ctx, org, app, hyperfluid.DetachImageSourceRequest{})
+	return apiErr("detach image source", err)
 }

@@ -6,17 +6,19 @@ package client
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
 	"testing"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	"github.com/google/uuid"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
-type jsonDoer string
+type jsonTransport string
 
-func (b jsonDoer) Do(*http.Request) (*http.Response, error) {
+func (b jsonTransport) RoundTrip(*http.Request) (*http.Response, error) {
 	return &http.Response{
 		StatusCode: http.StatusOK,
 		Body:       io.NopCloser(bytes.NewReader([]byte(b))),
@@ -30,15 +32,17 @@ func TestFindContainerAppIDBySlugIgnoresDisplayNames(t *testing.T) {
 		harbor = "00000000-0000-0000-0000-000000000002"
 	)
 	// The first app's display name is the second app's slug.
-	list := `[
-		{"id":"00000000-0000-0000-0000-00000000000a","name":"web","slug":"storefront","harbor_id":"` + harbor + `","organization_id":"` + org + `"},
-		{"id":"00000000-0000-0000-0000-00000000000b","name":"Web","slug":"web","harbor_id":"` + harbor + `","organization_id":"` + org + `"}
-	]`
-	api, err := console.NewClientWithResponses("http://console.invalid", console.WithHTTPClient(jsonDoer(list)))
+	list, err := json.Marshal([]hyperfluid.ContainerAppResponse{
+		{ID: uuid.MustParse("00000000-0000-0000-0000-00000000000a"), Name: "web", Slug: "storefront", HarborID: uuid.MustParse(harbor), OrganizationID: uuid.MustParse(org)},
+		{ID: uuid.MustParse("00000000-0000-0000-0000-00000000000b"), Name: "Web", Slug: "web", HarborID: uuid.MustParse(harbor), OrganizationID: uuid.MustParse(org)},
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	c := &Client{api: api}
+	c, err := New("http://console.invalid", &http.Client{Transport: jsonTransport(list)})
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	got, err := c.FindContainerAppIDBySlug(context.Background(), org, harbor, "web")
 	if err != nil {

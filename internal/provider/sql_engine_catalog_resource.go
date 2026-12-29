@@ -21,8 +21,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 var (
@@ -35,15 +35,15 @@ var (
 const sqlEngineCatalogWaitTimeout = 5 * time.Minute
 
 // catalogKinds maps the Terraform kind onto the API enum.
-var catalogKinds = map[string]console.DataDockCatalogKind{
-	"iceberg":    console.DataDockCatalogKindIceberg,
-	"postgresql": console.DataDockCatalogKindPostgresql,
-	"mysql":      console.DataDockCatalogKindMysql,
-	"mariadb":    console.DataDockCatalogKindMariadb,
-	"clickhouse": console.DataDockCatalogKindClickhouse,
-	"tpch":       console.DataDockCatalogKindTpch,
-	"tpcds":      console.DataDockCatalogKindTpcds,
-	"faker":      console.DataDockCatalogKindFaker,
+var catalogKinds = map[string]hyperfluid.DataDockCatalogKind{
+	"iceberg":    hyperfluid.DataDockCatalogKindIceberg,
+	"postgresql": hyperfluid.DataDockCatalogKindPostgresql,
+	"mysql":      hyperfluid.DataDockCatalogKindMysql,
+	"mariadb":    hyperfluid.DataDockCatalogKindMariadb,
+	"clickhouse": hyperfluid.DataDockCatalogKindClickhouse,
+	"tpch":       hyperfluid.DataDockCatalogKindTpch,
+	"tpcds":      hyperfluid.DataDockCatalogKindTpcds,
+	"faker":      hyperfluid.DataDockCatalogKindFaker,
 }
 
 // catalogName is a Kubernetes DNS label, the name the catalog's resource takes.
@@ -180,7 +180,7 @@ func (r *sqlEngineCatalogResource) Create(ctx context.Context, req resource.Crea
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	body := console.CreateDataDockCatalogRequest{
+	body := hyperfluid.CreateDataDockCatalogRequest{
 		Name:                 plan.Name.ValueString(),
 		Kind:                 catalogKinds[plan.Kind.ValueString()],
 		BucketName:           stringPtr(plan.BucketName),
@@ -192,7 +192,7 @@ func (r *sqlEngineCatalogResource) Create(ctx context.Context, req resource.Crea
 			resp.Diagnostics.AddAttributeError(path.Root("managed_postgresql_user_id"), "Invalid managed_postgresql_user_id", "must be a UUID: "+err.Error())
 			return
 		}
-		body.ManagedPostgresqlUserId = &u
+		body.ManagedPostgresqlUserID = &u
 	}
 	cluster, name := plan.ClusterID.ValueString(), plan.Name.ValueString()
 	if err := r.p.API.CreateDataDockCatalog(ctx, cluster, body); err != nil {
@@ -202,7 +202,7 @@ func (r *sqlEngineCatalogResource) Create(ctx context.Context, req resource.Crea
 	plan.ID = types.StringValue(cluster + "/" + name)
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), plan.ID)...)
 
-	info, err := waitForReady(ctx, sqlEngineCatalogWaitTimeout, func() (*console.DataDockCatalogInfo, bool, error) {
+	info, err := waitForReady(ctx, sqlEngineCatalogWaitTimeout, func() (*hyperfluid.DataDockCatalogInfo, bool, error) {
 		c, err := r.p.API.GetDataDockCatalog(ctx, cluster, name)
 		if err != nil {
 			return nil, false, err
@@ -289,7 +289,7 @@ func (r *sqlEngineCatalogResource) ImportState(ctx context.Context, req resource
 
 // catalogState takes the identity and credential source from m, which no
 // read reports, and the rest from the catalog.
-func catalogState(m sqlEngineCatalogModel, info *console.DataDockCatalogInfo) sqlEngineCatalogModel {
+func catalogState(m sqlEngineCatalogModel, info *hyperfluid.DataDockCatalogInfo) sqlEngineCatalogModel {
 	m.ID = types.StringValue(m.ClusterID.ValueString() + "/" + m.Name.ValueString())
 	m.Kind = types.StringValue(info.Kind)
 	m.Phase = optString(info.Phase)

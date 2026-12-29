@@ -5,6 +5,7 @@ package provider
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net"
@@ -254,23 +255,29 @@ func waitForReadyEvery[T any](ctx context.Context, timeout, interval time.Durati
 	}
 }
 
-// conditionMessage scans Kubernetes-style status conditions — which the
-// generated client models as an untyped JSON value (`interface{}`) — and returns
-// the message of the named condition, or "" if it is absent or has no message.
-func conditionMessage(conditions interface{}, condType string) string {
-	arr, ok := conditions.([]interface{})
-	if !ok {
-		return ""
+// statusCondition is what the provider reads of a Kubernetes-style condition.
+type statusCondition struct {
+	Type    string `json:"type"`
+	Status  string `json:"status"`
+	Message string `json:"message"`
+}
+
+// statusConditions decodes status conditions, which the SDK keeps as raw JSON.
+// They only enrich an error message, so ones of another shape count as none.
+func statusConditions(raw json.RawMessage) []statusCondition {
+	var conditions []statusCondition
+	if err := json.Unmarshal(raw, &conditions); err != nil {
+		return nil
 	}
-	for _, c := range arr {
-		m, ok := c.(map[string]interface{})
-		if !ok {
-			continue
-		}
-		if t, _ := m["type"].(string); t == condType {
-			if msg, _ := m["message"].(string); msg != "" {
-				return msg
-			}
+	return conditions
+}
+
+// conditionMessage returns the message of the named condition, or "" if it is
+// absent or has no message.
+func conditionMessage(conditions json.RawMessage, condType string) string {
+	for _, c := range statusConditions(conditions) {
+		if c.Type == condType && c.Message != "" {
+			return c.Message
 		}
 	}
 	return ""
@@ -278,14 +285,10 @@ func conditionMessage(conditions interface{}, condType string) string {
 
 // falseConditionMessage returns the message of the first condition whose
 // status is False, or "": why a resource failed, whichever condition says so.
-func falseConditionMessage(conditions interface{}) string {
-	arr, _ := conditions.([]interface{})
-	for _, c := range arr {
-		m, _ := c.(map[string]interface{})
-		if s, _ := m["status"].(string); s == "False" {
-			if msg, _ := m["message"].(string); msg != "" {
-				return msg
-			}
+func falseConditionMessage(conditions json.RawMessage) string {
+	for _, c := range statusConditions(conditions) {
+		if c.Status == "False" && c.Message != "" {
+			return c.Message
 		}
 	}
 	return ""

@@ -25,8 +25,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 // service_link_resource.go — a declared "this service may reach that one" edge
@@ -272,8 +272,8 @@ func (r *serviceLinkResource) Create(ctx context.Context, req resource.CreateReq
 	if resp.Diagnostics.HasError() || consumerRef == nil || targetRef == nil {
 		return
 	}
-	target := console.ServiceRef{
-		Kind: toServiceLinkKind(targetRef.Kind.ValueString()),
+	target := hyperfluid.ServiceRef{
+		Kind: hyperfluid.ServiceLinkKind(targetRef.Kind.ValueString()),
 		Name: targetRef.Name.ValueString(),
 	}
 
@@ -282,22 +282,22 @@ func (r *serviceLinkResource) Create(ctx context.Context, req resource.CreateReq
 			resp.Diagnostics.AddAttributeError(path.Root("target_ports"), "Target port not published by the app", err.Error())
 			return
 		}
-	} else if serviceLinkKindString(target.Kind) == serviceLinkKindContainerApp {
+	} else if string(target.Kind) == serviceLinkKindContainerApp {
 		if err := r.checkListensOnAPort(ctx, env, target); err != nil {
 			resp.Diagnostics.AddAttributeError(path.Root("target"), "Target app listens on no port", err.Error())
 			return
 		}
 	}
 
-	body := console.CreateServiceLinkRequestBody{
-		Consumer: console.ServiceRef{
-			Kind: toServiceLinkKind(consumerRef.Kind.ValueString()),
+	body := hyperfluid.CreateServiceLinkRequestBody{
+		Consumer: hyperfluid.ServiceRef{
+			Kind: hyperfluid.ServiceLinkKind(consumerRef.Kind.ValueString()),
 			Name: consumerRef.Name.ValueString(),
 		},
 		Target: target,
 	}
 	if len(ports) > 0 {
-		body.TargetPorts = &ports
+		body.TargetPorts = ports
 	}
 
 	created, err := r.p.API.CreateServiceLink(ctx, r.p.OrgID, env, body)
@@ -393,8 +393,8 @@ func (r *serviceLinkResource) ImportState(ctx context.Context, req resource.Impo
 
 // waitReady polls until the platform reports the link's ports open, so the ports
 // attribute is populated by the time the apply returns.
-func (r *serviceLinkResource) waitReady(ctx context.Context, env, name string) (*console.ServiceLinkResponse, error) {
-	return waitForReady(ctx, serviceLinkWaitTimeout, func() (*console.ServiceLinkResponse, bool, error) {
+func (r *serviceLinkResource) waitReady(ctx context.Context, env, name string) (*hyperfluid.ServiceLinkResponse, error) {
+	return waitForReady(ctx, serviceLinkWaitTimeout, func() (*hyperfluid.ServiceLinkResponse, bool, error) {
 		link, err := r.p.API.FindServiceLink(ctx, r.p.OrgID, env, name)
 		// The listing is served from a read model the operator projects, which
 		// trails the create by a moment — absent means "not yet", not "gone".
@@ -412,7 +412,7 @@ func (r *serviceLinkResource) waitReady(ctx context.Context, env, name string) (
 // publish. The API answers that case with a 400 whose body carries no readable
 // message, so without this the user gets a bare status code and no way to find
 // the port they should have asked for.
-func (r *serviceLinkResource) checkPortsDeclared(ctx context.Context, env string, target console.ServiceRef, requested []console.ServiceLinkPort) error {
+func (r *serviceLinkResource) checkPortsDeclared(ctx context.Context, env string, target hyperfluid.ServiceRef, requested []hyperfluid.ServiceLinkPort) error {
 	declared, err := r.p.API.ContainerAppDeclaredPorts(ctx, r.p.OrgID, env, target.Name)
 	if errors.Is(err, client.ErrNotFound) {
 		return fmt.Errorf("container app %q not found in this environment — an endpoint takes the app's slug, not its display name", target.Name)
@@ -430,7 +430,7 @@ func (r *serviceLinkResource) checkPortsDeclared(ctx context.Context, env string
 // checkListensOnAPort refuses a target app declared with `ports = []`: the
 // platform accepts the link but can never open it, so the apply would only time
 // out. A failed lookup is left for the platform to report.
-func (r *serviceLinkResource) checkListensOnAPort(ctx context.Context, env string, target console.ServiceRef) error {
+func (r *serviceLinkResource) checkListensOnAPort(ctx context.Context, env string, target hyperfluid.ServiceRef) error {
 	if declared, err := r.p.API.ContainerAppDeclaredPorts(ctx, r.p.OrgID, env, target.Name); err == nil && len(declared) == 0 {
 		return fmt.Errorf("container app %q listens on no port (ports = []), so there is nothing for a link to open. "+
 			"An app with no port can still reach other services as a link's consumer", target.Name)
@@ -442,7 +442,7 @@ func (r *serviceLinkResource) checkListensOnAPort(ctx context.Context, env strin
 // nil. Matching is on the (port, protocol) pair: an app may publish the same
 // number under two protocols, so comparing numbers alone would let 53/UDP
 // through when only 53/TCP is published.
-func firstUndeclaredPort(requested, declared []console.ServiceLinkPort) *console.ServiceLinkPort {
+func firstUndeclaredPort(requested, declared []hyperfluid.ServiceLinkPort) *hyperfluid.ServiceLinkPort {
 	for i, want := range requested {
 		found := false
 		for _, have := range declared {
@@ -458,7 +458,7 @@ func firstUndeclaredPort(requested, declared []console.ServiceLinkPort) *console
 	return nil
 }
 
-func formatPorts(ports []console.ServiceLinkPort) string {
+func formatPorts(ports []hyperfluid.ServiceLinkPort) string {
 	if len(ports) == 0 {
 		return "no ports"
 	}
@@ -495,7 +495,7 @@ func l4Protocol(protocol string) string {
 	return protocol
 }
 
-func toAPIPorts(ctx context.Context, set types.Set) ([]console.ServiceLinkPort, diag.Diagnostics) {
+func toAPIPorts(ctx context.Context, set types.Set) ([]hyperfluid.ServiceLinkPort, diag.Diagnostics) {
 	if set.IsNull() || set.IsUnknown() {
 		return nil, nil
 	}
@@ -504,9 +504,9 @@ func toAPIPorts(ctx context.Context, set types.Set) ([]console.ServiceLinkPort, 
 	if d.HasError() {
 		return nil, d
 	}
-	out := make([]console.ServiceLinkPort, 0, len(models))
+	out := make([]hyperfluid.ServiceLinkPort, 0, len(models))
 	for _, p := range models {
-		out = append(out, console.ServiceLinkPort{
+		out = append(out, hyperfluid.ServiceLinkPort{
 			Port:     int32(p.Port.ValueInt64()),
 			Protocol: l4Protocol(p.Protocol.ValueString()),
 		})
@@ -514,7 +514,7 @@ func toAPIPorts(ctx context.Context, set types.Set) ([]console.ServiceLinkPort, 
 	return out, d
 }
 
-func portsToList(ctx context.Context, ports []console.ServiceLinkPort) (types.List, diag.Diagnostics) {
+func portsToList(ctx context.Context, ports []hyperfluid.ServiceLinkPort) (types.List, diag.Diagnostics) {
 	models := make([]serviceLinkPortModel, 0, len(ports))
 	for _, p := range ports {
 		models = append(models, serviceLinkPortModel{
@@ -525,16 +525,16 @@ func portsToList(ctx context.Context, ports []console.ServiceLinkPort) (types.Li
 	return types.ListValueFrom(ctx, serviceLinkPortType(), models)
 }
 
-func serviceRefToObject(ctx context.Context, kind console.ServiceLinkKind, name string) (types.Object, diag.Diagnostics) {
+func serviceRefToObject(ctx context.Context, kind hyperfluid.ServiceLinkKind, name string) (types.Object, diag.Diagnostics) {
 	return types.ObjectValueFrom(ctx, serviceRefType().AttrTypes, serviceRefModel{
-		Kind: types.StringValue(serviceLinkKindString(kind)),
+		Kind: types.StringValue(string(kind)),
 		Name: types.StringValue(name),
 	})
 }
 
 // toServiceLinkModel maps the API view into state. target_ports is left to the
 // caller: it is config, not something the API reports back.
-func toServiceLinkModel(ctx context.Context, env string, link *console.ServiceLinkResponse) (serviceLinkModel, diag.Diagnostics) {
+func toServiceLinkModel(ctx context.Context, env string, link *hyperfluid.ServiceLinkResponse) (serviceLinkModel, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	consumer, d := serviceRefToObject(ctx, link.Consumer.Kind, link.Consumer.Name)
 	diags.Append(d...)

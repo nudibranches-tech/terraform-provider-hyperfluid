@@ -5,6 +5,7 @@ package provider
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"time"
 
@@ -25,8 +26,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 // managed_postgresql_resource.go — DBaaS cluster. Unlike container_app, the
@@ -208,7 +209,7 @@ func (r *managedPostgresqlResource) Schema(_ context.Context, _ resource.SchemaR
 				Optional: true,
 				MarkdownDescription: "Set to `platform` to let the platform choose the backup target. Conflicts with " +
 					"`backup_target_id`; removing it keeps the current placement, and import does not recover it.",
-				Validators: []validator.String{stringvalidator.OneOf(string(console.BackupPlacementPlatform))},
+				Validators: []validator.String{stringvalidator.OneOf(string(hyperfluid.BackupPlacementPlatform))},
 			},
 			"configuration": schema.StringAttribute{
 				Optional: true, Computed: true,
@@ -336,7 +337,7 @@ func (r *managedPostgresqlResource) Create(ctx context.Context, req resource.Cre
 		return
 	}
 
-	body := console.CreateManagedPostgresqlCrdRequestBody{
+	body := hyperfluid.CreateManagedPostgresqlCrdRequestBody{
 		Name:             plan.Name.ValueString(),
 		DatabaseName:     plan.DatabaseName.ValueString(),
 		Description:      stringPtr(plan.Description),
@@ -345,25 +346,25 @@ func (r *managedPostgresqlResource) Create(ctx context.Context, req resource.Cre
 		PortForward:      portForwardCreate(plan.PortForward),
 	}
 	if tags != nil {
-		body.Tags = &tags
+		body.Tags = tags
 	}
 	if !plan.Engine.IsNull() && !plan.Engine.IsUnknown() {
-		e := console.Engine(plan.Engine.ValueString())
+		e := hyperfluid.Engine(plan.Engine.ValueString())
 		body.Engine = &e
 	}
 	if !plan.Version.IsNull() && !plan.Version.IsUnknown() {
 		body.Version = stringPtr(plan.Version)
 	}
 	if !plan.NodeTier.IsNull() && !plan.NodeTier.IsUnknown() {
-		nt := console.NodeTier(plan.NodeTier.ValueString())
+		nt := hyperfluid.NodeTier(plan.NodeTier.ValueString())
 		body.NodeTier = &nt
 	}
 	if !plan.Configuration.IsNull() && !plan.Configuration.IsUnknown() {
-		cfg := console.Configuration(plan.Configuration.ValueString())
+		cfg := hyperfluid.Configuration(plan.Configuration.ValueString())
 		body.Configuration = &cfg
 	}
 	if !plan.BackupPolicy.IsNull() && !plan.BackupPolicy.IsUnknown() {
-		bp := console.BackupPolicy(plan.BackupPolicy.ValueString())
+		bp := hyperfluid.BackupPolicy(plan.BackupPolicy.ValueString())
 		body.BackupPolicy = &bp
 	}
 	if !plan.BackupTargetID.IsNull() && !plan.BackupTargetID.IsUnknown() {
@@ -372,10 +373,10 @@ func (r *managedPostgresqlResource) Create(ctx context.Context, req resource.Cre
 			resp.Diagnostics.AddError("Invalid backup_target_id", "must be a UUID: "+err.Error())
 			return
 		}
-		body.BackupTargetId = &bt
+		body.BackupTargetID = &bt
 	}
 	if !plan.BackupPlacement.IsNull() && !plan.BackupPlacement.IsUnknown() {
-		bp := console.BackupPlacement(plan.BackupPlacement.ValueString())
+		bp := hyperfluid.BackupPlacement(plan.BackupPlacement.ValueString())
 		body.BackupPlacement = &bp
 	}
 
@@ -407,7 +408,7 @@ func (r *managedPostgresqlResource) Create(ctx context.Context, req resource.Cre
 	}
 	names, inCreate := createExtensionNames(extensions)
 	if manageExtensions && inCreate && len(names) > 0 {
-		body.Extensions = &names
+		body.Extensions = names
 	}
 
 	created, err := r.p.API.CreateManagedPostgresql(ctx, r.p.OrgID, plan.Env.ValueString(), body)
@@ -415,7 +416,7 @@ func (r *managedPostgresqlResource) Create(ctx context.Context, req resource.Cre
 		resp.Diagnostics.AddError("Failed to create managed postgresql", err.Error())
 		return
 	}
-	id := created.Id.String()
+	id := created.ID.String()
 
 	if err := r.waitReady(ctx, id); err != nil {
 		resp.Diagnostics.AddError("Cluster did not become ready", err.Error())
@@ -484,42 +485,44 @@ func (r *managedPostgresqlResource) Update(ctx context.Context, req resource.Upd
 		return
 	}
 
-	body := console.PatchManagedPostgresqlCrdRequestBody{
-		Description:      stringPtr(plan.Description),
-		StorageCapacity:  int32PtrFromInt64(plan.StorageCapacity),
-		ExposeToInternet: boolPtr(plan.ExposeToInternet),
-		PortForward:      portForwardChange(plan.PortForward, state.PortForward),
+	body := hyperfluid.PatchManagedPostgresqlCrdRequestBody{
+		Description:      nullable(stringPtr(plan.Description)),
+		StorageCapacity:  nullable(int32PtrFromInt64(plan.StorageCapacity)),
+		ExposeToInternet: nullable(boolPtr(plan.ExposeToInternet)),
+		PortForward:      nullable(portForwardChange(plan.PortForward, state.PortForward)),
 	}
 	if tags != nil {
-		body.Tags = &tags
+		body.Tags = hyperfluid.NewNullable(tags)
 	}
 	if !plan.NodeTier.IsNull() && !plan.NodeTier.IsUnknown() {
-		nt := console.NodeTier(plan.NodeTier.ValueString())
-		body.NodeTier = &nt
+		nt := hyperfluid.NodeTier(plan.NodeTier.ValueString())
+		body.NodeTier = hyperfluid.NewNullable(nt)
 	}
 	if !plan.Configuration.IsNull() && !plan.Configuration.IsUnknown() {
-		cfg := console.Configuration(plan.Configuration.ValueString())
-		body.Configuration = &cfg
+		cfg := hyperfluid.Configuration(plan.Configuration.ValueString())
+		body.Configuration = hyperfluid.NewNullable(cfg)
 	}
 	pitr, d := pitrRequestFrom(ctx, plan.Pitr)
 	resp.Diagnostics.Append(d...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	body.Pitr = pitr
+	if pitr != nil && pitr.ArchiveIntervalSeconds == nil {
+		// A configured `pitr` that pins no interval follows the platform's
+		// recommended one, so a pin left on the database (by an earlier apply, the
+		// console or hfctl) is cleared: leaving the interval out would keep it.
+		pitr.ExtraFields = map[string]json.RawMessage{"archive_interval_seconds": json.RawMessage("null")}
+	}
+	body.Pitr = nullable(pitr)
 	// Sent only when it changes: a placement cannot be unset through the API, so
 	// one removed from the configuration is left as it is.
 	if !plan.BackupPlacement.IsNull() && !plan.BackupPlacement.IsUnknown() && !plan.BackupPlacement.Equal(state.BackupPlacement) {
-		bp := console.BackupPlacement(plan.BackupPlacement.ValueString())
-		body.BackupPlacement = &bp
+		bp := hyperfluid.BackupPlacement(plan.BackupPlacement.ValueString())
+		body.BackupPlacement = hyperfluid.NewNullable(bp)
 	}
 
 	id := state.ID.ValueString()
-	opts := client.PatchManagedPostgresqlOptions{ClearArchiveInterval: clearsArchiveInterval(ctx, plan.Pitr, &resp.Diagnostics)}
-	if resp.Diagnostics.HasError() {
-		return
-	}
-	if err := r.p.API.PatchManagedPostgresql(ctx, r.p.OrgID, id, body, opts); err != nil {
+	if err := r.p.API.PatchManagedPostgresql(ctx, r.p.OrgID, id, body); err != nil {
 		resp.Diagnostics.AddError("Failed to update managed postgresql", err.Error())
 		return
 	}
@@ -613,7 +616,7 @@ func (r *managedPostgresqlResource) ImportState(ctx context.Context, req resourc
 
 // applyCreateExtensions declares the extensions of a cluster just created
 // (when the create request could not carry them) and waits for them.
-func (r *managedPostgresqlResource) applyCreateExtensions(ctx context.Context, id string, extensions []console.ExtensionRequestItem, put bool) error {
+func (r *managedPostgresqlResource) applyCreateExtensions(ctx context.Context, id string, extensions []hyperfluid.ExtensionRequestItem, put bool) error {
 	if put {
 		if err := r.p.API.SetManagedPostgresqlExtensions(ctx, r.p.OrgID, id, extensions); err != nil {
 			return err
@@ -626,7 +629,7 @@ func (r *managedPostgresqlResource) applyCreateExtensions(ctx context.Context, i
 }
 
 func (r *managedPostgresqlResource) waitReady(ctx context.Context, id string) error {
-	_, err := waitForReady(ctx, managedPostgresqlWaitTimeout, func() (*console.ManagedPostgresqlResponse, bool, error) {
+	_, err := waitForReady(ctx, managedPostgresqlWaitTimeout, func() (*hyperfluid.ManagedPostgresqlResponse, bool, error) {
 		c, err := r.p.API.GetManagedPostgresql(ctx, r.p.OrgID, id)
 		if err != nil {
 			return nil, false, err
@@ -685,7 +688,7 @@ func (r *managedPostgresqlResource) readInto(ctx context.Context, id string, kee
 
 	m := managedPostgresqlModel{
 		ID:               types.StringValue(id),
-		Env:              types.StringValue(c.HarborId.String()),
+		Env:              types.StringValue(c.HarborID.String()),
 		Name:             types.StringValue(c.Name),
 		DatabaseName:     types.StringValue(c.DatabaseName),
 		Engine:           types.StringValue(c.Engine),
@@ -725,7 +728,7 @@ func (r *managedPostgresqlResource) readInto(ctx context.Context, id string, kee
 // pitrRequestFrom converts a configured `pitr` into the API input. Returns nil
 // when the config leaves it out, which the caller sends as an absent field —
 // and which the platform reads as "leave the policy as it is".
-func pitrRequestFrom(ctx context.Context, obj types.Object) (*console.PitrRequest, diag.Diagnostics) {
+func pitrRequestFrom(ctx context.Context, obj types.Object) (*hyperfluid.PitrRequest, diag.Diagnostics) {
 	var d diag.Diagnostics
 	if obj.IsNull() || obj.IsUnknown() {
 		return nil, d
@@ -735,29 +738,16 @@ func pitrRequestFrom(ctx context.Context, obj types.Object) (*console.PitrReques
 	if d.HasError() {
 		return nil, d
 	}
-	return &console.PitrRequest{
+	return &hyperfluid.PitrRequest{
 		Enabled:                m.Enabled.ValueBool(),
 		ArchiveIntervalSeconds: int32PtrFromInt64(m.ArchiveIntervalSeconds),
 	}, d
 }
 
-// clearsArchiveInterval reports whether an update must send an explicit null
-// interval: a configured `pitr` that pins none follows the platform's
-// recommended interval, so a pin left on the database (by an earlier apply,
-// the console or hfctl) is cleared. An absent interval would keep it.
-func clearsArchiveInterval(ctx context.Context, obj types.Object, diags *diag.Diagnostics) bool {
-	if obj.IsNull() || obj.IsUnknown() {
-		return false
-	}
-	var m pitrModel
-	diags.Append(obj.As(ctx, &m, basetypes.ObjectAsOptions{})...)
-	return !diags.HasError() && m.ArchiveIntervalSeconds.IsNull()
-}
-
 // restoreFrom converts a configured `restore` into the API input, parsing the
 // ids and the timestamp into the shapes the API takes. Returns nil when the
 // config leaves it out, which bootstraps an empty database.
-func restoreFrom(ctx context.Context, obj types.Object) (*console.RestoreFromBackup, diag.Diagnostics) {
+func restoreFrom(ctx context.Context, obj types.Object) (*hyperfluid.RestoreFromBackup, diag.Diagnostics) {
 	var d diag.Diagnostics
 	if obj.IsNull() || obj.IsUnknown() {
 		return nil, d
@@ -768,7 +758,7 @@ func restoreFrom(ctx context.Context, obj types.Object) (*console.RestoreFromBac
 		return nil, d
 	}
 
-	out := &console.RestoreFromBackup{}
+	out := &hyperfluid.RestoreFromBackup{}
 	root := path.Root("restore")
 	if !m.BackupID.IsNull() && !m.BackupID.IsUnknown() {
 		id, err := uuid.Parse(m.BackupID.ValueString())
@@ -776,7 +766,7 @@ func restoreFrom(ctx context.Context, obj types.Object) (*console.RestoreFromBac
 			d.AddAttributeError(root.AtName("backup_id"), "Invalid backup_id", "must be a UUID: "+err.Error())
 			return nil, d
 		}
-		out.BackupId = &id
+		out.BackupID = &id
 	}
 	if !m.SourceInstanceID.IsNull() && !m.SourceInstanceID.IsUnknown() {
 		id, err := uuid.Parse(m.SourceInstanceID.ValueString())
@@ -784,7 +774,7 @@ func restoreFrom(ctx context.Context, obj types.Object) (*console.RestoreFromBac
 			d.AddAttributeError(root.AtName("source_instance_id"), "Invalid source_instance_id", "must be a UUID: "+err.Error())
 			return nil, d
 		}
-		out.SourceInstanceId = &id
+		out.SourceInstanceID = &id
 	}
 	if !m.TargetTime.IsNull() && !m.TargetTime.IsUnknown() {
 		t, err := time.Parse(time.RFC3339, m.TargetTime.ValueString())

@@ -23,7 +23,7 @@ func TestS3AccessKeyLifecycle(t *testing.T) {
 	acct := f.addAccount("etl", "ETL")
 	l := newLifecycle[s3AccessKeyModel](t, &s3AccessKeyResource{p: pd})
 
-	plan := s3KeyPlan(f.env.String(), acct.row.Id.String())
+	plan := s3KeyPlan(f.env.String(), acct.row.ID.String())
 	plan.Label = types.StringValue("nightly export")
 	first, d := l.create(plan)
 	mustSucceed(t, d)

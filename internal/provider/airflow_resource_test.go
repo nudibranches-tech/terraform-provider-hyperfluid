@@ -26,7 +26,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // ── test helpers ──────────────────────────────────────────────────────────
@@ -65,13 +65,13 @@ func dataSourceSchema(t *testing.T, ds fwdatasource.DataSource) fwdatasource.Sch
 }
 
 // isNilPointer reports whether v is a nil pointer of any type — the shape
-// "this field was left out of the request body" takes on the generated client.
+// "this field was left out of the request body" takes on the SDK.
 func isNilPointer(v any) bool {
 	if v == nil {
 		return true
 	}
 	rv := reflect.ValueOf(v)
-	return rv.Kind() == reflect.Ptr && rv.IsNil()
+	return (rv.Kind() == reflect.Pointer || rv.Kind() == reflect.Map) && rv.IsNil()
 }
 
 // airflowEgressObject builds an egress object value the way a configuration
@@ -331,7 +331,7 @@ func TestAirflowCreateBodyOmitsPlatformDefaults(t *testing.T) {
 		"node_tier":           body.NodeTier,
 		"triggerer_enabled":   body.TriggererEnabled,
 		"sleep_mode":          body.SleepMode,
-		"tags":                body.Tags,
+		"tags":                listPtr(body.Tags),
 		"postgres_ref":        body.PostgresRef,
 		"dag_bucket_ref":      body.DagBucketRef,
 		"runtime_image":       body.RuntimeImage,
@@ -436,7 +436,7 @@ func TestAirflowCreateBodySendsWhatWasAskedFor(t *testing.T) {
 		t.Fatalf("unexpected diagnostics: %v", d.Errors())
 	}
 
-	if body.NodeTier == nil || *body.NodeTier != console.AirflowNodeTier("medium") {
+	if body.NodeTier == nil || *body.NodeTier != hyperfluid.AirflowNodeTier("medium") {
 		t.Errorf("node_tier = %v, want medium", body.NodeTier)
 	}
 	if body.TriggererEnabled == nil || *body.TriggererEnabled {
@@ -448,13 +448,13 @@ func TestAirflowCreateBodySendsWhatWasAskedFor(t *testing.T) {
 	if body.TaskQuotaMaxPods == nil || *body.TaskQuotaMaxPods != 40 {
 		t.Errorf("task_quota_max_pods = %v, want 40", body.TaskQuotaMaxPods)
 	}
-	if body.Egress == nil || body.Egress.Fqdns == nil || (*body.Egress.Fqdns)[0] != "api.example.com" {
+	if body.Egress == nil || body.Egress.Fqdns == nil || (body.Egress.Fqdns)[0] != "api.example.com" {
 		t.Errorf("egress.fqdns = %#v", body.Egress)
 	}
-	if body.Egress == nil || body.Egress.InCluster == nil || (*body.Egress.InCluster)[0].Kind != console.AirflowLinkKindManagedPostgreSQL {
+	if body.Egress == nil || body.Egress.InCluster == nil || (body.Egress.InCluster)[0].Kind != hyperfluid.AirflowLinkKindManagedPostgreSQL {
 		t.Errorf("egress.in_cluster = %#v", body.Egress)
 	}
-	if body.Config == nil || (*body.Config)["core.parallelism"] != "64" {
+	if body.Config == nil || (body.Config)["core.parallelism"] != "64" {
 		t.Errorf("config = %#v", body.Config)
 	}
 }
@@ -469,15 +469,15 @@ func TestAirflowPatchBodyUnchangedSendsNothing(t *testing.T) {
 		t.Fatalf("unexpected diagnostics: %v", d.Errors())
 	}
 	for name, got := range map[string]any{
-		"node_tier":           body.NodeTier,
-		"triggerer_enabled":   body.TriggererEnabled,
-		"sleep_mode":          body.SleepMode,
-		"runtime_image":       body.RuntimeImage,
-		"description":         body.Description,
-		"task_quota_max_pods": body.TaskQuotaMaxPods,
-		"tags":                body.Tags,
-		"egress":              body.Egress,
-		"config":              body.Config,
+		"node_tier":           nullablePtr(body.NodeTier),
+		"triggerer_enabled":   nullablePtr(body.TriggererEnabled),
+		"sleep_mode":          nullablePtr(body.SleepMode),
+		"runtime_image":       nullablePtr(body.RuntimeImage),
+		"description":         nullablePtr(body.Description),
+		"task_quota_max_pods": nullablePtr(body.TaskQuotaMaxPods),
+		"tags":                nullablePtr(body.Tags),
+		"egress":              nullablePtr(body.Egress),
+		"config":              nullablePtr(body.Config),
 	} {
 		if !isNilPointer(got) {
 			t.Errorf("%s = %#v, want absent: nothing changed, so nothing should be patched", name, got)
@@ -504,28 +504,28 @@ func TestAirflowPatchBodyClears(t *testing.T) {
 	}
 	// An empty string, not a nil pointer: nil would be read as "leave the pin
 	// alone" and the environment would stay on the old image for ever.
-	if body.RuntimeImage == nil || *body.RuntimeImage != "" {
-		t.Errorf("runtime_image = %v, want a pointer to \"\" to clear the pin", body.RuntimeImage)
+	if body.RuntimeImage == nil || nullableValue(body.RuntimeImage) != "" {
+		t.Errorf("runtime_image = %v, want a pointer to \"\" to clear the pin", nullablePtr(body.RuntimeImage))
 	}
-	if body.Description == nil || *body.Description != "" {
-		t.Errorf("description = %v, want a pointer to \"\" to clear it", body.Description)
+	if body.Description == nil || nullableValue(body.Description) != "" {
+		t.Errorf("description = %v, want a pointer to \"\" to clear it", nullablePtr(body.Description))
 	}
 	// Zero is how the API spells "no ceiling of your own".
-	if body.TaskQuotaMaxPods == nil || *body.TaskQuotaMaxPods != 0 {
-		t.Errorf("task_quota_max_pods = %v, want a pointer to 0 to clear the quota", body.TaskQuotaMaxPods)
+	if body.TaskQuotaMaxPods == nil || nullableValue(body.TaskQuotaMaxPods) != 0 {
+		t.Errorf("task_quota_max_pods = %v, want a pointer to 0 to clear the quota", nullablePtr(body.TaskQuotaMaxPods))
 	}
 	// An empty object / map, not an absent one: absent means unchanged.
 	if body.Egress == nil {
 		t.Fatal("egress = absent, want an empty object to revoke the grants")
 	}
-	if !airflowEgressIsEmpty(body.Egress) {
-		t.Errorf("egress = %#v, want an empty object", body.Egress)
+	if !airflowEgressIsEmpty(nullablePtr(body.Egress)) {
+		t.Errorf("egress = %#v, want an empty object", nullablePtr(body.Egress))
 	}
 	if body.Config == nil {
 		t.Fatal("config = absent, want an empty map to restore the defaults")
 	}
-	if len(*body.Config) != 0 {
-		t.Errorf("config = %#v, want an empty map", body.Config)
+	if len(nullableValue(body.Config)) != 0 {
+		t.Errorf("config = %#v, want an empty map", nullablePtr(body.Config))
 	}
 }
 
@@ -542,21 +542,21 @@ func TestAirflowPatchBodySendsChangedValues(t *testing.T) {
 	if d.HasError() {
 		t.Fatalf("unexpected diagnostics: %v", d.Errors())
 	}
-	if body.NodeTier == nil || *body.NodeTier != console.AirflowNodeTier("large") {
-		t.Errorf("node_tier = %v, want large", body.NodeTier)
+	if body.NodeTier == nil || nullableValue(body.NodeTier) != hyperfluid.AirflowNodeTier("large") {
+		t.Errorf("node_tier = %v, want large", nullablePtr(body.NodeTier))
 	}
-	if body.RuntimeImage == nil || *body.RuntimeImage != "registry.example.com/airflow:3.1-new" {
-		t.Errorf("runtime_image = %v", body.RuntimeImage)
+	if body.RuntimeImage == nil || nullableValue(body.RuntimeImage) != "registry.example.com/airflow:3.1-new" {
+		t.Errorf("runtime_image = %v", nullablePtr(body.RuntimeImage))
 	}
-	if body.TaskQuotaMaxPods == nil || *body.TaskQuotaMaxPods != 80 {
-		t.Errorf("task_quota_max_pods = %v, want 80", body.TaskQuotaMaxPods)
+	if body.TaskQuotaMaxPods == nil || nullableValue(body.TaskQuotaMaxPods) != 80 {
+		t.Errorf("task_quota_max_pods = %v, want 80", nullablePtr(body.TaskQuotaMaxPods))
 	}
 	// Replace, not merge: the old fqdn and the in-cluster grant are simply gone.
-	if body.Egress == nil || body.Egress.Fqdns == nil || len(*body.Egress.Fqdns) != 1 || (*body.Egress.Fqdns)[0] != "other.example.com" {
-		t.Errorf("egress.fqdns = %#v, want exactly the new set", body.Egress)
+	if body.Egress == nil || nullablePtr(body.Egress).Fqdns == nil || len(nullablePtr(body.Egress).Fqdns) != 1 || (nullablePtr(body.Egress).Fqdns)[0] != "other.example.com" {
+		t.Errorf("egress.fqdns = %#v, want exactly the new set", nullablePtr(body.Egress))
 	}
-	if body.Egress != nil && body.Egress.InCluster != nil {
-		t.Errorf("egress.in_cluster = %#v, want absent: the new block does not name any", body.Egress.InCluster)
+	if body.Egress != nil && nullablePtr(body.Egress).InCluster != nil {
+		t.Errorf("egress.in_cluster = %#v, want absent: the new block does not name any", listPtr(nullablePtr(body.Egress).InCluster))
 	}
 }
 
@@ -574,7 +574,7 @@ func TestAirflowPatchBodySleepModeFalseIsSent(t *testing.T) {
 	if body.SleepMode == nil {
 		t.Fatal("sleep_mode = absent, want false: waking an environment up is an explicit request")
 	}
-	if *body.SleepMode {
+	if nullableValue(body.SleepMode) {
 		t.Error("sleep_mode = true, want false")
 	}
 }
@@ -644,12 +644,12 @@ func TestAirflowEgressToObjectNullsEmptyCollections(t *testing.T) {
 	ctx := t.Context()
 	fqdns := []string{"api.example.com"}
 	none := []string{}
-	noLinks := []console.AirflowInClusterLinkRequest{}
+	noLinks := []hyperfluid.AirflowInClusterLinkRequest{}
 
-	obj, d := airflowEgressToObject(ctx, &console.AirflowEgressRequest{
-		Fqdns:      &fqdns,
-		Allowlists: &none,
-		InCluster:  &noLinks,
+	obj, d := airflowEgressToObject(ctx, &hyperfluid.AirflowEgressRequest{
+		Fqdns:      fqdns,
+		Allowlists: none,
+		InCluster:  noLinks,
 	})
 	if d.HasError() {
 		t.Fatalf("unexpected diagnostics: %v", d.Errors())
@@ -669,7 +669,7 @@ func TestAirflowEgressToObjectNullsEmptyCollections(t *testing.T) {
 	}
 
 	// Nothing granted at all is the same as no block.
-	empty, d := airflowEgressToObject(ctx, &console.AirflowEgressRequest{Fqdns: &none, Allowlists: &none, InCluster: &noLinks})
+	empty, d := airflowEgressToObject(ctx, &hyperfluid.AirflowEgressRequest{Fqdns: none, Allowlists: none, InCluster: noLinks})
 	if d.HasError() {
 		t.Fatalf("unexpected diagnostics: %v", d.Errors())
 	}
@@ -686,7 +686,7 @@ func TestAirflowConfigRoundTrip(t *testing.T) {
 	ctx := t.Context()
 	in := map[string]string{"core.parallelism": "64", "scheduler.min_file_process_interval": "30"}
 
-	m, d := airflowConfigToMap(ctx, &in)
+	m, d := airflowConfigToMap(ctx, in)
 	if d.HasError() {
 		t.Fatalf("to map: %v", d.Errors())
 	}
@@ -706,7 +706,7 @@ func TestAirflowConfigRoundTrip(t *testing.T) {
 	// `None` on the wire means "no overrides", which is a null map and not an
 	// empty one — an empty map in state would plan a clear on every run.
 	empty := map[string]string{}
-	if got, _ := airflowConfigToMap(ctx, &empty); !got.IsNull() {
+	if got, _ := airflowConfigToMap(ctx, empty); !got.IsNull() {
 		t.Errorf("an empty override map mapped to %v, want null", got)
 	}
 	if got, _ := airflowConfigToMap(ctx, nil); !got.IsNull() {
@@ -797,7 +797,7 @@ func TestAirflowNodeTierCatalogueHasNoNano(t *testing.T) {
 			len(airflowNodeTiers), len(airflowTierResources))
 	}
 	for _, tier := range airflowNodeTiers {
-		if !console.AirflowNodeTier(tier).Valid() {
+		if !hyperfluid.AirflowNodeTier(tier).IsKnown() {
 			t.Errorf("tier %q is not a value the API accepts", tier)
 		}
 	}
@@ -805,7 +805,7 @@ func TestAirflowNodeTierCatalogueHasNoNano(t *testing.T) {
 
 func TestAirflowLinkKindsAreWireValues(t *testing.T) {
 	for _, kind := range airflowLinkKinds {
-		if !console.AirflowLinkKind(kind).Valid() {
+		if !hyperfluid.AirflowLinkKind(kind).IsKnown() {
 			t.Errorf("link kind %q is not a value the API accepts", kind)
 		}
 	}
@@ -817,12 +817,12 @@ func TestAirflowLinkKindsAreWireValues(t *testing.T) {
 	if len(airflowLinkKinds) != 5 {
 		t.Errorf("expected the five linkable kinds, got %v", airflowLinkKinds)
 	}
-	for _, kind := range []console.AirflowLinkKind{
-		console.AirflowLinkKindManagedPostgreSQL,
-		console.AirflowLinkKindContainerApp,
-		console.AirflowLinkKindKafka,
-		console.AirflowLinkKindHfKeyValueCache,
-		console.AirflowLinkKindTrino,
+	for _, kind := range []hyperfluid.AirflowLinkKind{
+		hyperfluid.AirflowLinkKindManagedPostgreSQL,
+		hyperfluid.AirflowLinkKindContainerApp,
+		hyperfluid.AirflowLinkKindKafka,
+		hyperfluid.AirflowLinkKindHfKeyValueCache,
+		hyperfluid.AirflowLinkKindTrino,
 	} {
 		if !slices.Contains(airflowLinkKinds, string(kind)) {
 			t.Errorf("link kind %q is accepted by the API but not offered here; a replace-semantics apply would drop it", kind)
@@ -980,8 +980,8 @@ func TestAirflowSettled(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			settled, err := airflowSettled(&console.AirflowCrdSpecResponse{
-				Status: console.AirflowCrdStatusResponse{
+			settled, err := airflowSettled(&hyperfluid.AirflowCrdSpecResponse{
+				Status: hyperfluid.AirflowCrdStatusResponse{
 					Phase:        tc.phase,
 					SpecObserved: tc.observed,
 				},
@@ -998,8 +998,8 @@ func TestAirflowSettled(t *testing.T) {
 	// An observed Error aborts carrying the CR's own message — the only place
 	// the reason for a stuck provision is written down.
 	message := "metadata database migration failed: relation already exists"
-	_, err := airflowSettled(&console.AirflowCrdSpecResponse{
-		Status: console.AirflowCrdStatusResponse{
+	_, err := airflowSettled(&hyperfluid.AirflowCrdSpecResponse{
+		Status: hyperfluid.AirflowCrdStatusResponse{
 			Phase: airflowPhaseError, SpecObserved: true, Message: &message,
 		},
 	})
@@ -1011,8 +1011,8 @@ func TestAirflowSettled(t *testing.T) {
 	}
 
 	// An Error with no message still says something usable.
-	_, err = airflowSettled(&console.AirflowCrdSpecResponse{
-		Status: console.AirflowCrdStatusResponse{Phase: airflowPhaseError, SpecObserved: true},
+	_, err = airflowSettled(&hyperfluid.AirflowCrdSpecResponse{
+		Status: hyperfluid.AirflowCrdStatusResponse{Phase: airflowPhaseError, SpecObserved: true},
 	})
 	if err == nil || !strings.Contains(err.Error(), "no status message") {
 		t.Errorf("error = %v, want it to say no message was reported", err)
@@ -1026,10 +1026,10 @@ func TestAirflowSettled(t *testing.T) {
 
 // ── the settled CRD is reused, not re-fetched ─────────────────────────────
 
-func airflowInstanceFixture() *console.AirflowResponse {
-	return &console.AirflowResponse{
-		Id:       uuid.MustParse("11111111-1111-1111-1111-111111111111"),
-		HarborId: uuid.MustParse("22222222-2222-2222-2222-222222222222"),
+func airflowInstanceFixture() *hyperfluid.AirflowResponse {
+	return &hyperfluid.AirflowResponse{
+		ID:       uuid.MustParse("11111111-1111-1111-1111-111111111111"),
+		HarborID: uuid.MustParse("22222222-2222-2222-2222-222222222222"),
 		Name:     "etl",
 		Slug:     "etl",
 		Tags:     []string{},
@@ -1046,16 +1046,16 @@ func TestAirflowReadModelUsesTheSettledCrd(t *testing.T) {
 	ctx := t.Context()
 	id := "11111111-1111-1111-1111-111111111111"
 
-	settled := &console.AirflowCrdSpecResponse{
+	settled := &hyperfluid.AirflowCrdSpecResponse{
 		TriggererEnabled: true,
-		Status: console.AirflowCrdStatusResponse{
+		Status: hyperfluid.AirflowCrdStatusResponse{
 			Phase:                airflowPhaseRunning,
 			SpecObserved:         true,
 			UnresolvedAllowlists: []string{},
 		},
 	}
-	refetched := &console.AirflowCrdSpecResponse{
-		Status: console.AirflowCrdStatusResponse{
+	refetched := &hyperfluid.AirflowCrdSpecResponse{
+		Status: hyperfluid.AirflowCrdStatusResponse{
 			Phase:                airflowPhaseError,
 			SpecObserved:         true,
 			UnresolvedAllowlists: []string{},
@@ -1063,11 +1063,11 @@ func TestAirflowReadModelUsesTheSettledCrd(t *testing.T) {
 	}
 
 	instanceCalls, crdCalls := 0, 0
-	getInstance := func() (*console.AirflowResponse, error) {
+	getInstance := func() (*hyperfluid.AirflowResponse, error) {
 		instanceCalls++
 		return airflowInstanceFixture(), nil
 	}
-	getCrd := func() (*console.AirflowCrdSpecResponse, error) {
+	getCrd := func() (*hyperfluid.AirflowCrdSpecResponse, error) {
 		crdCalls++
 		return refetched, nil
 	}

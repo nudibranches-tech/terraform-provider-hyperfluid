@@ -340,10 +340,10 @@ func TestRestoreFrom(t *testing.T) {
 		if d.HasError() {
 			t.Fatalf("unexpected diagnostics: %v", d)
 		}
-		if got.BackupId == nil || got.BackupId.String() != "6f3f9f7e-0e3c-4f2f-9a2f-0f5f1f2f3f4f" {
-			t.Errorf("backup_id was not parsed: %v", got.BackupId)
+		if got.BackupID == nil || got.BackupID.String() != "6f3f9f7e-0e3c-4f2f-9a2f-0f5f1f2f3f4f" {
+			t.Errorf("backup_id was not parsed: %v", got.BackupID)
 		}
-		if got.SourceInstanceId != nil || got.TargetTime != nil || got.Exclusive != nil {
+		if got.SourceInstanceID != nil || got.TargetTime != nil || got.Exclusive != nil {
 			t.Errorf("unset fields reached the request: %+v", got)
 		}
 	})
@@ -358,8 +358,8 @@ func TestRestoreFrom(t *testing.T) {
 		if d.HasError() {
 			t.Fatalf("unexpected diagnostics: %v", d)
 		}
-		if got.SourceInstanceId == nil || got.SourceInstanceId.String() != "11111111-2222-3333-4444-555555555555" {
-			t.Errorf("source_instance_id was not parsed: %v", got.SourceInstanceId)
+		if got.SourceInstanceID == nil || got.SourceInstanceID.String() != "11111111-2222-3333-4444-555555555555" {
+			t.Errorf("source_instance_id was not parsed: %v", got.SourceInstanceID)
 		}
 		if got.TargetTime == nil || !got.TargetTime.Equal(time.Date(2026, 9, 18, 9, 0, 0, 0, time.UTC)) {
 			t.Errorf("target_time was not parsed: %v", got.TargetTime)

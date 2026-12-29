@@ -101,11 +101,11 @@ func (d *userDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 	}
 	roles := make([]userRoleModel, 0, len(u.Roles))
 	for _, r := range u.Roles {
-		roles = append(roles, userRoleModel{ID: types.StringValue(r.Id.String()), Name: types.StringValue(r.Name)})
+		roles = append(roles, userRoleModel{ID: types.StringValue(r.ID.String()), Name: types.StringValue(r.Name)})
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, userDataSourceModel{
 		Email:     cfg.Email,
-		ID:        types.StringValue(u.Id.String()),
+		ID:        types.StringValue(u.ID.String()),
 		FirstName: types.StringValue(u.FirstName),
 		LastName:  types.StringValue(u.LastName),
 		Roles:     roles,

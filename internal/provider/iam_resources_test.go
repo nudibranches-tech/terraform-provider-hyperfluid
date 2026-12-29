@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 func strs(ss ...string) []any {
@@ -54,7 +54,7 @@ func (f *fakeIAM) bundleKeys(roleID string) []string {
 	var out []string
 	for _, id := range f.roleBundles[roleID] {
 		for _, e := range f.catalog {
-			if e.Id == id {
+			if e.ID == id {
 				out = append(out, e.Key)
 			}
 		}
@@ -69,7 +69,7 @@ func (f *fakeIAM) setBundle(roleID string, keys ...string) {
 	for _, k := range keys {
 		for _, e := range f.catalog {
 			if e.Key == k {
-				ids = append(ids, e.Id)
+				ids = append(ids, e.ID)
 			}
 		}
 	}
@@ -80,7 +80,7 @@ func (f *fakeIAM) addGrant(ptype, pid, key, scope string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	perm := f.permissionID(key)
-	g := console.Grant{Id: uuid.New(), PrincipalType: ptype, PrincipalId: uuid.MustParse(pid), OrganizationId: f.org, PermissionId: &perm, Effect: "allow"}
+	g := hyperfluid.Grant{ID: uuid.New(), PrincipalType: ptype, PrincipalID: uuid.MustParse(pid), OrganizationID: f.org, PermissionID: &perm, Effect: "allow"}
 	if scope != "" {
 		g.ScopePath = &scope
 	}
@@ -90,7 +90,7 @@ func (f *fakeIAM) addGrant(ptype, pid, key, scope string) {
 func (f *fakeIAM) addMember(groupID, ptype, pid string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.members[groupID] = append(f.members[groupID], console.GroupMember{PrincipalType: ptype, PrincipalId: uuid.MustParse(pid), PrincipalName: "x"})
+	f.members[groupID] = append(f.members[groupID], hyperfluid.GroupMember{PrincipalType: ptype, PrincipalID: uuid.MustParse(pid), PrincipalName: "x"})
 }
 
 func (f *fakeIAM) count(method, suffix string) int { return len(f.calls(method, suffix)) }
@@ -178,7 +178,7 @@ func TestRoleResourceValidation(t *testing.T) {
 	wantErr(t, d.plan(tfState{}, d.config(map[string]any{"name": "Owner"})).err, "Reserved role name")
 	wantErr(t, d.plan(tfState{}, d.config(map[string]any{"name": "x", "permissions": strs("secret:frobnicate")})).err,
 		`unknown permission "secret:frobnicate"`)
-	_, err := d.importState(owner.Id.String())
+	_, err := d.importState(owner.ID.String())
 	wantErr(t, err, "System role cannot be imported")
 }
 
@@ -186,9 +186,9 @@ func TestRoleResourceValidation(t *testing.T) {
 
 func TestGroupResourceAuthoritativeLists(t *testing.T) {
 	f, pd := newFakeIAM(t)
-	auditor := f.addRole("auditor", false).Id.String()
+	auditor := f.addRole("auditor", false).ID.String()
 	alice, bob, anchor := uuid.NewString(), uuid.NewString(), uuid.NewString()
-	sa := f.addAccount("etl", "etl").row.Id.String()
+	sa := f.addAccount("etl", "etl").row.ID.String()
 	d := newDriver(t, pd, "hyperfluid_group")
 
 	cfg := map[string]any{
@@ -299,7 +299,7 @@ func TestGroupResourcePartialFailureReconverges(t *testing.T) {
 
 func TestScopeValidation(t *testing.T) {
 	f, pd := newFakeIAM(t)
-	role := f.addRole("r", false).Id.String()
+	role := f.addRole("r", false).ID.String()
 	anchor := uuid.NewString()
 	d := newDriver(t, pd, "hyperfluid_group")
 	plan := func(entry string, v map[string]any) error {
@@ -318,9 +318,9 @@ func TestScopeValidation(t *testing.T) {
 
 func TestServiceAccountAccess(t *testing.T) {
 	f, pd := newFakeIAM(t)
-	role := f.addRole("reader", false).Id.String()
+	role := f.addRole("reader", false).ID.String()
 	acct := f.addAccount("etl", "etl")
-	sa := acct.row.Id.String()
+	sa := acct.row.ID.String()
 	acct.attributes = []string{"team::data"}
 	d := newDriver(t, pd, "hyperfluid_service_account_access")
 
@@ -372,9 +372,9 @@ func TestServiceAccountAccess(t *testing.T) {
 
 func TestUserAccessOrgWideRoles(t *testing.T) {
 	f, pd := newFakeIAM(t)
-	owner := f.addRole("owner", true).Id.String()
-	viewer := f.addRole("viewer", true).Id.String()
-	editor := f.addRole("editor", true).Id.String()
+	owner := f.addRole("owner", true).ID.String()
+	viewer := f.addRole("viewer", true).ID.String()
+	editor := f.addRole("editor", true).ID.String()
 	alice := f.addUser(owner)
 	bob := f.addUser(viewer)
 	d := newDriver(t, pd, "hyperfluid_user_access")
@@ -413,10 +413,10 @@ func TestUserAccessOrgWideRoles(t *testing.T) {
 
 func TestGroupDataSourceMembers(t *testing.T) {
 	f, pd := newFakeIAM(t)
-	g := &console.Group{Id: uuid.New(), OrganizationId: f.org, Name: "readers"}
-	f.groups[g.Id.String()] = g
+	g := &hyperfluid.Group{ID: uuid.New(), OrganizationID: f.org, Name: "readers"}
+	f.groups[g.ID.String()] = g
 	alice := uuid.NewString()
-	f.addMember(g.Id.String(), "user", alice)
+	f.addMember(g.ID.String(), "user", alice)
 	got, d := readDataSource(t, &groupDataSource{p: pd}, groupDataSourceModel{
 		Name: types.StringValue("readers"), ID: types.StringNull(), Description: types.StringNull(),
 		MemberCount: types.Int64Null(), Members: types.SetNull(memberType),

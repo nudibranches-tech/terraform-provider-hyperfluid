@@ -14,7 +14,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // fakeWidget serves the widget of one agent the way the console does: the PUT
@@ -24,7 +24,7 @@ import (
 type fakeWidget struct {
 	*fakeAPI
 	agent     uuid.UUID
-	cfg       *console.AiAgentWidgetConfig
+	cfg       *hyperfluid.AiAgentWidgetConfig
 	id        string
 	enabled   bool
 	rotations int
@@ -58,21 +58,21 @@ func (fw *fakeWidget) routes(t *testing.T) {
 		if fw.refuse != "" {
 			return 400, map[string]string{"message": fw.refuse}
 		}
-		req := decodeInto[console.AiAgentWidgetConfig](t, raw)
+		req := decodeInto[hyperfluid.AiAgentWidgetConfig](t, raw)
 		if req.Colour != nil {
-			c := strings.ToLower(*req.Colour)
-			req.Colour = &c
+			c := strings.ToLower(nullableValue(req.Colour))
+			req.Colour = hyperfluid.NewNullable(c)
 		}
 		if req.Title != nil {
-			s := strings.TrimSpace(*req.Title)
-			req.Title = &s
+			s := strings.TrimSpace(nullableValue(req.Title))
+			req.Title = hyperfluid.NewNullable(s)
 		}
 		if req.AllowedOrigins != nil {
 			var out []string
-			for _, o := range *req.AllowedOrigins {
+			for _, o := range req.AllowedOrigins {
 				out = append(out, normalizeOrigin(o))
 			}
-			req.AllowedOrigins = &out
+			req.AllowedOrigins = out
 		}
 		if req.AllowAnyOrigin != nil && !*req.AllowAnyOrigin {
 			req.AllowAnyOrigin = nil // the console stores false as absent
@@ -101,29 +101,29 @@ func (fw *fakeWidget) routes(t *testing.T) {
 	})
 }
 
-func (fw *fakeWidget) response() console.AiAgentWidgetResponse {
-	out := console.AiAgentWidgetResponse{
-		Enabled: fw.enabled, Phase: console.AiAgentWidgetPhaseDtoNotConfigured, Config: fw.cfg,
+func (fw *fakeWidget) response() hyperfluid.AiAgentWidgetResponse {
+	out := hyperfluid.AiAgentWidgetResponse{
+		Enabled: fw.enabled, Phase: hyperfluid.AiAgentWidgetPhaseDtoNotConfigured, Config: fw.cfg,
 		EffectiveMaxQuestionLength: 800,
 		Warnings:                   []string{"anonymous visitors can get answers from everything this agent's service account can read"},
 	}
 	if fw.cfg != nil {
 		id := fw.id
-		out.WidgetId = &id
+		out.WidgetID = &id
 		switch {
 		case !fw.enabled:
-			out.Phase = console.AiAgentWidgetPhaseDtoDisabled
+			out.Phase = hyperfluid.AiAgentWidgetPhaseDtoDisabled
 		case fw.stopped:
-			out.Phase = console.AiAgentWidgetPhaseDtoAgentStopped
+			out.Phase = hyperfluid.AiAgentWidgetPhaseDtoAgentStopped
 		default:
-			out.Phase = console.AiAgentWidgetPhaseDtoActive
+			out.Phase = hyperfluid.AiAgentWidgetPhaseDtoActive
 		}
 		if fw.cfg.MaxQuestionLength != nil {
-			out.EffectiveMaxQuestionLength = *fw.cfg.MaxQuestionLength
+			out.EffectiveMaxQuestionLength = nullableValue(fw.cfg.MaxQuestionLength)
 		}
 	}
 	if !fw.noScript {
-		out.Script = &console.AiAgentWidgetScript{
+		out.Script = &hyperfluid.AiAgentWidgetScript{
 			FloatingPath: "/widget/v1/agent.js", PinnedPath: "/widget/v1.4.2/" + fw.build + "/agent.js",
 			Version: "1.4.2", Build: fw.build, Integrity: "sha384-" + fw.build,
 		}

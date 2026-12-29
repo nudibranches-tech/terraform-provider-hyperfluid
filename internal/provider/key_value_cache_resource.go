@@ -21,8 +21,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 // key_value_cache_resource.go — managed Valkey key-value cache. Connection is
@@ -174,7 +174,7 @@ type resourceQuantitiesModel struct {
 
 // cacheResourcesInput converts a configured `resources` into the API input,
 // nil when the config leaves it out.
-func cacheResourcesInput(ctx context.Context, obj types.Object) (*console.ResourceRequirementsSpec, diag.Diagnostics) {
+func cacheResourcesInput(ctx context.Context, obj types.Object) (*hyperfluid.ResourceRequirementsSpec, diag.Diagnostics) {
 	if obj.IsNull() || obj.IsUnknown() {
 		return nil, nil
 	}
@@ -183,29 +183,29 @@ func cacheResourcesInput(ctx context.Context, obj types.Object) (*console.Resour
 	if d.HasError() {
 		return nil, d
 	}
-	spec := &console.ResourceRequirementsSpec{}
+	spec := &hyperfluid.ResourceRequirementsSpec{}
 	for _, side := range []struct {
 		obj types.Object
-		out **console.ResourceSpec
+		out **hyperfluid.ResourceSpec
 	}{{m.Requests, &spec.Requests}, {m.Limits, &spec.Limits}} {
 		if side.obj.IsNull() || side.obj.IsUnknown() {
 			continue
 		}
 		var q resourceQuantitiesModel
 		d.Append(side.obj.As(ctx, &q, basetypes.ObjectAsOptions{})...)
-		*side.out = &console.ResourceSpec{Cpu: stringPtr(q.CPU), Memory: stringPtr(q.Memory)}
+		*side.out = &hyperfluid.ResourceSpec{CPU: stringPtr(q.CPU), Memory: stringPtr(q.Memory)}
 	}
 	return spec, d
 }
 
 // cacheResourcesObject maps the spec's resources, null when it sets none.
-func cacheResourcesObject(r *console.ResourceRequirementsSpec) types.Object {
-	side := func(q *console.ResourceSpec) types.Object {
-		if q == nil || (q.Cpu == nil && q.Memory == nil) {
+func cacheResourcesObject(r *hyperfluid.ResourceRequirementsSpec) types.Object {
+	side := func(q *hyperfluid.ResourceSpec) types.Object {
+		if q == nil || (q.CPU == nil && q.Memory == nil) {
 			return types.ObjectNull(resourceQuantitiesType.AttrTypes)
 		}
 		return types.ObjectValueMust(resourceQuantitiesType.AttrTypes, map[string]attr.Value{
-			"cpu": optString(q.Cpu), "memory": optString(q.Memory),
+			"cpu": optString(q.CPU), "memory": optString(q.Memory),
 		})
 	}
 	if r == nil {
@@ -243,7 +243,7 @@ func (r *keyValueCacheResource) Create(ctx context.Context, req resource.CreateR
 		return
 	}
 
-	body := console.CreateHfKeyValueCacheCrdRequestBody{
+	body := hyperfluid.CreateHfKeyValueCacheCrdRequestBody{
 		Name:            plan.Name.ValueString(),
 		Image:           stringPtr(plan.Image),
 		Maxmemory:       stringPtr(plan.Maxmemory),
@@ -252,7 +252,7 @@ func (r *keyValueCacheResource) Create(ctx context.Context, req resource.CreateR
 		PortForward:     portForwardCreate(plan.PortForward),
 	}
 	if tags != nil {
-		body.Tags = &tags
+		body.Tags = tags
 	}
 	body.Resources, d = cacheResourcesInput(ctx, plan.Resources)
 	resp.Diagnostics.Append(d...)
@@ -265,7 +265,7 @@ func (r *keyValueCacheResource) Create(ctx context.Context, req resource.CreateR
 		resp.Diagnostics.AddError("Failed to create key-value cache", err.Error())
 		return
 	}
-	id := created.Id.String()
+	id := created.ID.String()
 
 	if err := r.waitReady(ctx, id); err != nil {
 		resp.Diagnostics.AddError("Cache did not become ready", err.Error())
@@ -311,27 +311,25 @@ func (r *keyValueCacheResource) Update(ctx context.Context, req resource.UpdateR
 		return
 	}
 
-	body := console.PatchHfKeyValueCacheCrdRequestBody{
-		Image:           stringPtr(plan.Image),
-		Maxmemory:       stringPtr(plan.Maxmemory),
-		MaxmemoryPolicy: stringPtr(plan.MaxmemoryPolicy),
-		Description:     stringPtr(plan.Description),
-		PortForward:     portForwardChange(plan.PortForward, state.PortForward),
+	body := hyperfluid.PatchHfKeyValueCacheCrdRequestBody{
+		Image:           nullable(stringPtr(plan.Image)),
+		Maxmemory:       nullable(stringPtr(plan.Maxmemory)),
+		MaxmemoryPolicy: nullable(stringPtr(plan.MaxmemoryPolicy)),
+		Description:     nullable(stringPtr(plan.Description)),
+		PortForward:     nullable(portForwardChange(plan.PortForward, state.PortForward)),
 	}
 	if tags != nil {
-		body.Tags = &tags
+		body.Tags = hyperfluid.NewNullable(tags)
 	}
 	// An omitted `resources` keeps the cache's, so a removed one is sent empty,
 	// which clears it.
 	if !plan.Resources.Equal(state.Resources) {
-		body.Resources, d = cacheResourcesInput(ctx, plan.Resources)
+		resources, d := cacheResourcesInput(ctx, plan.Resources)
 		resp.Diagnostics.Append(d...)
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		if body.Resources == nil {
-			body.Resources = &console.ResourceRequirementsSpec{}
-		}
+		body.Resources = nullable(orElse(resources, &hyperfluid.ResourceRequirementsSpec{}))
 	}
 
 	id := state.ID.ValueString()
@@ -387,7 +385,7 @@ func (r *keyValueCacheResource) ImportState(ctx context.Context, req resource.Im
 }
 
 func (r *keyValueCacheResource) waitReady(ctx context.Context, id string) error {
-	_, err := waitForReady(ctx, keyValueCacheWaitTimeout, func() (*console.HfKeyValueCacheResponse, bool, error) {
+	_, err := waitForReady(ctx, keyValueCacheWaitTimeout, func() (*hyperfluid.HfKeyValueCacheResponse, bool, error) {
 		c, err := r.p.API.GetKeyValueCache(ctx, r.p.OrgID, id)
 		if err != nil {
 			return nil, false, err
@@ -415,7 +413,7 @@ func (r *keyValueCacheResource) readInto(ctx context.Context, id string) (keyVal
 
 	return keyValueCacheModel{
 		ID:                    types.StringValue(id),
-		Env:                   types.StringValue(c.HarborId.String()),
+		Env:                   types.StringValue(c.HarborID.String()),
 		Name:                  types.StringValue(c.Name),
 		Image:                 types.StringValue(c.Image),
 		Maxmemory:             optString(c.Maxmemory),

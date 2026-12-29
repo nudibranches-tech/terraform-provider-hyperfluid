@@ -5,7 +5,6 @@ package provider
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"math"
 	"strings"
@@ -22,7 +21,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // container_app_image_source.go — the `image_source { git { … } }` block of
@@ -80,15 +79,15 @@ func nullImageSource() types.Object {
 
 // syncPolicies are the values `sync_policy` accepts.
 var syncPolicies = []string{
-	string(console.SyncPolicyAuto),
-	string(console.SyncPolicyManual),
+	string(hyperfluid.SyncPolicyAuto),
+	string(hyperfluid.SyncPolicyManual),
 }
 
 // gitProviders are the hosts the platform can read a repository from.
 var gitProviders = []string{
-	string(console.GitProviderGithub),
-	string(console.GitProviderGitlab),
-	string(console.GitProviderForgejo),
+	string(hyperfluid.GitProviderGithub),
+	string(hyperfluid.GitProviderGitlab),
+	string(hyperfluid.GitProviderForgejo),
 }
 
 const gitSourceDescription = "Deploys the image declared in a `hyperfluid.toml` of a Git repository, instead of " +
@@ -300,49 +299,37 @@ func gitSourceFromObject(ctx context.Context, obj types.Object) (*gitSourceModel
 
 // buildImageSource maps the block onto the API. A null field is omitted from
 // the request, so the platform default is never written into the spec.
-func buildImageSource(m gitSourceModel) (console.ImageSource, error) {
-	git := console.GitImageSource{
-		Provider:   console.GitProvider(m.Provider.ValueString()),
+func buildImageSource(m gitSourceModel) (hyperfluid.ImageSource, error) {
+	git := hyperfluid.GitImageSource{
+		Provider:   hyperfluid.GitProvider(m.Provider.ValueString()),
 		Repository: m.Repository.ValueString(),
-		BaseUrl:    stringPtr(m.BaseURL),
+		BaseURL:    stringPtr(m.BaseURL),
 		Path:       stringPtr(m.Path),
 		Container:  stringPtr(m.Container),
-		Credential: console.SecretManagerRef{
+		Credential: hyperfluid.SecretManagerRef{
 			Name: m.Credential.ValueString(),
-			Type: console.SecretManagerTypeControlplane,
+			Type: hyperfluid.SecretManagerTypeControlplane,
 		},
 	}
 	if !m.Interval.IsNull() && !m.Interval.IsUnknown() {
 		secs, err := parseInterval(m.Interval.ValueString())
 		if err != nil {
-			return console.ImageSource{}, err
+			return hyperfluid.ImageSource{}, err
 		}
 		git.IntervalSeconds = &secs
 	}
 	if !m.SyncPolicy.IsNull() && !m.SyncPolicy.IsUnknown() {
-		policy := console.SyncPolicy(m.SyncPolicy.ValueString())
+		policy := hyperfluid.SyncPolicy(m.SyncPolicy.ValueString())
 		git.SyncPolicy = &policy
 	}
 
-	var ref console.GitRef
 	switch {
 	case !m.Branch.IsNull() && !m.Branch.IsUnknown():
-		if err := ref.FromGitRef0(console.GitRef0{Name: m.Branch.ValueString(), Type: console.GitRef0TypeBranch}); err != nil {
-			return console.ImageSource{}, err
-		}
-		git.Ref = &ref
+		git.Ref = ptr(hyperfluid.NewGitRefBranch(hyperfluid.GitRefBranchVariant{Name: m.Branch.ValueString()}))
 	case !m.TagPattern.IsNull() && !m.TagPattern.IsUnknown():
-		if err := ref.FromGitRef1(console.GitRef1{Pattern: m.TagPattern.ValueString(), Type: console.GitRef1TypeTag}); err != nil {
-			return console.ImageSource{}, err
-		}
-		git.Ref = &ref
+		git.Ref = ptr(hyperfluid.NewGitRefTag(hyperfluid.GitRefTagVariant{Pattern: m.TagPattern.ValueString()}))
 	}
-
-	var src console.ImageSource
-	if err := src.FromImageSource0(console.ImageSource0{Git: git}); err != nil {
-		return console.ImageSource{}, err
-	}
-	return src, nil
+	return hyperfluid.ImageSource{Git: git}, nil
 }
 
 // ── API → state ───────────────────────────────────────────────────────────
@@ -351,20 +338,16 @@ func buildImageSource(m gitSourceModel) (console.ImageSource, error) {
 // planned or previous block: it keeps the user's spelling where the API stores
 // an equivalent one, and tells a platform default from a deliberate choice for
 // alert_on_sync_failure, which the API always reports.
-func gitSourceToObject(src *console.ImageSource, alert *bool, prior *gitSourceModel) (types.Object, error) {
+func gitSourceToObject(src *hyperfluid.ImageSource, alert *bool, prior *gitSourceModel) (types.Object, error) {
 	if src == nil {
 		return nullImageSource(), nil
 	}
-	wrapper, err := src.AsImageSource0()
-	if err != nil {
-		return types.Object{}, fmt.Errorf("decode image source: %w", err)
-	}
-	git := wrapper.Git
+	git := src.Git
 
 	m := gitSourceModel{
 		Provider:   types.StringValue(string(git.Provider)),
 		Repository: types.StringValue(git.Repository),
-		BaseURL:    optString(git.BaseUrl),
+		BaseURL:    optString(git.BaseURL),
 		Path:       optString(git.Path),
 		Container:  optString(git.Container),
 		Branch:     types.StringNull(),
@@ -376,29 +359,17 @@ func gitSourceToObject(src *console.ImageSource, alert *bool, prior *gitSourceMo
 	if git.SyncPolicy != nil {
 		m.SyncPolicy = types.StringValue(string(*git.SyncPolicy))
 	}
-	if prior != nil && git.BaseUrl != nil && !prior.BaseURL.IsNull() &&
-		strings.EqualFold(strings.TrimRight(prior.BaseURL.ValueString(), "/"), strings.TrimRight(*git.BaseUrl, "/")) {
+	if prior != nil && git.BaseURL != nil && !prior.BaseURL.IsNull() &&
+		strings.EqualFold(strings.TrimRight(prior.BaseURL.ValueString(), "/"), strings.TrimRight(*git.BaseURL, "/")) {
 		m.BaseURL = prior.BaseURL
 	}
 
 	if git.Ref != nil {
-		raw, err := git.Ref.MarshalJSON()
-		if err != nil {
-			return types.Object{}, fmt.Errorf("decode git ref: %w", err)
-		}
-		var ref struct {
-			Type    string `json:"type"`
-			Name    string `json:"name"`
-			Pattern string `json:"pattern"`
-		}
-		if err := json.Unmarshal(raw, &ref); err != nil {
-			return types.Object{}, fmt.Errorf("decode git ref: %w", err)
-		}
-		switch ref.Type {
-		case string(console.GitRef0TypeBranch):
-			m.Branch = types.StringValue(ref.Name)
-		case string(console.GitRef1TypeTag):
-			m.TagPattern = types.StringValue(ref.Pattern)
+		switch {
+		case git.Ref.Branch != nil:
+			m.Branch = types.StringValue(git.Ref.Branch.Name)
+		case git.Ref.Tag != nil:
+			m.TagPattern = types.StringValue(git.Ref.Tag.Pattern)
 		}
 	}
 
@@ -448,7 +419,7 @@ func nullGitStatus() gitStatus {
 	}
 }
 
-func gitStatusFrom(st *console.ImageSourceStatus) gitStatus {
+func gitStatusFrom(st *hyperfluid.ImageSourceStatus) gitStatus {
 	out := nullGitStatus()
 	if st == nil {
 		return out
@@ -472,7 +443,7 @@ func optNonEmpty(s *string) types.String {
 
 // renderResolvedImage prints an image the way the pod runs it: the digest wins
 // over the tag, which stays for display.
-func renderResolvedImage(r console.ResolvedImage) string {
+func renderResolvedImage(r hyperfluid.ResolvedImage) string {
 	out := r.Repository
 	if r.Tag != nil && *r.Tag != "" {
 		out += ":" + *r.Tag

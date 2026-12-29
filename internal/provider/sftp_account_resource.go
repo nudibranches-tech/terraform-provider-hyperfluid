@@ -24,8 +24,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 // sftp_account_resource.go — an SFTP login homed in a bucket of an
@@ -113,7 +113,7 @@ func (r *sftpAccountResource) Schema(_ context.Context, _ resource.SchemaRequest
 				Required:            true,
 				MarkdownDescription: "What the login may do in its home: `upload_only`, `read_only` or `read_write`.",
 				Validators: []validator.String{stringvalidator.OneOf(
-					string(console.SftpAccessUploadOnly), string(console.SftpAccessReadOnly), string(console.SftpAccessReadWrite),
+					string(hyperfluid.SftpAccessUploadOnly), string(hyperfluid.SftpAccessReadOnly), string(hyperfluid.SftpAccessReadWrite),
 				)},
 			},
 			"allowed_source_cidrs": schema.SetAttribute{
@@ -179,21 +179,21 @@ func (r *sftpAccountResource) Create(ctx context.Context, req resource.CreateReq
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	body := console.CreateSftpAccountRequest{
+	body := hyperfluid.CreateSftpAccountRequest{
 		Login:  plan.Login.ValueString(),
 		Bucket: plan.Bucket.ValueString(),
 		Prefix: stringPtr(plan.Prefix),
-		Access: console.SftpAccess(plan.Access.ValueString()),
+		Access: hyperfluid.SftpAccess(plan.Access.ValueString()),
 	}
 	for _, k := range keys {
-		body.AuthorizedKeys = append(body.AuthorizedKeys, console.SftpKeyInput{PublicKey: k.PublicKey.ValueString(), Label: stringPtr(k.Label)})
+		body.AuthorizedKeys = append(body.AuthorizedKeys, hyperfluid.SftpKeyInput{PublicKey: k.PublicKey.ValueString(), Label: stringPtr(k.Label)})
 	}
 	if !plan.AllowedSourceCidrs.IsNull() {
 		// An empty set allows no source: it is sent as `[]`, never as null.
 		if cidrs == nil {
 			cidrs = []string{}
 		}
-		body.AllowedSourceCidrs = &cidrs
+		body.AllowedSourceCidrs = cidrs
 	}
 	created, err := r.p.API.CreateSftpAccount(ctx, plan.Env.ValueString(), body)
 	if err != nil {
@@ -235,38 +235,38 @@ func (r *sftpAccountResource) Update(ctx context.Context, req resource.UpdateReq
 	env, id := state.Env.ValueString(), state.ID.ValueString()
 
 	var (
-		body    console.PatchSftpAccountRequest
-		opts    client.PatchSftpAccountOptions
+		body    hyperfluid.PatchSftpAccountRequest
 		changed bool
 	)
 	if !plan.Bucket.Equal(state.Bucket) {
-		body.Bucket, changed = stringPtr(plan.Bucket), true
+		body.Bucket, changed = nullable(stringPtr(plan.Bucket)), true
 	}
 	if !plan.Prefix.Equal(state.Prefix) {
-		body.Prefix, changed = stringPtr(plan.Prefix), true
+		body.Prefix, changed = nullable(stringPtr(plan.Prefix)), true
 	}
 	if !plan.Access.Equal(state.Access) {
-		access := console.SftpAccess(plan.Access.ValueString())
-		body.Access, changed = &access, true
+		access := hyperfluid.SftpAccess(plan.Access.ValueString())
+		body.Access, changed = hyperfluid.NewNullable(access), true
 	}
 	if !plan.AllowedSourceCidrs.Equal(state.AllowedSourceCidrs) {
 		changed = true
 		if plan.AllowedSourceCidrs.IsNull() {
-			opts.LiftSourceRestriction = true
+			// Any source may connect again.
+			body.AllowedSourceCidrs = hyperfluid.ExplicitNull[[]string]()
 		} else {
 			cidrs, d := setToStringSlice(ctx, plan.AllowedSourceCidrs)
 			resp.Diagnostics.Append(d...)
 			if cidrs == nil {
 				cidrs = []string{}
 			}
-			body.AllowedSourceCidrs = &cidrs
+			body.AllowedSourceCidrs = hyperfluid.NewNullable(cidrs)
 		}
 	}
 	if resp.Diagnostics.HasError() {
 		return
 	}
 	if changed {
-		if err := r.p.API.PatchSftpAccount(ctx, env, id, body, opts); err != nil {
+		if err := r.p.API.PatchSftpAccount(ctx, env, id, body); err != nil {
 			addGatedError(&resp.Diagnostics, "Failed to update SFTP account", featureSFTP, err)
 			return
 		}
@@ -302,12 +302,12 @@ func (r *sftpAccountResource) reconcileKeys(ctx context.Context, env, id string,
 	if err != nil {
 		return err
 	}
-	have := map[string]console.SftpKeyView{}
+	have := map[string]hyperfluid.SftpKeyView{}
 	for _, k := range account.AuthorizedKeys {
 		have[sftpKeyBody(k.PublicKey)] = k
 	}
 	add := func(k sftpKeyModel) error {
-		return r.p.API.AddSftpKey(ctx, env, id, console.SftpKeyInput{PublicKey: k.PublicKey.ValueString(), Label: stringPtr(k.Label)})
+		return r.p.API.AddSftpKey(ctx, env, id, hyperfluid.SftpKeyInput{PublicKey: k.PublicKey.ValueString(), Label: stringPtr(k.Label)})
 	}
 	keep := map[string]bool{}
 	var relabel []sftpKeyModel
@@ -326,13 +326,13 @@ func (r *sftpAccountResource) reconcileKeys(ctx context.Context, env, id string,
 	}
 	for body, k := range have {
 		if !keep[body] {
-			if err := r.p.API.DeleteSftpKey(ctx, env, id, k.Id.String()); err != nil {
+			if err := r.p.API.DeleteSftpKey(ctx, env, id, k.ID.String()); err != nil {
 				return err
 			}
 		}
 	}
 	for _, k := range relabel {
-		if err := r.p.API.DeleteSftpKey(ctx, env, id, have[sftpKeyBody(k.PublicKey.ValueString())].Id.String()); err != nil {
+		if err := r.p.API.DeleteSftpKey(ctx, env, id, have[sftpKeyBody(k.PublicKey.ValueString())].ID.String()); err != nil {
 			return err
 		}
 		if err := add(k); err != nil {
@@ -387,7 +387,7 @@ func sftpKeyBody(publicKey string) string {
 // wrote what the platform stores in another form: a key's text and an unset
 // label (which reads back as the key's comment), and source ranges the platform
 // normalizes.
-func sftpAccountFrom(ctx context.Context, a *console.SftpAccountView, prior sftpAccountModel) (sftpAccountModel, diag.Diagnostics) {
+func sftpAccountFrom(ctx context.Context, a *hyperfluid.SftpAccountView, prior sftpAccountModel) (sftpAccountModel, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	priorKeys, d := sftpKeysFrom(ctx, prior.AuthorizedKeys)
 	diags.Append(d...)
@@ -411,26 +411,26 @@ func sftpAccountFrom(ctx context.Context, a *console.SftpAccountView, prior sftp
 
 	cidrs := types.SetNull(types.StringType)
 	if a.AllowedSourceCidrs != nil {
-		cidrs, d = types.SetValueFrom(ctx, types.StringType, *a.AllowedSourceCidrs)
+		cidrs, d = types.SetValueFrom(ctx, types.StringType, a.AllowedSourceCidrs)
 		diags.Append(d...)
 		var priorCidrs []string
 		if !prior.AllowedSourceCidrs.IsNull() && !prior.AllowedSourceCidrs.IsUnknown() {
 			diags.Append(prior.AllowedSourceCidrs.ElementsAs(ctx, &priorCidrs, false)...)
-			if sameSourceRanges(priorCidrs, *a.AllowedSourceCidrs) {
+			if sameSourceRanges(priorCidrs, a.AllowedSourceCidrs) {
 				cidrs = prior.AllowedSourceCidrs
 			}
 		}
 	}
 	return sftpAccountModel{
-		ID:                             types.StringValue(a.Id.String()),
-		Env:                            types.StringValue(a.HarborId.String()),
+		ID:                             types.StringValue(a.ID.String()),
+		Env:                            types.StringValue(a.HarborID.String()),
 		Login:                          types.StringValue(a.Login),
 		Bucket:                         types.StringValue(a.Bucket),
 		Prefix:                         types.StringValue(a.Prefix),
 		Access:                         types.StringValue(string(a.Access)),
 		AllowedSourceCidrs:             cidrs,
 		AuthorizedKeys:                 keySet,
-		ServiceAccountID:               types.StringValue(a.ServiceAccountId.String()),
+		ServiceAccountID:               types.StringValue(a.ServiceAccountID.String()),
 		SourceRestrictionUnenforceable: types.BoolValue(a.SourceRestrictionUnenforceable),
 	}, diags
 }

@@ -13,7 +13,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 const vmFeatureDenied = "Your organization does not have access to the virtual machines feature"
@@ -22,7 +22,7 @@ const vmFeatureDenied = "Your organization does not have access to the virtual m
 // reports Provisioning once, then the phase its desired running state settles in.
 type fakeVirtualMachine struct {
 	*fakeAPI
-	vm        console.VirtualMachineResponse
+	vm        hyperfluid.VirtualMachineResponse
 	polls     int
 	gone      bool
 	deniedGet bool // a GET answers 403, as the console does for an id it cannot resolve
@@ -46,43 +46,43 @@ func newFakeVirtualMachine(t *testing.T) (*fakeVirtualMachine, *virtualMachineRe
 		}
 		if fv.failWith != "" {
 			phase = "Failed"
-			fv.vm.Conditions = []any{
+			fv.vm.Conditions = rawJSON(t, []any{
 				map[string]any{"type": "Ready", "status": "False", "message": fv.failWith},
-			}
+			})
 		}
 		fv.vm.Phase = &phase
 	}
 	f.on("GET", `/harbors/[^/]+/virtual-machines/image-catalog`, func(string, []byte) (int, any) {
-		disk, installer := console.VmImageKindDisk, console.VmImageKindInstaller
-		return 200, console.VirtualMachineImageCatalog{Sources: []console.VirtualMachineImageCatalogSource{
-			{Name: "platform", Images: []console.VirtualMachineImageCatalogImage{
+		disk, installer := hyperfluid.VMImageKindDisk, hyperfluid.VMImageKindInstaller
+		return 200, hyperfluid.VirtualMachineImageCatalog{Sources: []hyperfluid.VirtualMachineImageCatalogSource{
+			{Name: "platform", Images: []hyperfluid.VirtualMachineImageCatalogImage{
 				{Key: "ubuntu-24.04.qcow2", Description: "Ubuntu 24.04", Kind: &disk},
 				{Key: "debian-13.iso", Description: "Debian 13 installer", Kind: &installer},
 			}},
 		}}
 	})
 	f.on("GET", `/harbors/[^/]+/virtual-machines`, func(string, []byte) (int, any) {
-		page := console.VirtualMachinesPage{Data: []console.VirtualMachineResponse{}}
+		page := hyperfluid.VirtualMachinesPage{Data: []hyperfluid.VirtualMachineResponse{}}
 		if !fv.gone && fv.vm.Name != "" {
 			page.Data = append(page.Data, fv.vm)
 		}
 		return 200, page
 	})
 	f.on("POST", `/harbors/[^/]+/virtual-machines/crd`, func(_ string, raw []byte) (int, any) {
-		req := decodeInto[console.CreateVirtualMachineCrdRequestBody](t, raw)
+		req := decodeInto[hyperfluid.CreateVirtualMachineCrdRequestBody](t, raw)
 		provisioning := "Provisioning"
-		fv.vm = console.VirtualMachineResponse{
-			Id: uuid.New(), HarborId: f.env, OrganizationId: f.org, Name: req.Name, Slug: req.Name,
-			Cpu: req.Cpu, Memory: req.Memory, Disk: req.Disk, ImageSourceRef: req.ImageSourceRef, ImageKey: req.ImageKey,
+		fv.vm = hyperfluid.VirtualMachineResponse{
+			ID: uuid.New(), HarborID: f.env, OrganizationID: f.org, Name: req.Name, Slug: req.Name,
+			CPU: req.CPU, Memory: req.Memory, Disk: req.Disk, ImageSourceRef: req.ImageSourceRef, ImageKey: req.ImageKey,
 			UserDataSecretName: req.UserDataSecretName, Running: req.Running == nil || *req.Running,
-			Description: req.Description, Tags: derefStrings(req.Tags), Phase: &provisioning,
+			Description: req.Description, Tags: derefStrings(listPtr(req.Tags)), Phase: &provisioning,
 			CreatedAt: time.Now(), UpdatedAt: time.Now(), PortForward: req.PortForward,
 		}
 		if req.VolumeBackup != nil {
-			fv.backupEnabled, fv.backupTarget = &req.VolumeBackup.Enabled, fv.targets.slugOf(req.VolumeBackup.BackupTargetId)
+			fv.backupEnabled, fv.backupTarget = &req.VolumeBackup.Enabled, fv.targets.slugOf(req.VolumeBackup.BackupTargetID)
 		}
 		if strings.HasSuffix(req.ImageKey, ".iso") {
-			attached := console.InstallMediaAttached
+			attached := hyperfluid.InstallMediaAttached
 			fv.vm.InstallMedia = &attached
 		}
 		return 201, fv.vm
@@ -98,33 +98,33 @@ func newFakeVirtualMachine(t *testing.T) (*fakeVirtualMachine, *virtualMachineRe
 		if fv.polls > 1 {
 			settle()
 			ip := "192.0.2.10"
-			fv.vm.IpAddress = &ip
+			fv.vm.IPAddress = &ip
 		}
 		single := fv.vm
 		single.VolumeBackupEnabled, single.VolumeBackupTarget = fv.backupEnabled, fv.backupTarget
 		return 200, single
 	})
 	f.on("PATCH", `/virtual-machines/[^/]+/crd`, func(_ string, raw []byte) (int, any) {
-		req := decodeInto[console.PatchVirtualMachineCrdRequestBody](t, raw)
+		req := decodeInto[hyperfluid.PatchVirtualMachineCrdRequestBody](t, raw)
 		if req.Running != nil {
-			fv.vm.Running = *req.Running
+			fv.vm.Running = nullableValue(req.Running)
 			fv.polls = 0
 		}
-		if req.RemoveInstallMedia != nil && *req.RemoveInstallMedia {
-			removed := console.InstallMediaRemoved
+		if req.RemoveInstallMedia != nil && nullableValue(req.RemoveInstallMedia) {
+			removed := hyperfluid.InstallMediaRemoved
 			fv.vm.InstallMedia = &removed
 		}
 		if req.Description != nil {
-			fv.vm.Description = req.Description
+			fv.vm.Description = nullablePtr(req.Description)
 		}
 		if req.Tags != nil {
-			fv.vm.Tags = *req.Tags
+			fv.vm.Tags = nullableValue(req.Tags)
 		}
 		if req.PortForward != nil {
-			fv.vm.PortForward = req.PortForward
+			fv.vm.PortForward = nullablePtr(req.PortForward)
 		}
 		if req.VolumeBackup != nil {
-			fv.backupEnabled, fv.backupTarget = &req.VolumeBackup.Enabled, fv.targets.slugOf(req.VolumeBackup.BackupTargetId)
+			fv.backupEnabled, fv.backupTarget = &nullablePtr(req.VolumeBackup).Enabled, fv.targets.slugOf(nullablePtr(req.VolumeBackup).BackupTargetID)
 		}
 		return 204, nil
 	})

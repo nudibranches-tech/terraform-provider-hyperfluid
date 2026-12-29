@@ -20,8 +20,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 // alert_matrix_bot_resource.go — a Matrix account (Tchap or any homeserver)
@@ -37,7 +37,7 @@ var (
 	_ resource.ResourceWithValidateConfig = &alertMatrixBotResource{}
 )
 
-var alertMatrixBotPresets = []string{string(console.MatrixBotPresetTchap), string(console.MatrixBotPresetGeneric)}
+var alertMatrixBotPresets = []string{string(hyperfluid.MatrixBotPresetTchap), string(hyperfluid.MatrixBotPresetGeneric)}
 
 func NewAlertMatrixBotResource() resource.Resource {
 	return &alertMatrixBotResource{}
@@ -142,13 +142,13 @@ func (r *alertMatrixBotResource) ValidateConfig(ctx context.Context, req resourc
 		return
 	}
 	if !cfg.Preset.IsNull() && !cfg.Preset.IsUnknown() && !cfg.HomeserverURL.IsUnknown() {
-		switch console.MatrixBotPreset(cfg.Preset.ValueString()) {
-		case console.MatrixBotPresetTchap:
+		switch hyperfluid.MatrixBotPreset(cfg.Preset.ValueString()) {
+		case hyperfluid.MatrixBotPresetTchap:
 			if !cfg.HomeserverURL.IsNull() {
 				resp.Diagnostics.AddAttributeError(path.Root("homeserver_url"), "Homeserver URL with the Tchap preset",
 					"A `tchap` bot's homeserver follows from its `user_id`; drop `homeserver_url`.")
 			}
-		case console.MatrixBotPresetGeneric:
+		case hyperfluid.MatrixBotPresetGeneric:
 			if cfg.HomeserverURL.IsNull() || !strings.HasPrefix(cfg.HomeserverURL.ValueString(), "https://") {
 				resp.Diagnostics.AddAttributeError(path.Root("homeserver_url"), "Missing homeserver URL",
 					"A `generic` bot needs an `https://` `homeserver_url`.")
@@ -187,7 +187,7 @@ func (r *alertMatrixBotResource) Configure(_ context.Context, req resource.Confi
 	r.p = pd
 }
 
-func alertMatrixBotBody(plan alertMatrixBotModel) (console.MatrixBotBody, diag.Diagnostics) {
+func alertMatrixBotBody(plan alertMatrixBotModel) (hyperfluid.MatrixBotBody, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	password, err := uuid.Parse(plan.PasswordSecretID.ValueString())
 	if err != nil {
@@ -197,13 +197,13 @@ func alertMatrixBotBody(plan alertMatrixBotModel) (console.MatrixBotBody, diag.D
 	if err != nil {
 		diags.AddAttributeError(path.Root("recovery_key_secret_id"), "Invalid secret id", err.Error())
 	}
-	return console.MatrixBotBody{
+	return hyperfluid.MatrixBotBody{
 		Name:                  plan.Name.ValueString(),
-		Preset:                console.MatrixBotPreset(plan.Preset.ValueString()),
-		HomeserverUrl:         stringPtr(plan.HomeserverURL),
-		UserId:                plan.UserID.ValueString(),
-		PasswordSecretId:      password,
-		RecoveryKeySecretId:   recovery,
+		Preset:                hyperfluid.MatrixBotPreset(plan.Preset.ValueString()),
+		HomeserverURL:         stringPtr(plan.HomeserverURL),
+		UserID:                plan.UserID.ValueString(),
+		PasswordSecretID:      password,
+		RecoveryKeySecretID:   recovery,
 		AllowUnencryptedRooms: boolPtr(plan.AllowUnencryptedRooms),
 	}, diags
 }
@@ -290,7 +290,7 @@ func (r *alertMatrixBotResource) ImportState(ctx context.Context, req resource.I
 // alertMatrixBotFrom maps a bot into state. prior (the plan or the previous
 // state, nil on import) keeps the spelling of the ids the configuration used
 // when they name the same UUID.
-func alertMatrixBotFrom(b *console.MatrixBotDto, prior *alertMatrixBotModel) alertMatrixBotModel {
+func alertMatrixBotFrom(b *hyperfluid.MatrixBotDto, prior *alertMatrixBotModel) alertMatrixBotModel {
 	sameUUID := func(priorValue types.String, apiValue string) types.String {
 		if priorValue.IsNull() || priorValue.IsUnknown() || !strings.EqualFold(priorValue.ValueString(), apiValue) {
 			return types.StringValue(apiValue)
@@ -302,16 +302,16 @@ func alertMatrixBotFrom(b *console.MatrixBotDto, prior *alertMatrixBotModel) ale
 		priorPassword, priorRecovery = prior.PasswordSecretID, prior.RecoveryKeySecretID
 	}
 	return alertMatrixBotModel{
-		ID:                    types.StringValue(b.Id.String()),
+		ID:                    types.StringValue(b.ID.String()),
 		Name:                  types.StringValue(b.Name),
 		Preset:                types.StringValue(string(b.Preset)),
-		HomeserverURL:         optString(b.HomeserverUrl),
-		UserID:                types.StringValue(b.UserId),
-		PasswordSecretID:      sameUUID(priorPassword, b.PasswordSecretId.String()),
-		RecoveryKeySecretID:   sameUUID(priorRecovery, b.RecoveryKeySecretId.String()),
+		HomeserverURL:         optString(b.HomeserverURL),
+		UserID:                types.StringValue(b.UserID),
+		PasswordSecretID:      sameUUID(priorPassword, b.PasswordSecretID.String()),
+		RecoveryKeySecretID:   sameUUID(priorRecovery, b.RecoveryKeySecretID.String()),
 		AllowUnencryptedRooms: types.BoolValue(b.AllowUnencryptedRooms),
 		Phase:                 types.StringValue(string(b.Status.Phase)),
-		DeviceID:              optString(b.Status.DeviceId),
+		DeviceID:              optString(b.Status.DeviceID),
 		Message:               optString(b.Status.Message),
 		ReloginRequired:       types.BoolValue(b.Status.ReloginRequired),
 	}

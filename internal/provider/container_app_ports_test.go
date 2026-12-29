@@ -20,7 +20,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 func noPorts() types.List {
@@ -166,7 +166,7 @@ func TestPortInputsKeepsEmptyApartFromAbsent(t *testing.T) {
 	if d.HasError() || got == nil || len(*got) != 0 {
 		t.Fatalf("ports = [] gave %v, want a pointer to an empty slice", got)
 	}
-	raw := mustJSON(t, console.PatchContainerAppCrdRequestBody{Ports: got})
+	raw := mustJSON(t, hyperfluid.PatchContainerAppCrdRequestBody{Ports: nullable(got)})
 	if !strings.Contains(raw, `"ports":[]`) {
 		t.Errorf("body %s does not carry \"ports\":[]", raw)
 	}
@@ -313,11 +313,11 @@ func TestNewAppWithoutPortsRefusesAHealthCheckWithoutPort(t *testing.T) {
 
 func TestPrimaryPortOfAnAppWithNoPort(t *testing.T) {
 	stale := int32(8080)
-	spec := &console.ContainerAppCrdSpecResponse{Port: &stale, Ports: []console.ContainerAppPortResponse{}}
+	spec := &hyperfluid.ContainerAppCrdSpecResponse{Port: &stale, Ports: []hyperfluid.ContainerAppPortResponse{}}
 	if got := primaryPort(spec); !got.IsNull() {
 		t.Errorf("primary port of an app with ports = [] = %s, want null", got)
 	}
-	spec.Ports = []console.ContainerAppPortResponse{{ContainerPort: 8080, Primary: true}}
+	spec.Ports = []hyperfluid.ContainerAppPortResponse{{ContainerPort: 8080, Primary: true}}
 	if got := primaryPort(spec); got.ValueInt64() != 8080 {
 		t.Errorf("primary port of a legacy app = %s, want 8080", got)
 	}
@@ -411,7 +411,7 @@ func TestPortInputsSendsTheDefaultProtocol(t *testing.T) {
 		t.Fatalf("portInputs = %v, %v", got, d)
 	}
 	p := (*got)[0]
-	if p.Protocol == nil || *p.Protocol != console.PortProtocolTCP || p.AppProtocol == nil || *p.AppProtocol != console.AppProtocolHttp {
+	if p.Protocol == nil || *p.Protocol != hyperfluid.PortProtocolTCP || p.AppProtocol == nil || *p.AppProtocol != hyperfluid.AppProtocolHTTP {
 		t.Errorf("default protocol sent as %v/%v, want TCP/http", p.Protocol, p.AppProtocol)
 	}
 }

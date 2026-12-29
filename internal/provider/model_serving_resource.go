@@ -19,8 +19,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 // model_serving_resource.go — a Sapience model serving (OpenAI-compatible vLLM/TGI
@@ -166,11 +166,11 @@ func (r *modelServingResource) Create(ctx context.Context, req resource.CreateRe
 		return
 	}
 
-	body := console.CreateModelServingRequest{
+	body := hyperfluid.CreateModelServingRequest{
 		DisplayName: plan.DisplayName.ValueString(),
-		ModelId:     plan.ModelID.ValueString(),
-		ModelType:   console.ModelType(plan.ModelType.ValueString()),
-		Runtime:     console.ModelRuntime(plan.Runtime.ValueString()),
+		ModelID:     plan.ModelID.ValueString(),
+		ModelType:   hyperfluid.ModelType(plan.ModelType.ValueString()),
+		Runtime:     hyperfluid.ModelRuntime(plan.Runtime.ValueString()),
 		Gpu:         int32PtrFromInt64(plan.Gpu),
 		Memory:      stringPtr(plan.Memory),
 		MaxModelLen: int32PtrFromInt64(plan.MaxModelLen),
@@ -184,8 +184,8 @@ func (r *modelServingResource) Create(ctx context.Context, req resource.CreateRe
 
 	// replicas is not accepted at create — apply it with a PATCH when configured.
 	if !plan.Replicas.IsNull() && !plan.Replicas.IsUnknown() {
-		if err := r.p.API.PatchModelServing(ctx, r.p.OrgID, name, console.PatchModelServingRequest{
-			Replicas: int32PtrFromInt64(plan.Replicas),
+		if err := r.p.API.PatchModelServing(ctx, r.p.OrgID, name, hyperfluid.PatchModelServingRequest{
+			Replicas: nullable(int32PtrFromInt64(plan.Replicas)),
 		}); err != nil {
 			resp.Diagnostics.AddError("Failed to set model serving replicas", err.Error())
 			return
@@ -232,8 +232,8 @@ func (r *modelServingResource) Update(ctx context.Context, req resource.UpdateRe
 	}
 
 	name := state.Name.ValueString()
-	if err := r.p.API.PatchModelServing(ctx, r.p.OrgID, name, console.PatchModelServingRequest{
-		Replicas: int32PtrFromInt64(plan.Replicas),
+	if err := r.p.API.PatchModelServing(ctx, r.p.OrgID, name, hyperfluid.PatchModelServingRequest{
+		Replicas: nullable(int32PtrFromInt64(plan.Replicas)),
 	}); err != nil {
 		resp.Diagnostics.AddError("Failed to update model serving", err.Error())
 		return
@@ -273,13 +273,13 @@ func (r *modelServingResource) ImportState(ctx context.Context, req resource.Imp
 	resource.ImportStatePassthroughID(ctx, path.Root("name"), req, resp)
 }
 
-func (r *modelServingResource) waitReady(ctx context.Context, name string) (*console.ModelServingResponse, error) {
-	return waitForReady(ctx, modelServingWaitTimeout, func() (*console.ModelServingResponse, bool, error) {
+func (r *modelServingResource) waitReady(ctx context.Context, name string) (*hyperfluid.ModelServingResponse, error) {
+	return waitForReady(ctx, modelServingWaitTimeout, func() (*hyperfluid.ModelServingResponse, bool, error) {
 		m, err := r.p.API.GetModelServing(ctx, r.p.OrgID, name)
 		if err != nil {
 			return nil, false, err
 		}
-		ready := m.Phase != nil && *m.Phase == console.ModelServingPhaseReady &&
+		ready := m.Phase != nil && *m.Phase == hyperfluid.ModelServingPhaseReady &&
 			m.TotalReplicas > 0 && m.ReadyReplicas == m.TotalReplicas
 		return m, ready, nil
 	})
@@ -300,14 +300,14 @@ func (r *modelServingResource) readInto(ctx context.Context, name string) (model
 		ID:            types.StringValue(m.Name),
 		Name:          types.StringValue(m.Name),
 		DisplayName:   types.StringValue(m.DisplayName),
-		ModelID:       types.StringValue(m.ModelId),
+		ModelID:       types.StringValue(m.ModelID),
 		ModelType:     types.StringValue(string(m.ModelType)),
 		Runtime:       types.StringValue(string(m.Runtime)),
 		Gpu:           optInt64FromInt32(m.Resources.Gpu),
 		Memory:        optString(m.Resources.Memory),
 		MaxModelLen:   optInt64FromInt32(m.Config.MaxModelLen),
 		Replicas:      types.Int64Value(int64(m.TotalReplicas)),
-		Cpu:           optString(m.Resources.Cpu),
+		Cpu:           optString(m.Resources.CPU),
 		Endpoint:      optString(m.Endpoint),
 		Phase:         phase,
 		ReadyReplicas: types.Int64Value(int64(m.ReadyReplicas)),

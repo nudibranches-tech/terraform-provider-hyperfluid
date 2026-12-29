@@ -97,9 +97,9 @@ func (d *bifrostDataSource) Read(ctx context.Context, _ datasource.ReadRequest, 
 	}
 
 	state := bifrostDataSourceModel{
-		RestURL:            types.StringValue(info.RestUrl),
+		RestURL:            types.StringValue(info.RestURL),
 		PgwireEndpoint:     types.StringValue(info.PgwireEndpoint),
-		GraphqlURLTemplate: types.StringValue(info.GraphqlUrlTemplate),
+		GraphqlURLTemplate: types.StringValue(info.GraphqlURLTemplate),
 		Features: &bifrostFeaturesModel{
 			PostgresqlEnabled:     types.BoolValue(features.PostgresqlEnabled),
 			GraphqlEnabled:        types.BoolValue(features.GraphqlEnabled),

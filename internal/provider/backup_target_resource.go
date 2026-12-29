@@ -21,8 +21,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 // backup_target_resource.go — a backup target writing to a bucket of the
@@ -237,7 +237,7 @@ func (r *backupTargetResource) Create(ctx context.Context, req resource.CreateRe
 		resp.Diagnostics.AddError("Failed to create backup target", err.Error())
 		return
 	}
-	id := created.Id.String()
+	id := created.ID.String()
 
 	if err := r.waitReady(ctx, id); err != nil {
 		resp.Diagnostics.AddError("Backup target did not become ready", err.Error())
@@ -293,20 +293,20 @@ func (r *backupTargetResource) Update(ctx context.Context, req resource.UpdateRe
 		return
 	}
 
-	body := console.PatchBackupTargetCrdRequestBody{
-		RetentionDays: int32PtrFromInt64(retentionCfg),
-		Description:   stringPtr(plan.Description),
+	body := hyperfluid.PatchBackupTargetCrdRequestBody{
+		RetentionDays: nullable(int32PtrFromInt64(retentionCfg)),
+		Description:   nullable(stringPtr(plan.Description)),
 	}
 	// A bucket target's endpoint and credentials are the platform's: the API
 	// refuses them.
 	if plan.BucketName.IsNull() {
-		body.EndpointUrl = stringPtr(plan.EndpointURL)
-		body.DestinationPath = stringPtr(plan.DestinationPath)
-		body.AccessKeySecretName = stringPtr(plan.AccessKeySecretName)
-		body.SecretAccessKeySecretName = stringPtr(plan.SecretAccessKeySecretName)
+		body.EndpointURL = nullable(stringPtr(plan.EndpointURL))
+		body.DestinationPath = nullable(stringPtr(plan.DestinationPath))
+		body.AccessKeySecretName = nullable(stringPtr(plan.AccessKeySecretName))
+		body.SecretAccessKeySecretName = nullable(stringPtr(plan.SecretAccessKeySecretName))
 	}
 	if tags != nil {
-		body.Tags = &tags
+		body.Tags = hyperfluid.NewNullable(tags)
 	}
 
 	id := state.ID.ValueString()
@@ -366,7 +366,7 @@ func (r *backupTargetResource) ImportState(ctx context.Context, req resource.Imp
 }
 
 func (r *backupTargetResource) waitReady(ctx context.Context, id string) error {
-	_, err := waitForReady(ctx, backupTargetWaitTimeout, func() (*console.BackupTargetResponse, bool, error) {
+	_, err := waitForReady(ctx, backupTargetWaitTimeout, func() (*hyperfluid.BackupTargetResponse, bool, error) {
 		bt, err := r.p.API.GetBackupTarget(ctx, r.p.OrgID, id)
 		if err != nil {
 			return nil, false, err
@@ -399,10 +399,10 @@ func (r *backupTargetResource) readInto(ctx context.Context, id string, bucketNa
 	}
 	return backupTargetModel{
 		ID:                        types.StringValue(id),
-		Env:                       types.StringValue(bt.HarborId.String()),
+		Env:                       types.StringValue(bt.HarborID.String()),
 		Name:                      types.StringValue(bt.Name),
 		BucketName:                bucketName,
-		EndpointURL:               types.StringValue(bt.EndpointUrl),
+		EndpointURL:               types.StringValue(bt.EndpointURL),
 		DestinationPath:           types.StringValue(bt.DestinationPath),
 		AccessKeySecretName:       optString(bt.AccessKeySecretName),
 		SecretAccessKeySecretName: optString(bt.SecretAccessKeySecretName),

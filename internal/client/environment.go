@@ -6,11 +6,10 @@ package client
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"net/http"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // QuotaExceededError is a 403 the console answers with `code: QUOTA_EXCEEDED`:
@@ -31,7 +30,8 @@ func (e *QuotaExceededError) Error() string {
 func (e *QuotaExceededError) Is(target error) bool { return target == ErrForbidden }
 
 // quotaErr reads a 403 body as a quota refusal, or returns nil when it is not one.
-func quotaErr(op string, status int, body []byte) error {
+func quotaErr(op string, err error) error {
+	status, body := answer(err)
 	if status != http.StatusForbidden {
 		return nil
 	}
@@ -52,45 +52,33 @@ func quotaErr(op string, status int, body []byte) error {
 
 // CreateEnvironment creates an environment and returns it once the platform
 // reports it ready: the console waits for the Harbor CR before it answers.
-func (c *Client) CreateEnvironment(ctx context.Context, orgID, name, slug string) (*console.Harbor, error) {
+func (c *Client) CreateEnvironment(ctx context.Context, orgID, name, slug string) (*hyperfluid.Harbor, error) {
 	org, err := parseUUID("organization_id", orgID)
-	if err != nil {
-		return nil, err
-	}
-	resp, err := c.api.CreateHarborCrdWithResponse(ctx, org, console.CreateHarborCrdRequestBody{Name: name, Slug: slug})
 	if err != nil {
 		return nil, err
 	}
 	const op = "create environment"
-	if err := quotaErr(op, resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
+	out, err := c.api.Harbors().Crd().Create(ctx, org, hyperfluid.CreateHarborCrdRequestBody{Name: name, Slug: slug})
+	if err != nil {
+		if exceeded := quotaErr(op, err); exceeded != nil {
+			return nil, exceeded
+		}
+		return nil, apiErr(op, err)
 	}
-	if err := statusErr(op, resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON201 == nil {
-		return nil, errors.New("hyperfluid: create environment: empty response")
-	}
-	return resp.JSON201, nil
+	return out, nil
 }
 
 // GetEnvironmentBySlug returns the environment with that slug, or ErrNotFound.
-func (c *Client) GetEnvironmentBySlug(ctx context.Context, orgID, slug string) (*console.Harbor, error) {
+func (c *Client) GetEnvironmentBySlug(ctx context.Context, orgID, slug string) (*hyperfluid.Harbor, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.ListHarborsWithResponse(ctx, org, &console.ListHarborsParams{Slug: &slug})
+	out, err := c.api.Harbors().List(ctx, org, &hyperfluid.HarborsListOptions{Slug: &slug})
 	if err != nil {
-		return nil, err
+		return nil, apiErr("list environments", err)
 	}
-	if err := statusErr("list environments", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, errors.New("hyperfluid: list environments: empty response")
-	}
-	return find(*resp.JSON200, func(h *console.Harbor) bool { return h.Slug == slug })
+	return find(out, func(h *hyperfluid.Harbor) bool { return h.Slug == slug })
 }
 
 // DeleteEnvironment deletes an environment and everything in it. The console
@@ -100,9 +88,6 @@ func (c *Client) DeleteEnvironment(ctx context.Context, orgID, slug string) erro
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.DeleteHarborCrdWithResponse(ctx, org, slug)
-	if err != nil {
-		return err
-	}
-	return statusErr("delete environment", resp.StatusCode(), resp.Body)
+	err = c.api.Harbors().Crd().Delete(ctx, org, slug)
+	return apiErr("delete environment", err)
 }

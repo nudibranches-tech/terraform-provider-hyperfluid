@@ -4,18 +4,14 @@
 package client
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
-	"fmt"
-	"net/http"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // ── Nextflow environment ───────────────────────────────────────────────────
 
-func (c *Client) CreateNextflow(ctx context.Context, orgID, harborID string, body console.CreateNextflowCrdRequestBody) (*console.NextflowResponse, error) {
+func (c *Client) CreateNextflow(ctx context.Context, orgID, harborID string, body hyperfluid.CreateNextflowCrdRequestBody) (*hyperfluid.NextflowResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -24,22 +20,16 @@ func (c *Client) CreateNextflow(ctx context.Context, orgID, harborID string, bod
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.CreateNextflowCrdWithResponse(ctx, org, harbor, body)
+	out, err := c.api.Nextflow().CreateCrd(ctx, org, harbor, body)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("create nextflow", err)
 	}
-	if err := statusErr("create nextflow", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON201 == nil {
-		return nil, fmt.Errorf("hyperfluid: create nextflow: empty response")
-	}
-	return resp.JSON201, nil
+	return out, nil
 }
 
 // GetNextflow reads the DB projection: identity, description, tags and the
 // cached phase.
-func (c *Client) GetNextflow(ctx context.Context, orgID, nextflowID string) (*console.NextflowResponse, error) {
+func (c *Client) GetNextflow(ctx context.Context, orgID, nextflowID string) (*hyperfluid.NextflowResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -48,21 +38,15 @@ func (c *Client) GetNextflow(ctx context.Context, orgID, nextflowID string) (*co
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.GetNextflowWithResponse(ctx, org, id)
+	out, err := c.api.Nextflow().Retrieve(ctx, org, id)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("get nextflow", err)
 	}
-	if err := statusErr("get nextflow", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: get nextflow: empty response")
-	}
-	return resp.JSON200, nil
+	return out, nil
 }
 
 // GetNextflowCrd reads the live spec and the operator's status.
-func (c *Client) GetNextflowCrd(ctx context.Context, orgID, nextflowID string) (*console.NextflowCrdResponse, error) {
+func (c *Client) GetNextflowCrd(ctx context.Context, orgID, nextflowID string) (*hyperfluid.NextflowCrdResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -71,17 +55,11 @@ func (c *Client) GetNextflowCrd(ctx context.Context, orgID, nextflowID string) (
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.GetNextflowCrdWithResponse(ctx, org, id)
+	out, err := c.api.Nextflow().RetrieveCrd(ctx, org, id)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("get nextflow spec", err)
 	}
-	if err := statusErr("get nextflow spec", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: get nextflow spec: empty response")
-	}
-	return resp.JSON200, nil
+	return out, nil
 }
 
 // FindNextflow resolves an environment's Nextflow deployment by name, or
@@ -95,26 +73,20 @@ func (c *Client) FindNextflow(ctx context.Context, orgID, harborID, name string)
 	if err != nil {
 		return "", err
 	}
-	resp, err := c.api.ListNextflowsWithResponse(ctx, org, harbor)
+	out, err := c.api.Nextflow().List(ctx, org, harbor)
+	if err != nil {
+		return "", apiErr("list nextflows", err)
+	}
+	n, err := findByName(out, name, func(x *hyperfluid.NextflowResponse) string { return x.Name })
 	if err != nil {
 		return "", err
 	}
-	if err := statusErr("list nextflows", resp.StatusCode(), resp.Body); err != nil {
-		return "", err
-	}
-	if resp.JSON200 == nil {
-		return "", ErrNotFound
-	}
-	n, err := findByName(*resp.JSON200, name, func(x *console.NextflowResponse) string { return x.Name })
-	if err != nil {
-		return "", err
-	}
-	return n.Id.String(), nil
+	return n.ID.String(), nil
 }
 
 // PatchNextflow sends body, with each field named in nulls set to JSON null:
 // the generated type omits a nil field, and only an explicit null clears scm.
-func (c *Client) PatchNextflow(ctx context.Context, orgID, nextflowID string, body console.PatchNextflowCrdRequestBody, nulls ...string) error {
+func (c *Client) PatchNextflow(ctx context.Context, orgID, nextflowID string, body hyperfluid.PatchNextflowCrdRequestBody) error {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return err
@@ -123,15 +95,8 @@ func (c *Client) PatchNextflow(ctx context.Context, orgID, nextflowID string, bo
 	if err != nil {
 		return err
 	}
-	raw, err := withNulls(body, nulls)
-	if err != nil {
-		return err
-	}
-	resp, err := c.api.PatchNextflowCrdWithBodyWithResponse(ctx, org, id, "application/json", bytes.NewReader(raw))
-	if err != nil {
-		return err
-	}
-	return statusErr("patch nextflow", resp.StatusCode(), resp.Body)
+	err = c.api.Nextflow().UpdateCrd(ctx, org, id, body)
+	return apiErr("patch nextflow", err)
 }
 
 func (c *Client) DeleteNextflow(ctx context.Context, orgID, nextflowID string) error {
@@ -143,28 +108,6 @@ func (c *Client) DeleteNextflow(ctx context.Context, orgID, nextflowID string) e
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.DeleteNextflowCrdWithResponse(ctx, org, id)
-	if err != nil {
-		return err
-	}
-	if resp.StatusCode() == http.StatusNotFound {
-		return nil
-	}
-	return statusErr("delete nextflow", resp.StatusCode(), resp.Body)
-}
-
-// withNulls marshals body and sets each named top-level field to null.
-func withNulls(body any, fields []string) ([]byte, error) {
-	raw, err := json.Marshal(body)
-	if err != nil || len(fields) == 0 {
-		return raw, err
-	}
-	var m map[string]json.RawMessage
-	if err := json.Unmarshal(raw, &m); err != nil {
-		return nil, err
-	}
-	for _, f := range fields {
-		m[f] = json.RawMessage("null")
-	}
-	return json.Marshal(m)
+	err = c.api.Nextflow().DeleteCrd(ctx, org, id)
+	return ignoreNotFound(apiErr("delete nextflow", err))
 }

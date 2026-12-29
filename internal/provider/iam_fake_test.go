@@ -15,8 +15,8 @@ import (
 
 	"github.com/google/uuid"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 // fakeIAM is the slice of the console API the IAM resources touch: groups,
@@ -28,16 +28,16 @@ type fakeIAM struct {
 	env uuid.UUID
 
 	mu          sync.Mutex
-	catalog     []console.PermissionCatalogEntry
+	catalog     []hyperfluid.PermissionCatalogEntry
 	roleBundles map[string][]uuid.UUID // role id → permission ids
 	systemRoles map[string]bool
-	roles       map[string]*console.Role
+	roles       map[string]*hyperfluid.Role
 	userRoles   map[string][]string // user id → org-wide role ids
-	groups      map[string]*console.Group
-	members     map[string][]console.GroupMember // group id → members
-	grants      []console.Grant
+	groups      map[string]*hyperfluid.Group
+	members     map[string][]hyperfluid.GroupMember // group id → members
+	grants      []hyperfluid.Grant
 	accounts    map[string]*fakeAccount // client id → account
-	keys        []console.S3KeyListEntry
+	keys        []hyperfluid.S3KeyListEntry
 	requests    []iamRequest
 
 	// forbid answers 403 with this body to every request whose "METHOD path"
@@ -46,7 +46,7 @@ type fakeIAM struct {
 }
 
 type fakeAccount struct {
-	row        console.ServiceAccount
+	row        hyperfluid.ServiceAccount
 	attributes []string
 }
 
@@ -60,13 +60,13 @@ func newFakeIAM(t *testing.T) (*fakeIAM, *providerData) {
 	f := &fakeIAM{
 		t: t, org: uuid.New(), env: uuid.New(),
 		roleBundles: map[string][]uuid.UUID{}, systemRoles: map[string]bool{},
-		roles: map[string]*console.Role{}, userRoles: map[string][]string{},
-		groups: map[string]*console.Group{}, members: map[string][]console.GroupMember{},
+		roles: map[string]*hyperfluid.Role{}, userRoles: map[string][]string{},
+		groups: map[string]*hyperfluid.Group{}, members: map[string][]hyperfluid.GroupMember{},
 		accounts: map[string]*fakeAccount{}, forbid: map[string]string{},
 	}
 	for _, key := range []string{"secret:read", "secret:list", "secret:update", "bucket:read_objects", "bucket:list_objects"} {
 		rt, action, _ := strings.Cut(key, ":")
-		f.catalog = append(f.catalog, console.PermissionCatalogEntry{Id: uuid.New(), Key: key, ResourceType: rt, Action: action})
+		f.catalog = append(f.catalog, hyperfluid.PermissionCatalogEntry{ID: uuid.New(), Key: key, ResourceType: rt, Action: action})
 	}
 	srv := httptest.NewServer(http.HandlerFunc(f.serve))
 	t.Cleanup(srv.Close)
@@ -80,7 +80,7 @@ func newFakeIAM(t *testing.T) (*fakeIAM, *providerData) {
 func (f *fakeIAM) permissionID(key string) uuid.UUID {
 	for _, e := range f.catalog {
 		if e.Key == key {
-			return e.Id
+			return e.ID
 		}
 	}
 	f.t.Fatalf("no permission %q in the fake catalog", key)
@@ -176,10 +176,10 @@ func (f *fakeIAM) serveRole(r *http.Request, role string, reply replyFn, decode 
 	}
 	switch r.Method {
 	case http.MethodGet:
-		out := []console.PermissionCatalogEntry{}
+		out := []hyperfluid.PermissionCatalogEntry{}
 		for _, e := range f.catalog {
 			for _, id := range f.roleBundles[role] {
-				if id == e.Id {
+				if id == e.ID {
 					out = append(out, e)
 				}
 			}
@@ -190,22 +190,22 @@ func (f *fakeIAM) serveRole(r *http.Request, role string, reply replyFn, decode 
 			reply(403, map[string]string{"message": "System role permission bundles are managed by the platform and cannot be edited"})
 			return
 		}
-		var req console.SetRolePermissionsRequestBody
+		var req hyperfluid.SetRolePermissionsRequestBody
 		if !decode(&req) {
 			return
 		}
-		f.roleBundles[role] = append([]uuid.UUID{}, req.PermissionIds...)
+		f.roleBundles[role] = append([]uuid.UUID{}, req.PermissionIDs...)
 		reply(204, nil)
 	}
 }
 
 // addRole adds a role the way the platform holds one; a system role refuses
 // edits.
-func (f *fakeIAM) addRole(name string, system bool) *console.Role {
-	role := &console.Role{Id: uuid.New(), Name: name, OrganizationId: f.org, IsSystem: system, CreatedAt: time.Now(), UpdatedAt: time.Now()}
-	f.roles[role.Id.String()] = role
-	f.roleBundles[role.Id.String()] = []uuid.UUID{}
-	f.systemRoles[role.Id.String()] = system
+func (f *fakeIAM) addRole(name string, system bool) *hyperfluid.Role {
+	role := &hyperfluid.Role{ID: uuid.New(), Name: name, OrganizationID: f.org, IsSystem: system, CreatedAt: time.Now(), UpdatedAt: time.Now()}
+	f.roles[role.ID.String()] = role
+	f.roleBundles[role.ID.String()] = []uuid.UUID{}
+	f.systemRoles[role.ID.String()] = system
 	return role
 }
 
@@ -214,15 +214,15 @@ func (f *fakeIAM) serveRoleCRUD(r *http.Request, rest []string, reply replyFn, d
 		switch r.Method {
 		case http.MethodGet:
 			name := strings.ToLower(r.URL.Query().Get("name"))
-			out := []console.Role{}
+			out := []hyperfluid.Role{}
 			for _, role := range f.roles {
 				if strings.Contains(strings.ToLower(role.Name), name) {
 					out = append(out, *role)
 				}
 			}
-			reply(200, console.ListRolesResponseData{Roles: out})
+			reply(200, hyperfluid.ListRolesResponseData{Roles: out})
 		case http.MethodPost:
-			var req console.CreateRoleRequestBody
+			var req hyperfluid.CreateRoleRequestBody
 			if !decode(&req) {
 				return
 			}
@@ -251,7 +251,7 @@ func (f *fakeIAM) serveRoleCRUD(r *http.Request, rest []string, reply replyFn, d
 			reply(403, map[string]string{"message": "System roles cannot be updated"})
 			return
 		}
-		var req console.UpdateRoleRequestBody
+		var req hyperfluid.UpdateRoleRequestBody
 		if !decode(&req) {
 			return
 		}
@@ -264,7 +264,7 @@ func (f *fakeIAM) serveRoleCRUD(r *http.Request, rest []string, reply replyFn, d
 		}
 		delete(f.roles, rest[0])
 		delete(f.roleBundles, rest[0])
-		f.dropGrants(func(g console.Grant) bool { return g.RoleId != nil && g.RoleId.String() == rest[0] })
+		f.dropGrants(func(g hyperfluid.Grant) bool { return g.RoleID != nil && g.RoleID.String() == rest[0] })
 		reply(204, nil)
 	}
 }
@@ -279,7 +279,7 @@ func (f *fakeIAM) serveUserRoles(r *http.Request, user string, rest []string, re
 			reply(404, map[string]string{"message": "User not found"})
 			return
 		}
-		out := []console.Role{}
+		out := []hyperfluid.Role{}
 		for _, id := range ids {
 			if role, ok := f.roles[id]; ok {
 				out = append(out, *role)
@@ -327,13 +327,13 @@ func (f *fakeIAM) serveGroups(r *http.Request, rest []string, reply replyFn, dec
 	if len(rest) == 0 {
 		switch r.Method {
 		case http.MethodGet:
-			out := []console.Group{}
+			out := []hyperfluid.Group{}
 			for _, g := range f.groups {
 				out = append(out, *g)
 			}
 			reply(200, out)
 		case http.MethodPost:
-			var req console.CreateGroupRequestBody
+			var req hyperfluid.CreateGroupRequestBody
 			if !decode(&req) {
 				return
 			}
@@ -343,8 +343,8 @@ func (f *fakeIAM) serveGroups(r *http.Request, rest []string, reply replyFn, dec
 					return
 				}
 			}
-			g := &console.Group{Id: uuid.New(), OrganizationId: f.org, Name: req.Name, Description: req.Description}
-			f.groups[g.Id.String()] = g
+			g := &hyperfluid.Group{ID: uuid.New(), OrganizationID: f.org, Name: req.Name, Description: req.Description}
+			f.groups[g.ID.String()] = g
 			reply(201, g)
 		}
 		return
@@ -359,7 +359,7 @@ func (f *fakeIAM) serveGroups(r *http.Request, rest []string, reply replyFn, dec
 		g.MemberCount = int64(len(f.members[rest[0]]))
 		reply(200, g)
 	case len(rest) == 1 && r.Method == http.MethodPut:
-		var req console.UpdateGroupRequestBody
+		var req hyperfluid.UpdateGroupRequestBody
 		if !decode(&req) {
 			return
 		}
@@ -368,29 +368,29 @@ func (f *fakeIAM) serveGroups(r *http.Request, rest []string, reply replyFn, dec
 	case len(rest) == 1 && r.Method == http.MethodDelete:
 		delete(f.groups, rest[0])
 		delete(f.members, rest[0])
-		f.dropGrants(func(gr console.Grant) bool { return gr.PrincipalId.String() == rest[0] })
+		f.dropGrants(func(gr hyperfluid.Grant) bool { return gr.PrincipalID.String() == rest[0] })
 		reply(204, nil)
 	case rest[1] == "members" && len(rest) == 2 && r.Method == http.MethodGet:
-		reply(200, append([]console.GroupMember{}, f.members[rest[0]]...))
+		reply(200, append([]hyperfluid.GroupMember{}, f.members[rest[0]]...))
 	case rest[1] == "members" && len(rest) == 2 && r.Method == http.MethodPost:
-		var req console.AddGroupMemberRequestBody
+		var req hyperfluid.AddGroupMemberRequestBody
 		if !decode(&req) {
 			return
 		}
 		for _, m := range f.members[rest[0]] {
-			if m.PrincipalType == req.PrincipalType && m.PrincipalId == req.PrincipalId {
+			if m.PrincipalType == req.PrincipalType && m.PrincipalID == req.PrincipalID {
 				reply(204, nil)
 				return
 			}
 		}
-		f.members[rest[0]] = append(f.members[rest[0]], console.GroupMember{
-			PrincipalType: req.PrincipalType, PrincipalId: req.PrincipalId, PrincipalName: "member-" + req.PrincipalId.String()[:8],
+		f.members[rest[0]] = append(f.members[rest[0]], hyperfluid.GroupMember{
+			PrincipalType: req.PrincipalType, PrincipalID: req.PrincipalID, PrincipalName: "member-" + req.PrincipalID.String()[:8],
 		})
 		reply(204, nil)
 	case rest[1] == "members" && len(rest) == 4 && r.Method == http.MethodDelete:
-		kept := []console.GroupMember{}
+		kept := []hyperfluid.GroupMember{}
 		for _, m := range f.members[rest[0]] {
-			if m.PrincipalType != rest[2] || m.PrincipalId.String() != rest[3] {
+			if m.PrincipalType != rest[2] || m.PrincipalID.String() != rest[3] {
 				kept = append(kept, m)
 			}
 		}
@@ -409,15 +409,15 @@ func (f *fakeIAM) serveGroups(r *http.Request, rest []string, reply replyFn, dec
 func (f *fakeIAM) serveGrants(r *http.Request, ptype, pid string, reply replyFn, decode decodeFn) {
 	switch r.Method {
 	case http.MethodGet:
-		out := []console.Grant{}
+		out := []hyperfluid.Grant{}
 		for _, g := range f.grants {
-			if g.PrincipalType == ptype && g.PrincipalId.String() == pid {
+			if g.PrincipalType == ptype && g.PrincipalID.String() == pid {
 				out = append(out, g)
 			}
 		}
 		reply(200, out)
 	case http.MethodPost:
-		var req console.CreateGrantRequestBody
+		var req hyperfluid.CreateGrantRequestBody
 		if !decode(&req) {
 			return
 		}
@@ -425,9 +425,9 @@ func (f *fakeIAM) serveGrants(r *http.Request, ptype, pid string, reply replyFn,
 		if req.Effect != nil {
 			effect = string(*req.Effect)
 		}
-		g := console.Grant{
-			Id: uuid.New(), PrincipalType: ptype, PrincipalId: uuid.MustParse(pid), OrganizationId: f.org,
-			PermissionId: &req.PermissionId, ScopePath: req.ScopePath, ResourceUuid: req.ResourceUuid, Effect: effect,
+		g := hyperfluid.Grant{
+			ID: uuid.New(), PrincipalType: ptype, PrincipalID: uuid.MustParse(pid), OrganizationID: f.org,
+			PermissionID: &req.PermissionID, ScopePath: req.ScopePath, ResourceUUID: req.ResourceUUID, Effect: effect,
 		}
 		f.grants = append(f.grants, g)
 		reply(201, g)
@@ -445,22 +445,22 @@ func (f *fakeIAM) serveRoleBinding(r *http.Request, ptype, pid, role string, rep
 		u := uuid.MustParse(s)
 		anchor = &u
 	}
-	same := func(g console.Grant) bool {
-		return g.PrincipalType == ptype && g.PrincipalId.String() == pid && g.RoleId != nil &&
-			g.RoleId.String() == role && g.PermissionId == nil && strOrEmpty(g.ScopePath) == strOrEmpty(scope)
+	same := func(g hyperfluid.Grant) bool {
+		return g.PrincipalType == ptype && g.PrincipalID.String() == pid && g.RoleID != nil &&
+			g.RoleID.String() == role && g.PermissionID == nil && strOrEmpty(g.ScopePath) == strOrEmpty(scope)
 	}
 	switch r.Method {
 	case http.MethodPost:
 		for _, g := range f.grants {
-			if same(g) && uuidStr(g.ResourceUuid) == uuidStr(anchor) {
+			if same(g) && uuidStr(g.ResourceUUID) == uuidStr(anchor) {
 				reply(204, nil)
 				return
 			}
 		}
 		rid := uuid.MustParse(role)
-		f.grants = append(f.grants, console.Grant{
-			Id: uuid.New(), PrincipalType: ptype, PrincipalId: uuid.MustParse(pid), OrganizationId: f.org,
-			RoleId: &rid, ScopePath: scope, ResourceUuid: anchor, Effect: "allow",
+		f.grants = append(f.grants, hyperfluid.Grant{
+			ID: uuid.New(), PrincipalType: ptype, PrincipalID: uuid.MustParse(pid), OrganizationID: f.org,
+			RoleID: &rid, ScopePath: scope, ResourceUUID: anchor, Effect: "allow",
 		})
 		reply(204, nil)
 	case http.MethodDelete:
@@ -471,7 +471,7 @@ func (f *fakeIAM) serveRoleBinding(r *http.Request, ptype, pid, role string, rep
 
 func (f *fakeIAM) deleteGrant(id string, reply replyFn) {
 	before := len(f.grants)
-	f.dropGrants(func(g console.Grant) bool { return g.Id.String() == id })
+	f.dropGrants(func(g hyperfluid.Grant) bool { return g.ID.String() == id })
 	if len(f.grants) == before {
 		reply(404, map[string]string{"message": "Grant not found: " + id})
 		return
@@ -479,8 +479,8 @@ func (f *fakeIAM) deleteGrant(id string, reply replyFn) {
 	reply(204, nil)
 }
 
-func (f *fakeIAM) dropGrants(drop func(console.Grant) bool) {
-	kept := []console.Grant{}
+func (f *fakeIAM) dropGrants(drop func(hyperfluid.Grant) bool) {
+	kept := []hyperfluid.Grant{}
 	for _, g := range f.grants {
 		if !drop(g) {
 			kept = append(kept, g)
@@ -491,7 +491,7 @@ func (f *fakeIAM) dropGrants(drop func(console.Grant) bool) {
 
 func (f *fakeIAM) accountByID(id string) *fakeAccount {
 	for _, a := range f.accounts {
-		if a.row.Id.String() == id {
+		if a.row.ID.String() == id {
 			return a
 		}
 	}
@@ -508,8 +508,8 @@ func (f *fakeIAM) addUser(roleIDs ...string) string {
 
 // addAccount adds a confidential account, as created in the console.
 func (f *fakeIAM) addAccount(clientID, name string) *fakeAccount {
-	a := &fakeAccount{row: console.ServiceAccount{
-		Id: uuid.New(), OrganizationId: f.org, IamSaClientId: clientID, Name: name, Enabled: true,
+	a := &fakeAccount{row: hyperfluid.ServiceAccount{
+		ID: uuid.New(), OrganizationID: f.org, IamSaClientID: clientID, Name: name, Enabled: true,
 		CreatedAt: time.Now(), UpdatedAt: time.Now(),
 	}}
 	f.accounts[clientID] = a
@@ -529,10 +529,10 @@ func (f *fakeIAM) serveAccountByID(r *http.Request, id string, rest []string, re
 			return
 		}
 		if r.Method == http.MethodGet {
-			reply(200, console.ServiceAccountAttributesResponse{Attributes: append([]string{}, a.attributes...)})
+			reply(200, hyperfluid.ServiceAccountAttributesResponse{Attributes: append([]string{}, a.attributes...)})
 			return
 		}
-		var req console.SetServiceAccountAttributesRequest
+		var req hyperfluid.SetServiceAccountAttributesRequest
 		if !decode(&req) {
 			return
 		}
@@ -546,38 +546,38 @@ func (f *fakeIAM) serveAccountByID(r *http.Request, id string, rest []string, re
 
 func (f *fakeIAM) listAccounts(r *http.Request, reply replyFn) {
 	name := strings.ToLower(r.URL.Query().Get("name"))
-	out := []console.ServiceAccount{}
+	out := []hyperfluid.ServiceAccount{}
 	for _, a := range f.accounts {
 		if name == "" || strings.Contains(strings.ToLower(a.row.Name), name) {
 			out = append(out, a.row)
 		}
 	}
-	reply(200, console.ListServiceAccountsResponseData{ServiceAccounts: out})
+	reply(200, hyperfluid.ListServiceAccountsResponseData{ServiceAccounts: out})
 }
 
 func (f *fakeIAM) serveS3(r *http.Request, rest []string, reply replyFn, decode decodeFn) {
 	switch {
 	case rest[0] == "s3-keys" && len(rest) == 1 && r.Method == http.MethodGet:
-		reply(200, append([]console.S3KeyListEntry{}, f.keys...))
+		reply(200, append([]hyperfluid.S3KeyListEntry{}, f.keys...))
 	case rest[0] == "s3-keys" && len(rest) == 1 && r.Method == http.MethodPost:
-		var req console.IssueS3KeyRequest
+		var req hyperfluid.IssueS3KeyRequest
 		if !decode(&req) {
 			return
 		}
-		a := f.accountByID(req.ServiceAccountId.String())
+		a := f.accountByID(req.ServiceAccountID.String())
 		if a == nil {
 			reply(404, map[string]string{"message": "No such service account in this organization."})
 			return
 		}
 		entry := f.mint(a, req.Label)
-		reply(200, console.IssuedS3Key{
-			Id: entry.Id, AccessKeyId: entry.AccessKeyId, SecretAccessKey: "s3-secret-" + entry.AccessKeyId,
+		reply(200, hyperfluid.IssuedS3Key{
+			ID: entry.ID, AccessKeyID: entry.AccessKeyID, SecretAccessKey: "s3-secret-" + entry.AccessKeyID,
 			Endpoint: "https://s3.example.com", Region: "us-east-1", Tenant: entry.Tenant, KeyEpoch: entry.KeyEpoch,
 		})
 	case rest[0] == "s3-keys" && len(rest) == 2 && r.Method == http.MethodDelete:
-		var target *console.S3KeyListEntry
+		var target *hyperfluid.S3KeyListEntry
 		for i := range f.keys {
-			if f.keys[i].Id.String() == rest[1] && f.keys[i].Active {
+			if f.keys[i].ID.String() == rest[1] && f.keys[i].Active {
 				target = &f.keys[i]
 			}
 		}
@@ -590,30 +590,30 @@ func (f *fakeIAM) serveS3(r *http.Request, rest []string, reply replyFn, decode 
 		for i := range f.keys {
 			k := &f.keys[i]
 			if k.Active && k.Subject == target.Subject && k.KeyEpoch <= target.KeyEpoch {
-				if k.Id != target.Id {
-					also = append(also, k.AccessKeyId)
+				if k.ID != target.ID {
+					also = append(also, k.AccessKeyID)
 				}
 				k.Active, k.RevokedAt = false, &now
 			}
 		}
-		reply(200, console.RevokedS3Key{Id: target.Id, RevokedAt: now, AlsoRevoked: also, EffectiveWithinSeconds: 60})
+		reply(200, hyperfluid.RevokedS3Key{ID: target.ID, RevokedAt: now, AlsoRevoked: also, EffectiveWithinSeconds: 60})
 	default:
 		f.t.Errorf("unexpected S3 key request %s %s", r.Method, r.URL.Path)
 		reply(404, nil)
 	}
 }
 
-func (f *fakeIAM) mint(a *fakeAccount, label *string) console.S3KeyListEntry {
+func (f *fakeIAM) mint(a *fakeAccount, label *string) hyperfluid.S3KeyListEntry {
 	epoch := int32(1)
 	for _, k := range f.keys {
-		if k.Subject == a.row.IamSaClientId && k.KeyEpoch >= epoch {
+		if k.Subject == a.row.IamSaClientID && k.KeyEpoch >= epoch {
 			epoch = k.KeyEpoch + 1
 		}
 	}
-	id := a.row.Id
-	entry := console.S3KeyListEntry{
-		Id: uuid.New(), Tenant: "acme-dev", Subject: a.row.IamSaClientId, AccessKeyId: "HFK" + uuid.NewString()[:8],
-		KeyEpoch: epoch, Label: label, CreatedAt: time.Now(), Active: true, ServiceAccountId: &id,
+	id := a.row.ID
+	entry := hyperfluid.S3KeyListEntry{
+		ID: uuid.New(), Tenant: "acme-dev", Subject: a.row.IamSaClientID, AccessKeyID: "HFK" + uuid.NewString()[:8],
+		KeyEpoch: epoch, Label: label, CreatedAt: time.Now(), Active: true, ServiceAccountID: &id,
 		Scopes: []string{"acme-dev/exports"}, Permissions: []string{"bucket:read_objects"},
 	}
 	f.keys = append(f.keys, entry)

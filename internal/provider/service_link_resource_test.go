@@ -11,29 +11,29 @@ import (
 	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
-func port(protocol string, n int32) console.ServiceLinkPort {
-	return console.ServiceLinkPort{Port: n, Protocol: protocol}
+func port(protocol string, n int32) hyperfluid.ServiceLinkPort {
+	return hyperfluid.ServiceLinkPort{Port: n, Protocol: protocol}
 }
 
 func TestFirstUndeclaredPort(t *testing.T) {
-	declared := []console.ServiceLinkPort{port("TCP", 8080), port("UDP", 9000)}
+	declared := []hyperfluid.ServiceLinkPort{port("TCP", 8080), port("UDP", 9000)}
 
-	if got := firstUndeclaredPort([]console.ServiceLinkPort{port("TCP", 8080)}, declared); got != nil {
+	if got := firstUndeclaredPort([]hyperfluid.ServiceLinkPort{port("TCP", 8080)}, declared); got != nil {
 		t.Errorf("published port reported as undeclared: %v", got)
 	}
-	if got := firstUndeclaredPort([]console.ServiceLinkPort{port("UDP", 9000)}, declared); got != nil {
+	if got := firstUndeclaredPort([]hyperfluid.ServiceLinkPort{port("UDP", 9000)}, declared); got != nil {
 		t.Errorf("published port reported as undeclared: %v", got)
 	}
 	// Same number, wrong protocol: still undeclared. A bare port comparison
 	// would wrongly let this through.
-	if got := firstUndeclaredPort([]console.ServiceLinkPort{port("UDP", 8080)}, declared); got == nil {
+	if got := firstUndeclaredPort([]hyperfluid.ServiceLinkPort{port("UDP", 8080)}, declared); got == nil {
 		t.Error("8080/UDP accepted although only 8080/TCP is published")
 	}
 	// Reports the first offender, not the last.
-	got := firstUndeclaredPort([]console.ServiceLinkPort{port("TCP", 1), port("TCP", 2)}, declared)
+	got := firstUndeclaredPort([]hyperfluid.ServiceLinkPort{port("TCP", 1), port("TCP", 2)}, declared)
 	if got == nil || got.Port != 1 {
 		t.Errorf("expected the first offender (1), got %v", got)
 	}
@@ -41,7 +41,7 @@ func TestFirstUndeclaredPort(t *testing.T) {
 		t.Errorf("empty request reported an offender: %v", got)
 	}
 	// Nothing published: anything asked for is undeclared.
-	if got := firstUndeclaredPort([]console.ServiceLinkPort{port("TCP", 8080)}, nil); got == nil {
+	if got := firstUndeclaredPort([]hyperfluid.ServiceLinkPort{port("TCP", 8080)}, nil); got == nil {
 		t.Error("expected an offender when the app publishes nothing")
 	}
 }
@@ -63,7 +63,7 @@ func TestFormatPorts(t *testing.T) {
 	if got := formatPorts(nil); got != "no ports" {
 		t.Errorf("formatPorts(nil) = %q", got)
 	}
-	if got := formatPorts([]console.ServiceLinkPort{port("TCP", 8080), port("UDP", 9000)}); got != "TCP/8080, UDP/9000" {
+	if got := formatPorts([]hyperfluid.ServiceLinkPort{port("TCP", 8080), port("UDP", 9000)}); got != "TCP/8080, UDP/9000" {
 		t.Errorf("formatPorts = %q", got)
 	}
 }
@@ -255,27 +255,27 @@ func TestServiceLinkKindsAreAsymmetric(t *testing.T) {
 func TestServiceLinkToAnAppWithNoPort(t *testing.T) {
 	f, pd := newFakeAPI(t)
 	appID := uuid.New()
-	ports := []console.ContainerAppPortResponse{}
+	ports := []hyperfluid.ContainerAppPortResponse{}
 	f.on("GET", `/harbors/[^/]+/container-apps`, func(string, []byte) (int, any) {
-		return 200, []console.ContainerAppResponse{{Id: appID, Slug: "worker", Name: "worker"}}
+		return 200, []hyperfluid.ContainerAppResponse{{ID: appID, Slug: "worker", Name: "worker"}}
 	})
 	f.on("GET", `/container-apps/[^/]+/crd`, func(string, []byte) (int, any) {
-		return 200, console.ContainerAppCrdSpecResponse{Ports: ports}
+		return 200, hyperfluid.ContainerAppCrdSpecResponse{Ports: ports}
 	})
 	r := &serviceLinkResource{p: pd}
-	target := console.ServiceRef{Kind: toServiceLinkKind(serviceLinkKindContainerApp), Name: "worker"}
+	target := hyperfluid.ServiceRef{Kind: hyperfluid.ServiceLinkKind(serviceLinkKindContainerApp), Name: "worker"}
 
 	err := r.checkListensOnAPort(t.Context(), f.env.String(), target)
 	if err == nil || !strings.Contains(err.Error(), "listens on no port") {
 		t.Errorf("link to an app with no port: err = %v", err)
 	}
 
-	ports = []console.ContainerAppPortResponse{{ContainerPort: 8080, Protocol: console.PortProtocolTCP, Primary: true}}
+	ports = []hyperfluid.ContainerAppPortResponse{{ContainerPort: 8080, Protocol: hyperfluid.PortProtocolTCP, Primary: true}}
 	if err := r.checkListensOnAPort(t.Context(), f.env.String(), target); err != nil {
 		t.Errorf("link to an app with a port refused: %v", err)
 	}
 
-	missing := console.ServiceRef{Kind: toServiceLinkKind(serviceLinkKindContainerApp), Name: "not-yet"}
+	missing := hyperfluid.ServiceRef{Kind: hyperfluid.ServiceLinkKind(serviceLinkKindContainerApp), Name: "not-yet"}
 	if err := r.checkListensOnAPort(t.Context(), f.env.String(), missing); err != nil {
 		t.Errorf("an app the lookup cannot find is left to the platform, got %v", err)
 	}

@@ -23,8 +23,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 // container_app_workload.go — what the app's containers run: the main
@@ -424,13 +424,13 @@ func plannedUnsetList(state types.List, managed bool) types.List {
 // workloadInputs holds the workload fields of a create or patch body. A nil
 // field is left out, which the API reads as "keep what is there".
 type workloadInputs struct {
-	FileMounts       *[]console.FileMountInput
-	Env              *[]console.EnvVarInput
-	SecretRefs       *[]console.SecretRefInput
+	FileMounts       *[]hyperfluid.FileMountInput
+	Env              *[]hyperfluid.EnvVarInput
+	SecretRefs       *[]hyperfluid.SecretRefInput
 	ImagePullSecrets *[]string
 	Command          *[]string
 	Args             *[]string
-	InitContainers   *[]console.InitContainerInput
+	InitContainers   *[]hyperfluid.InitContainerInput
 }
 
 // workloadInputsFor builds the fields to send. On create (prior nil) a list is
@@ -458,13 +458,13 @@ func workloadInputsFor(ctx context.Context, plan containerAppModel, prior *conta
 	if send(plan.EnvVars, priorLists["env_vars"]) {
 		var models []containerAppEnvVarModel
 		diags.Append(plan.EnvVars.ElementsAs(ctx, &models, false)...)
-		env := make([]console.EnvVarInput, 0, len(models))
-		refs := make([]console.SecretRefInput, 0, len(models))
+		env := make([]hyperfluid.EnvVarInput, 0, len(models))
+		refs := make([]hyperfluid.SecretRefInput, 0, len(models))
 		for _, m := range models {
 			if m.Secret.IsNull() {
-				env = append(env, console.EnvVarInput{Name: m.Name.ValueString(), Value: m.Value.ValueString()})
+				env = append(env, hyperfluid.EnvVarInput{Name: m.Name.ValueString(), Value: m.Value.ValueString()})
 			} else {
-				refs = append(refs, console.SecretRefInput{EnvVarName: m.Name.ValueString(), SecretName: m.Secret.ValueString()})
+				refs = append(refs, hyperfluid.SecretRefInput{EnvVarName: m.Name.ValueString(), SecretName: m.Secret.ValueString()})
 			}
 		}
 		in.Env, in.SecretRefs = &env, &refs
@@ -486,9 +486,9 @@ func workloadInputsFor(ctx context.Context, plan containerAppModel, prior *conta
 	if send(plan.InitContainers, priorLists["init_containers"]) {
 		var models []containerAppInitContainerModel
 		diags.Append(plan.InitContainers.ElementsAs(ctx, &models, false)...)
-		ics := make([]console.InitContainerInput, 0, len(models))
+		ics := make([]hyperfluid.InitContainerInput, 0, len(models))
 		for _, m := range models {
-			ic := console.InitContainerInput{
+			ic := hyperfluid.InitContainerInput{
 				Name:             m.Name.ValueString(),
 				ImageRepository:  stringPtr(m.ImageRepository),
 				ImageTag:         stringPtr(m.ImageTag),
@@ -496,10 +496,10 @@ func workloadInputsFor(ctx context.Context, plan containerAppModel, prior *conta
 				MountPersistence: boolPtr(m.MountPersistence),
 			}
 			if !m.Command.IsNull() && !m.Command.IsUnknown() {
-				ic.Command = stringsOf(m.Command)
+				ic.Command = listValue(stringsOf(m.Command))
 			}
 			if !m.Args.IsNull() && !m.Args.IsUnknown() {
-				ic.Args = stringsOf(m.Args)
+				ic.Args = listValue(stringsOf(m.Args))
 			}
 			ics = append(ics, ic)
 		}
@@ -508,21 +508,17 @@ func workloadInputsFor(ctx context.Context, plan containerAppModel, prior *conta
 	if send(plan.FileMounts, priorLists["file_mounts"]) {
 		var models []containerAppFileMountModel
 		diags.Append(plan.FileMounts.ElementsAs(ctx, &models, false)...)
-		mounts := make([]console.FileMountInput, 0, len(models))
+		mounts := make([]hyperfluid.FileMountInput, 0, len(models))
 		for _, m := range models {
-			fm := console.FileMountInput{MountPath: m.MountPath.ValueString(), Mode: stringPtr(m.Mode)}
-			var err error
+			fm := hyperfluid.FileMountInput{MountPath: m.MountPath.ValueString(), Mode: stringPtr(m.Mode)}
 			if m.SecretName.IsNull() {
-				err = fm.Source.FromFileMountSourceInput0(console.FileMountSourceInput0{
-					Type: console.FileMountSourceInput0TypeInline, Content: m.Content.ValueString(),
+				fm.Source = hyperfluid.NewFileMountSourceInputInline(hyperfluid.FileMountSourceInputInlineVariant{
+					Content: m.Content.ValueString(),
 				})
 			} else {
-				err = fm.Source.FromFileMountSourceInput1(console.FileMountSourceInput1{
-					Type: console.FileMountSourceInput1TypeSecretManager, SecretName: m.SecretName.ValueString(),
+				fm.Source = hyperfluid.NewFileMountSourceInputSecretManager(hyperfluid.FileMountSourceInputSecretManagerVariant{
+					SecretName: m.SecretName.ValueString(),
 				})
-			}
-			if err != nil {
-				diags.AddAttributeError(path.Root("file_mounts"), "Invalid file mount", err.Error())
 			}
 			mounts = append(mounts, fm)
 		}
@@ -540,7 +536,7 @@ func (in workloadInputs) setsCommandOverride() bool {
 	}
 	if in.InitContainers != nil {
 		for _, ic := range *in.InitContainers {
-			if nonEmpty(ic.Command) || nonEmpty(ic.Args) {
+			if nonEmpty(listPtr(ic.Command)) || nonEmpty(listPtr(ic.Args)) {
 				return true
 			}
 		}
@@ -572,7 +568,7 @@ type workloadState struct {
 
 // workloadFrom maps the spec's workload onto known lists, empty when the app
 // has none. priorEnv is the env_vars the read follows.
-func workloadFrom(ctx context.Context, spec *console.ContainerAppCrdSpecResponse, priorEnv types.List) (workloadState, diag.Diagnostics) {
+func workloadFrom(ctx context.Context, spec *hyperfluid.ContainerAppCrdSpecResponse, priorEnv types.List) (workloadState, diag.Diagnostics) {
 	var (
 		w     workloadState
 		diags diag.Diagnostics
@@ -593,11 +589,11 @@ func workloadFrom(ctx context.Context, spec *console.ContainerAppCrdSpecResponse
 	diags.Append(d...)
 
 	w.ImagePullSecrets = stringsList(ctx, spec.ImagePullSecrets, &diags)
-	w.Command = stringsList(ctx, deref(spec.Command), &diags)
-	w.Args = stringsList(ctx, deref(spec.Args), &diags)
+	w.Command = stringsList(ctx, deref(listPtr(spec.Command)), &diags)
+	w.Args = stringsList(ctx, deref(listPtr(spec.Args)), &diags)
 
 	ics := make([]containerAppInitContainerModel, 0)
-	for _, ic := range deref(spec.InitContainers) {
+	for _, ic := range deref(listPtr(spec.InitContainers)) {
 		ics = append(ics, containerAppInitContainerModel{
 			Name:             types.StringValue(ic.Name),
 			ImageRepository:  optString(ic.ImageRepository),
@@ -617,9 +613,9 @@ func workloadFrom(ctx context.Context, spec *console.ContainerAppCrdSpecResponse
 			MountPath: types.StringValue(fm.MountPath), Mode: optString(fm.Mode),
 			Content: types.StringNull(), SecretName: types.StringNull(),
 		}
-		if secret, err := fm.Source.AsFileMountSourceResponse1(); err == nil && secret.Type == console.FileMountSourceResponse1TypeSecretManager {
+		if secret := fm.Source.SecretManager; secret != nil {
 			m.SecretName = types.StringValue(secret.SecretName)
-		} else if inline, err := fm.Source.AsFileMountSourceResponse0(); err == nil && inline.Type == console.FileMountSourceResponse0TypeInline {
+		} else if inline := fm.Source.Inline; inline != nil {
 			m.Content = types.StringValue(inline.Content)
 		} else {
 			diags.AddError("Unknown file mount source", fmt.Sprintf("file_mounts[%d] has a source this provider does not know", i))

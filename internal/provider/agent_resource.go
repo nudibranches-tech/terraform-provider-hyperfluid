@@ -28,8 +28,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 var (
@@ -303,8 +303,8 @@ func (r *agentResource) Create(ctx context.Context, req resource.CreateRequest, 
 	}
 	var diags diag.Diagnostics
 	inference := agentInferenceRequest(ctx, plan.Inference, &diags)
-	body := console.CreateAiAgentRequest{
-		HarborId:         harbor,
+	body := hyperfluid.CreateAiAgentRequest{
+		HarborID:         harbor,
 		Name:             stringPtr(plan.Name),
 		Description:      stringPtr(plan.Description),
 		SystemPrompt:     stringPtr(plan.SystemPrompt),
@@ -312,19 +312,19 @@ func (r *agentResource) Create(ctx context.Context, req resource.CreateRequest, 
 		Context:          stringPtr(plan.Context),
 		Speciality:       stringPtr(plan.Speciality),
 		SubagentOf:       stringPtr(plan.SubagentOf),
-		QuestionSet:      strListPtr(ctx, plan.QuestionSet, &diags),
-		Tools:            strListPtr(ctx, plan.Tools, &diags),
+		QuestionSet:      listValue(strListPtr(ctx, plan.QuestionSet, &diags)),
+		Tools:            listValue(strListPtr(ctx, plan.Tools, &diags)),
 		Budgets:          agentBudgetsRequest(ctx, plan.Budgets, &diags),
-		DataSources:      agentDataSourcesRequest(ctx, plan.DataSources, &diags),
-		ServiceAccountId: uuidPtr(plan.ServiceAccountID, &diags),
-		Interfaces:       strSetPtr(ctx, plan.Interfaces, &diags),
+		DataSources:      listValue(agentDataSourcesRequest(ctx, plan.DataSources, &diags)),
+		ServiceAccountID: uuidPtr(plan.ServiceAccountID, &diags),
+		Interfaces:       listValue(strSetPtr(ctx, plan.Interfaces, &diags)),
 		Mail:             agentMailRequest(ctx, plan.Mail, &diags),
 	}
 	if inference != nil {
 		body.Inference = *inference
 	}
 	if !plan.DesiredState.IsNull() && !plan.DesiredState.IsUnknown() {
-		ds := console.AiAgentDesiredStateDto(plan.DesiredState.ValueString())
+		ds := hyperfluid.AiAgentDesiredStateDto(plan.DesiredState.ValueString())
 		body.DesiredState = &ds
 	}
 	resp.Diagnostics.Append(diags...)
@@ -337,7 +337,7 @@ func (r *agentResource) Create(ctx context.Context, req resource.CreateRequest, 
 		addGatedError(&resp.Diagnostics, "Failed to create agent", featureAiAgents, err)
 		return
 	}
-	id := created.Id.String()
+	id := created.ID.String()
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), id)...)
 	r.settle(ctx, id, &resp.Diagnostics)
 	if resp.Diagnostics.HasError() {
@@ -424,7 +424,7 @@ func (r *agentResource) ImportState(ctx context.Context, req resource.ImportStat
 // settle waits for a phase the agent will not leave on its own. An agent
 // waiting for a service account settles there, with a warning.
 func (r *agentResource) settle(ctx context.Context, id string, diags *diag.Diagnostics) {
-	a, err := waitForReadyEvery(ctx, agentWaitTimeout, orDefaultInterval(r.interval), func() (*console.AiAgentResponse, bool, error) {
+	a, err := waitForReadyEvery(ctx, agentWaitTimeout, orDefaultInterval(r.interval), func() (*hyperfluid.AiAgentResponse, bool, error) {
 		a, err := r.p.API.GetAiAgent(ctx, r.p.OrgID, id)
 		if err != nil {
 			return nil, false, err
@@ -463,12 +463,12 @@ func (r *agentResource) readInto(ctx context.Context, id string) (agentModel, er
 	diags.Append(d...)
 
 	sa := types.StringNull()
-	if a.ServiceAccountId != nil {
-		sa = types.StringValue(a.ServiceAccountId.String())
+	if a.ServiceAccountID != nil {
+		sa = types.StringValue(a.ServiceAccountID.String())
 	}
 	m := agentModel{
 		ID:               types.StringValue(id),
-		Env:              types.StringValue(a.HarborId.String()),
+		Env:              types.StringValue(a.HarborID.String()),
 		Name:             types.StringValue(a.Name),
 		Description:      optNonEmpty(a.Description),
 		SystemPrompt:     types.StringValue(a.SystemPrompt),
@@ -501,10 +501,10 @@ func (r *agentResource) readInto(ctx context.Context, id string) (agentModel, er
 
 // agentPatch sends what changed. A removed text or list is cleared with an
 // empty value, and a removed service account is detached.
-func agentPatch(ctx context.Context, plan, state agentModel) (console.UpdateAiAgentRequest, diag.Diagnostics) {
+func agentPatch(ctx context.Context, plan, state agentModel) (hyperfluid.UpdateAiAgentRequest, diag.Diagnostics) {
 	var (
 		diags diag.Diagnostics
-		body  console.UpdateAiAgentRequest
+		body  hyperfluid.UpdateAiAgentRequest
 	)
 	changed := func(p, s attr.Value) bool { return !p.IsUnknown() && !p.Equal(s) }
 	set := func(p, s attr.Value) bool { return changed(p, s) && !p.IsNull() }
@@ -515,46 +515,46 @@ func agentPatch(ctx context.Context, plan, state agentModel) (console.UpdateAiAg
 		}
 		return orElse(stringPtr(p), &empty)
 	}
-	body.Description = text(plan.Description, state.Description)
-	body.Mission = text(plan.Mission, state.Mission)
-	body.Context = text(plan.Context, state.Context)
-	body.Speciality = text(plan.Speciality, state.Speciality)
-	body.SubagentOf = text(plan.SubagentOf, state.SubagentOf)
+	body.Description = nullable(text(plan.Description, state.Description))
+	body.Mission = nullable(text(plan.Mission, state.Mission))
+	body.Context = nullable(text(plan.Context, state.Context))
+	body.Speciality = nullable(text(plan.Speciality, state.Speciality))
+	body.SubagentOf = nullable(text(plan.SubagentOf, state.SubagentOf))
 	if set(plan.SystemPrompt, state.SystemPrompt) {
-		body.SystemPrompt = stringPtr(plan.SystemPrompt)
+		body.SystemPrompt = nullable(stringPtr(plan.SystemPrompt))
 	}
 	if changed(plan.QuestionSet, state.QuestionSet) {
-		body.QuestionSet = orElse(strListPtr(ctx, plan.QuestionSet, &diags), &[]string{})
+		body.QuestionSet = nullable(orElse(strListPtr(ctx, plan.QuestionSet, &diags), &[]string{}))
 	}
 	if set(plan.Tools, state.Tools) {
-		body.Tools = strListPtr(ctx, plan.Tools, &diags)
+		body.Tools = nullable(strListPtr(ctx, plan.Tools, &diags))
 	}
 	if changed(plan.Inference, state.Inference) {
-		body.Inference = agentInferenceRequest(ctx, plan.Inference, &diags)
+		body.Inference = nullable(agentInferenceRequest(ctx, plan.Inference, &diags))
 	}
 	if changed(plan.Budgets, state.Budgets) {
-		body.Budgets = orElse(agentBudgetsRequest(ctx, plan.Budgets, &diags), &console.AiAgentBudgetsDto{})
+		body.Budgets = nullable(orElse(agentBudgetsRequest(ctx, plan.Budgets, &diags), &hyperfluid.AiAgentBudgetsDto{}))
 	}
 	if changed(plan.DataSources, state.DataSources) {
-		body.DataSources = orElse(agentDataSourcesRequest(ctx, plan.DataSources, &diags), &[]console.AiAgentDataSourceDto{})
+		body.DataSources = nullable(orElse(agentDataSourcesRequest(ctx, plan.DataSources, &diags), &[]hyperfluid.AiAgentDataSourceDto{}))
 	}
 	if changed(plan.ServiceAccountID, state.ServiceAccountID) {
 		if plan.ServiceAccountID.IsNull() {
 			detach := true
-			body.DetachServiceAccount = &detach
+			body.DetachServiceAccount = hyperfluid.NewNullable(detach)
 		} else {
-			body.ServiceAccountId = uuidPtr(plan.ServiceAccountID, &diags)
+			body.ServiceAccountID = nullable(uuidPtr(plan.ServiceAccountID, &diags))
 		}
 	}
 	if set(plan.DesiredState, state.DesiredState) {
-		ds := console.AiAgentDesiredStateDto(plan.DesiredState.ValueString())
-		body.DesiredState = &ds
+		ds := hyperfluid.AiAgentDesiredStateDto(plan.DesiredState.ValueString())
+		body.DesiredState = hyperfluid.NewNullable(ds)
 	}
 	if set(plan.Interfaces, state.Interfaces) {
-		body.Interfaces = strSetPtr(ctx, plan.Interfaces, &diags)
+		body.Interfaces = nullable(strSetPtr(ctx, plan.Interfaces, &diags))
 	}
 	if set(plan.Mail, state.Mail) {
-		body.Mail = agentMailRequest(ctx, plan.Mail, &diags)
+		body.Mail = nullable(agentMailRequest(ctx, plan.Mail, &diags))
 	}
 	return body, diags
 }
@@ -573,57 +573,57 @@ func uuidPtr(v types.String, diags *diag.Diagnostics) *uuid.UUID {
 	return &u
 }
 
-func agentInferenceRequest(ctx context.Context, obj types.Object, diags *diag.Diagnostics) *console.AiAgentInferenceDto {
+func agentInferenceRequest(ctx context.Context, obj types.Object, diags *diag.Diagnostics) *hyperfluid.AiAgentInferenceDto {
 	m, ok := objectAsModel[agentInferenceModel](ctx, obj, diags)
 	if !ok {
 		return nil
 	}
-	return &console.AiAgentInferenceDto{
+	return &hyperfluid.AiAgentInferenceDto{
 		Provider: m.Provider.ValueString(), Model: stringPtr(m.Model),
-		ApiKeySecretId: uuidPtr(m.APIKeySecretID, diags), EndpointUrl: stringPtr(m.EndpointURL),
+		APIKeySecretID: uuidPtr(m.APIKeySecretID, diags), EndpointURL: stringPtr(m.EndpointURL),
 	}
 }
 
-func agentBudgetsRequest(ctx context.Context, obj types.Object, diags *diag.Diagnostics) *console.AiAgentBudgetsDto {
+func agentBudgetsRequest(ctx context.Context, obj types.Object, diags *diag.Diagnostics) *hyperfluid.AiAgentBudgetsDto {
 	m, ok := objectAsModel[agentBudgetsModel](ctx, obj, diags)
 	if !ok {
 		return nil
 	}
-	return &console.AiAgentBudgetsDto{MaxTurns: int32PtrFromInt64(m.MaxTurns), MaxCompletionTokens: int32PtrFromInt64(m.MaxCompletionTokens)}
+	return &hyperfluid.AiAgentBudgetsDto{MaxTurns: int32PtrFromInt64(m.MaxTurns), MaxCompletionTokens: int32PtrFromInt64(m.MaxCompletionTokens)}
 }
 
-func agentDataSourcesRequest(ctx context.Context, l types.List, diags *diag.Diagnostics) *[]console.AiAgentDataSourceDto {
+func agentDataSourcesRequest(ctx context.Context, l types.List, diags *diag.Diagnostics) *[]hyperfluid.AiAgentDataSourceDto {
 	if l.IsNull() || l.IsUnknown() {
 		return nil
 	}
 	var models []agentDockSourceModel
 	diags.Append(l.ElementsAs(ctx, &models, false)...)
-	out := make([]console.AiAgentDataSourceDto, 0, len(models))
+	out := make([]hyperfluid.AiAgentDataSourceDto, 0, len(models))
 	for _, m := range models {
 		id := uuidPtr(m.DataDockID, diags)
 		if id == nil {
 			continue
 		}
-		out = append(out, console.AiAgentDataSourceDto{DataDockId: *id, Slug: m.Slug.ValueString(), Tables: strSetPtr(ctx, m.Tables, diags)})
+		out = append(out, hyperfluid.AiAgentDataSourceDto{DataDockID: *id, Slug: m.Slug.ValueString(), Tables: listValue(strSetPtr(ctx, m.Tables, diags))})
 	}
 	return &out
 }
 
-func agentMailRequest(ctx context.Context, obj types.Object, diags *diag.Diagnostics) *console.AiAgentMailDto {
+func agentMailRequest(ctx context.Context, obj types.Object, diags *diag.Diagnostics) *hyperfluid.AiAgentMailDto {
 	m, ok := objectAsModel[agentMailModel](ctx, obj, diags)
 	if !ok {
 		return nil
 	}
-	out := &console.AiAgentMailDto{
-		DisplayName: stringPtr(m.DisplayName), AllowedSenders: strSetPtr(ctx, m.AllowedSenders, diags),
+	out := &hyperfluid.AiAgentMailDto{
+		DisplayName: stringPtr(m.DisplayName), AllowedSenders: listValue(strSetPtr(ctx, m.AllowedSenders, diags)),
 		FromAddress: stringPtr(m.FromAddress), Username: stringPtr(m.Username),
-		PasswordSecretId: uuidPtr(m.PasswordSecretID, diags),
+		PasswordSecretID: uuidPtr(m.PasswordSecretID, diags),
 		ImapHost:         stringPtr(m.ImapHost), ImapPort: int32PtrFromInt64(m.ImapPort),
-		SmtpHost: stringPtr(m.SMTPHost), SmtpPort: int32PtrFromInt64(m.SMTPPort),
-		UseTls: boolPtr(m.UseTLS),
+		SMTPHost: stringPtr(m.SMTPHost), SMTPPort: int32PtrFromInt64(m.SMTPPort),
+		UseTLS: boolPtr(m.UseTLS),
 	}
 	if !m.Mode.IsNull() && !m.Mode.IsUnknown() {
-		mode := console.AiAgentMailModeDto(m.Mode.ValueString())
+		mode := hyperfluid.AiAgentMailModeDto(m.Mode.ValueString())
 		out.Mode = &mode
 	}
 	return out
@@ -631,18 +631,18 @@ func agentMailRequest(ctx context.Context, obj types.Object, diags *diag.Diagnos
 
 // ── read mappers ───────────────────────────────────────────────────────────
 
-func agentInferenceObject(ctx context.Context, in console.AiAgentInferenceDto, diags *diag.Diagnostics) types.Object {
+func agentInferenceObject(ctx context.Context, in hyperfluid.AiAgentInferenceDto, diags *diag.Diagnostics) types.Object {
 	key := types.StringNull()
-	if in.ApiKeySecretId != nil {
-		key = types.StringValue(in.ApiKeySecretId.String())
+	if in.APIKeySecretID != nil {
+		key = types.StringValue(in.APIKeySecretID.String())
 	}
 	return objectFromModel(ctx, agentInferenceType, agentInferenceModel{
 		Provider: types.StringValue(in.Provider), Model: optNonEmpty(in.Model),
-		APIKeySecretID: key, EndpointURL: optNonEmpty(in.EndpointUrl),
+		APIKeySecretID: key, EndpointURL: optNonEmpty(in.EndpointURL),
 	}, diags)
 }
 
-func agentBudgetsObject(ctx context.Context, b console.AiAgentBudgetsDto, diags *diag.Diagnostics) types.Object {
+func agentBudgetsObject(ctx context.Context, b hyperfluid.AiAgentBudgetsDto, diags *diag.Diagnostics) types.Object {
 	if b.MaxTurns == nil && b.MaxCompletionTokens == nil {
 		return types.ObjectNull(agentBudgetsType.AttrTypes)
 	}
@@ -651,15 +651,15 @@ func agentBudgetsObject(ctx context.Context, b console.AiAgentBudgetsDto, diags 
 	}, diags)
 }
 
-func agentDataSourcesList(ctx context.Context, sources []console.AiAgentDataSourceDto, diags *diag.Diagnostics) types.List {
+func agentDataSourcesList(ctx context.Context, sources []hyperfluid.AiAgentDataSourceDto, diags *diag.Diagnostics) types.List {
 	if len(sources) == 0 {
 		return types.ListNull(agentDockSourceType)
 	}
 	models := make([]agentDockSourceModel, 0, len(sources))
 	for _, s := range sources {
 		models = append(models, agentDockSourceModel{
-			DataDockID: types.StringValue(s.DataDockId.String()), Slug: types.StringValue(s.Slug),
-			Tables: nullIfEmptySet(ctx, derefStrings(s.Tables), diags),
+			DataDockID: types.StringValue(s.DataDockID.String()), Slug: types.StringValue(s.Slug),
+			Tables: nullIfEmptySet(ctx, derefStrings(listPtr(s.Tables)), diags),
 		})
 	}
 	l, d := types.ListValueFrom(ctx, agentDockSourceType, models)
@@ -667,7 +667,7 @@ func agentDataSourcesList(ctx context.Context, sources []console.AiAgentDataSour
 	return l
 }
 
-func agentMailObject(ctx context.Context, m *console.AiAgentMailDto, diags *diag.Diagnostics) types.Object {
+func agentMailObject(ctx context.Context, m *hyperfluid.AiAgentMailDto, diags *diag.Diagnostics) types.Object {
 	if m == nil {
 		return types.ObjectNull(agentMailType.AttrTypes)
 	}
@@ -676,15 +676,15 @@ func agentMailObject(ctx context.Context, m *console.AiAgentMailDto, diags *diag
 		mode = types.StringValue(string(*m.Mode))
 	}
 	secret := types.StringNull()
-	if m.PasswordSecretId != nil {
-		secret = types.StringValue(m.PasswordSecretId.String())
+	if m.PasswordSecretID != nil {
+		secret = types.StringValue(m.PasswordSecretID.String())
 	}
 	return objectFromModel(ctx, agentMailType, agentMailModel{
 		Mode: mode, DisplayName: optNonEmpty(m.DisplayName),
-		AllowedSenders: nullIfEmptySet(ctx, derefStrings(m.AllowedSenders), diags),
+		AllowedSenders: nullIfEmptySet(ctx, derefStrings(listPtr(m.AllowedSenders)), diags),
 		FromAddress:    optNonEmpty(m.FromAddress), Username: optNonEmpty(m.Username), PasswordSecretID: secret,
 		ImapHost: optNonEmpty(m.ImapHost), ImapPort: optInt64FromInt32(m.ImapPort),
-		SMTPHost: optNonEmpty(m.SmtpHost), SMTPPort: optInt64FromInt32(m.SmtpPort),
-		UseTLS: types.BoolPointerValue(m.UseTls),
+		SMTPHost: optNonEmpty(m.SMTPHost), SMTPPort: optInt64FromInt32(m.SMTPPort),
+		UseTLS: types.BoolPointerValue(m.UseTLS),
 	}, diags)
 }

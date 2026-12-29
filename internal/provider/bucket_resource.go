@@ -15,8 +15,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 // bucket_resource.go is the REFERENCE resource — M1 clones this file per
@@ -125,7 +125,7 @@ func (r *bucketResource) Create(ctx context.Context, req resource.CreateRequest,
 		return
 	}
 
-	b, err := waitForReady(ctx, bucketWaitTimeout, func() (*console.HFBucketDetail, bool, error) {
+	b, err := waitForReady(ctx, bucketWaitTimeout, func() (*hyperfluid.HfBucketDetail, bool, error) {
 		b, err := r.p.API.GetBucket(ctx, env, name)
 		if err != nil {
 			return nil, false, err
@@ -216,12 +216,12 @@ func (r *bucketResource) ImportState(ctx context.Context, req resource.ImportSta
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("name"), name)...)
 }
 
-func (r *bucketResource) toModel(env string, b *console.HFBucketDetail) bucketModel {
+func (r *bucketResource) toModel(env string, b *hyperfluid.HfBucketDetail) bucketModel {
 	return bucketModel{
 		ID:            types.StringValue(env + "/" + b.Name),
 		Env:           types.StringValue(env),
 		Name:          types.StringValue(b.Name),
-		StorageZoneID: types.StringValue(b.ZoneId),
+		StorageZoneID: types.StringValue(b.ZoneID),
 		Ready:         types.BoolValue(b.Ready),
 	}
 }

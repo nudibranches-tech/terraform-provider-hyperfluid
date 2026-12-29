@@ -18,7 +18,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // ── config builders ───────────────────────────────────────────────────────
@@ -318,7 +318,7 @@ func nullGitModel() gitSourceModel {
 	}
 }
 
-func marshalSource(t *testing.T, src console.ImageSource) map[string]map[string]any {
+func marshalSource(t *testing.T, src hyperfluid.ImageSource) map[string]map[string]any {
 	t.Helper()
 	raw, err := json.Marshal(src)
 	if err != nil {
@@ -460,8 +460,8 @@ func TestImageSourceKeepsTheUsersSpelling(t *testing.T) {
 
 	secs := int32(900)
 	base := "https://ghe.example.com"
-	src := apiSource(t, console.GitImageSource{
-		Provider: console.GitProviderGithub, Repository: "acme/orders", BaseUrl: &base, IntervalSeconds: &secs,
+	src := apiSource(hyperfluid.GitImageSource{
+		Provider: hyperfluid.GitProviderGithub, Repository: "acme/orders", BaseURL: &base, IntervalSeconds: &secs,
 	})
 	obj, err := gitSourceToObject(&src, nil, &m)
 	if err != nil {
@@ -483,19 +483,14 @@ func TestImageSourceKeepsTheUsersSpelling(t *testing.T) {
 	}
 }
 
-func apiSource(t *testing.T, git console.GitImageSource) console.ImageSource {
-	t.Helper()
-	var src console.ImageSource
-	if err := src.FromImageSource0(console.ImageSource0{Git: git}); err != nil {
-		t.Fatal(err)
-	}
-	return src
+func apiSource(git hyperfluid.GitImageSource) hyperfluid.ImageSource {
+	return hyperfluid.ImageSource{Git: git}
 }
 
 // TestImageSourceAlertDefaultIsNotMaterialised: the API always reports the
 // alert; only a deliberate setting may land in state.
 func TestImageSourceAlertDefaultIsNotMaterialised(t *testing.T) {
-	src := apiSource(t, console.GitImageSource{Provider: console.GitProviderGithub, Repository: "acme/orders"})
+	src := apiSource(hyperfluid.GitImageSource{Provider: hyperfluid.GitProviderGithub, Repository: "acme/orders"})
 	yes, no := true, false
 
 	explicit := nullGitModel()
@@ -556,13 +551,13 @@ func TestInterval(t *testing.T) {
 func TestRenderResolvedImage(t *testing.T) {
 	tag, digest := "1.4.2", "sha256:4f2a"
 	for _, tc := range []struct {
-		in   console.ResolvedImage
+		in   hyperfluid.ResolvedImage
 		want string
 	}{
-		{console.ResolvedImage{Repository: "ghcr.io/acme/orders", Tag: &tag}, "ghcr.io/acme/orders:1.4.2"},
-		{console.ResolvedImage{Repository: "ghcr.io/acme/orders", Tag: &tag, Digest: &digest}, "ghcr.io/acme/orders:1.4.2@sha256:4f2a"},
-		{console.ResolvedImage{Repository: "ghcr.io/acme/orders", Digest: &digest}, "ghcr.io/acme/orders@sha256:4f2a"},
-		{console.ResolvedImage{Repository: "ghcr.io/acme/orders"}, "ghcr.io/acme/orders"},
+		{hyperfluid.ResolvedImage{Repository: "ghcr.io/acme/orders", Tag: &tag}, "ghcr.io/acme/orders:1.4.2"},
+		{hyperfluid.ResolvedImage{Repository: "ghcr.io/acme/orders", Tag: &tag, Digest: &digest}, "ghcr.io/acme/orders:1.4.2@sha256:4f2a"},
+		{hyperfluid.ResolvedImage{Repository: "ghcr.io/acme/orders", Digest: &digest}, "ghcr.io/acme/orders@sha256:4f2a"},
+		{hyperfluid.ResolvedImage{Repository: "ghcr.io/acme/orders"}, "ghcr.io/acme/orders"},
 	} {
 		if got := renderResolvedImage(tc.in); got != tc.want {
 			t.Errorf("renderResolvedImage = %q, want %q", got, tc.want)
@@ -576,8 +571,8 @@ func TestGitStatusFrom(t *testing.T) {
 	}
 	empty := ""
 	ref, rev, at, msg := "main", "4f9c2e1", "2026-10-08T10:00:00Z", "401 Unauthorized"
-	got := gitStatusFrom(&console.ImageSourceStatus{
-		Resolved: &console.ResolvedImage{Repository: "r", Tag: ptr("1")}, ResolvedRef: &ref, Revision: &rev,
+	got := gitStatusFrom(&hyperfluid.ImageSourceStatus{
+		Resolved: &hyperfluid.ResolvedImage{Repository: "r", Tag: ptr("1")}, ResolvedRef: &ref, Revision: &rev,
 		LastSyncedAt: &at, Error: &msg,
 	})
 	want := gitStatus{
@@ -587,7 +582,7 @@ func TestGitStatusFrom(t *testing.T) {
 	if got != want {
 		t.Errorf("gitStatusFrom = %+v, want %+v", got, want)
 	}
-	if got := gitStatusFrom(&console.ImageSourceStatus{Revision: &empty}); got.Revision != types.StringNull() {
+	if got := gitStatusFrom(&hyperfluid.ImageSourceStatus{Revision: &empty}); got.Revision != types.StringNull() {
 		t.Errorf("an empty string must read as null: %+v", got)
 	}
 }

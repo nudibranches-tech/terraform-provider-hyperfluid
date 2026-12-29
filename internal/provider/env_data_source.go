@@ -96,6 +96,6 @@ func (d *envDataSource) Read(ctx context.Context, req datasource.ReadRequest, re
 		resp.Diagnostics.AddError("Failed to look up environment", err.Error())
 		return
 	}
-	cfg.ID = types.StringValue(env.Id.String())
+	cfg.ID = types.StringValue(env.ID.String())
 	resp.Diagnostics.Append(resp.State.Set(ctx, &cfg)...)
 }

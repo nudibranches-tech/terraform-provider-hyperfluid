@@ -26,8 +26,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 var (
@@ -151,7 +151,7 @@ func (r *computeDockResource) Schema(_ context.Context, _ resource.SchemaRequest
 			},
 			"engine": func() schema.StringAttribute {
 				a := resolvedStr("Compute engine: `slurm`. Changing this forces a new dock.", true)
-				a.Validators = []validator.String{stringvalidator.OneOf(string(console.ComputeEngineInputSlurm))}
+				a.Validators = []validator.String{stringvalidator.OneOf(string(hyperfluid.ComputeEngineInputSlurm))}
 				return a
 			}(),
 			"enabled": resolvedBool("`false` suspends the cluster; its compute scales to zero.", false),
@@ -238,17 +238,17 @@ func (r *computeDockResource) Create(ctx context.Context, req resource.CreateReq
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	body := console.CreateComputeDockCrdRequestBody{
+	body := hyperfluid.CreateComputeDockCrdRequestBody{
 		Name:              plan.Name.ValueString(),
 		Description:       stringPtr(plan.Description),
-		Tags:              strListPtr(ctx, plan.Tags, &resp.Diagnostics),
+		Tags:              listValue(strListPtr(ctx, plan.Tags, &resp.Diagnostics)),
 		Enabled:           boolPtr(plan.Enabled),
 		Version:           stringPtr(plan.Version),
 		Partitions:        partitions,
 		HomeSize:          stringPtr(plan.HomeSize),
 		HomeStorageClass:  stringPtr(plan.HomeStorageClass),
-		RestApiEnabled:    boolPtr(plan.RestAPIEnabled),
-		RestApiReplicas:   int32PtrFromInt64(plan.RestAPIReplicas),
+		RestAPIEnabled:    boolPtr(plan.RestAPIEnabled),
+		RestAPIReplicas:   int32PtrFromInt64(plan.RestAPIReplicas),
 		LoginEnabled:      boolPtr(plan.LoginEnabled),
 		LoginReplicas:     int32PtrFromInt64(plan.LoginReplicas),
 		AccountingEnabled: boolPtr(plan.AccountingEnabled),
@@ -260,7 +260,7 @@ func (r *computeDockResource) Create(ctx context.Context, req resource.CreateReq
 		return
 	}
 	if !plan.Engine.IsNull() && !plan.Engine.IsUnknown() {
-		e := console.ComputeEngineInput(plan.Engine.ValueString())
+		e := hyperfluid.ComputeEngineInput(plan.Engine.ValueString())
 		body.Engine = &e
 	}
 	if !plan.AutoSuspendIdleMinutes.IsNull() && !plan.AutoSuspendIdleMinutes.IsUnknown() {
@@ -272,7 +272,7 @@ func (r *computeDockResource) Create(ctx context.Context, req resource.CreateReq
 		addGatedError(&resp.Diagnostics, "Failed to create compute dock", featureComputeDocks, err)
 		return
 	}
-	id := created.Id.String()
+	id := created.ID.String()
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), id)...)
 	if err := r.waitReady(ctx, id); err != nil {
 		resp.Diagnostics.AddError("Compute dock did not become ready", err.Error())
@@ -363,7 +363,7 @@ func (r *computeDockResource) ImportState(ctx context.Context, req resource.Impo
 
 // waitReady waits for `Running`, or `Suspended` for a disabled dock.
 func (r *computeDockResource) waitReady(ctx context.Context, id string) error {
-	_, err := waitForReadyEvery(ctx, computeDockWaitTimeout, orDefaultInterval(r.interval), func() (*console.ComputeDockResponse, bool, error) {
+	_, err := waitForReadyEvery(ctx, computeDockWaitTimeout, orDefaultInterval(r.interval), func() (*hyperfluid.ComputeDockResponse, bool, error) {
 		d, err := r.p.API.GetComputeDock(ctx, r.p.OrgID, id)
 		if err != nil {
 			return nil, false, err
@@ -400,7 +400,7 @@ func (r *computeDockResource) readInto(ctx context.Context, id string, ociJobs t
 	partitions := make([]computeDockPartitionModel, 0, len(spec.Partitions))
 	for _, p := range spec.Partitions {
 		partitions = append(partitions, computeDockPartitionModel{
-			Name: types.StringValue(p.Name), CPU: types.StringValue(p.Cpu), Memory: types.StringValue(p.Memory),
+			Name: types.StringValue(p.Name), CPU: types.StringValue(p.CPU), Memory: types.StringValue(p.Memory),
 			GPU: optInt64FromInt32(p.Gpu), NodeMin: types.Int64Value(int64(p.NodeMin)), NodeMax: types.Int64Value(int64(p.NodeMax)),
 			WalltimeMax: optString(p.WalltimeMax), Default: types.BoolValue(p.Default),
 		})
@@ -411,14 +411,14 @@ func (r *computeDockResource) readInto(ctx context.Context, id string, ociJobs t
 	if spec.AutoSuspendEnabled {
 		idle = optInt64FromInt32(spec.AutoSuspendIdleMinutes)
 	}
-	volumeBackup, err := volumeBackupObject(ctx, r.p.API, r.p.OrgID, d.HarborId.String(),
+	volumeBackup, err := volumeBackupObject(ctx, r.p.API, r.p.OrgID, d.HarborID.String(),
 		&spec.VolumeBackupEnabled, spec.VolumeBackupTarget, types.ObjectNull(volumeBackupType.AttrTypes))
 	if err != nil {
 		return computeDockModel{}, err
 	}
 	m := computeDockModel{
 		ID:                     types.StringValue(id),
-		Env:                    types.StringValue(d.HarborId.String()),
+		Env:                    types.StringValue(d.HarborID.String()),
 		Name:                   types.StringValue(d.Name),
 		Description:            optNonEmpty(d.Description),
 		Tags:                   nullIfEmptyList(ctx, d.Tags, &diags),
@@ -428,8 +428,8 @@ func (r *computeDockResource) readInto(ctx context.Context, id string, ociJobs t
 		Partitions:             partitionList,
 		HomeSize:               types.StringValue(spec.HomeSize),
 		HomeStorageClass:       optString(spec.HomeStorageClass),
-		RestAPIEnabled:         types.BoolValue(spec.RestApiEnabled),
-		RestAPIReplicas:        types.Int64Value(int64(spec.RestApiReplicas)),
+		RestAPIEnabled:         types.BoolValue(spec.RestAPIEnabled),
+		RestAPIReplicas:        types.Int64Value(int64(spec.RestAPIReplicas)),
 		LoginEnabled:           types.BoolValue(spec.LoginEnabled),
 		LoginReplicas:          types.Int64Value(int64(spec.LoginReplicas)),
 		AccountingEnabled:      types.BoolValue(spec.AccountingEnabled),
@@ -438,7 +438,7 @@ func (r *computeDockResource) readInto(ctx context.Context, id string, ociJobs t
 		VolumeBackup:           volumeBackup,
 		Slug:                   types.StringValue(d.Slug),
 		Phase:                  optString(d.Phase),
-		SSHEndpoint:            optString(d.SshEndpoint),
+		SSHEndpoint:            optString(d.SSHEndpoint),
 		RestEndpoint:           optString(d.RestEndpoint),
 	}
 	if diags.HasError() {
@@ -449,59 +449,59 @@ func (r *computeDockResource) readInto(ctx context.Context, id string, ociJobs t
 
 // computeDockPatch sends what changed. A removed description or tag list is
 // cleared; a removed version, size or flag keeps its current value.
-func computeDockPatch(ctx context.Context, plan, state computeDockModel) (console.PatchComputeDockCrdRequestBody, diag.Diagnostics) {
+func computeDockPatch(ctx context.Context, plan, state computeDockModel) (hyperfluid.PatchComputeDockCrdRequestBody, diag.Diagnostics) {
 	var (
 		diags diag.Diagnostics
-		body  console.PatchComputeDockCrdRequestBody
+		body  hyperfluid.PatchComputeDockCrdRequestBody
 	)
 	changed := func(p, s attr.Value) bool { return !p.IsUnknown() && !p.Equal(s) }
 	set := func(p, s attr.Value) bool { return changed(p, s) && !p.IsNull() }
 	empty := ""
 	if changed(plan.Description, state.Description) {
-		body.Description = orElse(stringPtr(plan.Description), &empty)
+		body.Description = nullable(orElse(stringPtr(plan.Description), &empty))
 	}
 	if changed(plan.Tags, state.Tags) {
-		body.Tags = orElse(strListPtr(ctx, plan.Tags, &diags), &[]string{})
+		body.Tags = nullable(orElse(strListPtr(ctx, plan.Tags, &diags), &[]string{}))
 	}
 	if set(plan.Enabled, state.Enabled) {
-		body.Enabled = boolPtr(plan.Enabled)
+		body.Enabled = nullable(boolPtr(plan.Enabled))
 	}
 	if set(plan.Version, state.Version) {
-		body.Version = stringPtr(plan.Version)
+		body.Version = nullable(stringPtr(plan.Version))
 	}
 	if set(plan.HomeSize, state.HomeSize) {
-		body.HomeSize = stringPtr(plan.HomeSize)
+		body.HomeSize = nullable(stringPtr(plan.HomeSize))
 	}
 	if changed(plan.Partitions, state.Partitions) {
 		p := computeDockPartitionsRequest(ctx, plan.Partitions, &diags)
-		body.Partitions = &p
+		body.Partitions = hyperfluid.NewNullable(p)
 	}
 	if changed(plan.AutoSuspendIdleMinutes, state.AutoSuspendIdleMinutes) {
-		body.AutoSuspend = autoSuspendRequest(plan.AutoSuspendIdleMinutes)
+		body.AutoSuspend = nullable(autoSuspendRequest(plan.AutoSuspendIdleMinutes))
 	}
 	volumeBackup, d := volumeBackupChange(ctx, plan.VolumeBackup, state.VolumeBackup)
 	diags.Append(d...)
-	body.VolumeBackup = volumeBackup
+	body.VolumeBackup = nullable(volumeBackup)
 	return body, diags
 }
 
 // autoSuspendRequest turns auto-suspend on after idle minutes, or off for null.
-func autoSuspendRequest(idle types.Int64) *console.AutoSuspendInput {
+func autoSuspendRequest(idle types.Int64) *hyperfluid.AutoSuspendInput {
 	if idle.IsNull() {
 		off := false
-		return &console.AutoSuspendInput{Enabled: &off}
+		return &hyperfluid.AutoSuspendInput{Enabled: &off}
 	}
 	on := true
-	return &console.AutoSuspendInput{Enabled: &on, IdleMinutes: int32PtrFromInt64(idle)}
+	return &hyperfluid.AutoSuspendInput{Enabled: &on, IdleMinutes: int32PtrFromInt64(idle)}
 }
 
-func computeDockPartitionsRequest(ctx context.Context, l types.List, diags *diag.Diagnostics) []console.PartitionInput {
+func computeDockPartitionsRequest(ctx context.Context, l types.List, diags *diag.Diagnostics) []hyperfluid.PartitionInput {
 	var models []computeDockPartitionModel
 	diags.Append(l.ElementsAs(ctx, &models, false)...)
-	out := make([]console.PartitionInput, 0, len(models))
+	out := make([]hyperfluid.PartitionInput, 0, len(models))
 	for _, m := range models {
-		out = append(out, console.PartitionInput{
-			Name: m.Name.ValueString(), Cpu: stringPtr(m.CPU), Memory: stringPtr(m.Memory), Gpu: int32PtrFromInt64(m.GPU),
+		out = append(out, hyperfluid.PartitionInput{
+			Name: m.Name.ValueString(), CPU: stringPtr(m.CPU), Memory: stringPtr(m.Memory), Gpu: int32PtrFromInt64(m.GPU),
 			NodeMin: int32PtrFromInt64(m.NodeMin), NodeMax: int32PtrFromInt64(m.NodeMax),
 			WalltimeMax: stringPtr(m.WalltimeMax), Default: boolPtr(m.Default),
 		})

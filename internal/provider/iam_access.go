@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -22,10 +23,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	openapi_types "github.com/oapi-codegen/runtime/types"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 // iam_access.go — the IAM lists a role, a group, a service account or a user
@@ -132,9 +132,9 @@ func grantsAttribute() schema.SetNestedAttribute {
 				"resource_uuid": resourceUUIDAttribute(),
 				"effect": schema.StringAttribute{
 					Optional: true, Computed: true,
-					Default:             stringdefault.StaticString(string(console.EffectAllow)),
+					Default:             stringdefault.StaticString(string(hyperfluid.EffectAllow)),
 					MarkdownDescription: "`allow` (default) or `deny`.",
-					Validators:          []validator.String{stringvalidator.OneOf(string(console.EffectAllow), string(console.EffectDeny))},
+					Validators:          []validator.String{stringvalidator.OneOf(string(hyperfluid.EffectAllow), string(hyperfluid.EffectDeny))},
 				},
 			},
 			Validators: []validator.Object{exactScope{}},
@@ -300,7 +300,7 @@ func grantEntriesFromSet(s types.Set) []grantEntry {
 	return setObjects(s, func(a map[string]attr.Value) grantEntry {
 		effect := attrStr(a, "effect")
 		if effect == "" {
-			effect = string(console.EffectAllow)
+			effect = string(hyperfluid.EffectAllow)
 		}
 		return grantEntry{attrStr(a, "permission"), strings.TrimSpace(attrStr(a, "scope_path")), attrStr(a, "resource_uuid"), effect}
 	})
@@ -375,7 +375,7 @@ func (a principalAccess) read(ctx context.Context, catalog *permissionCatalog, p
 			return snap, err
 		}
 		for _, r := range roles {
-			snap.roles = append(snap.roles, roleBinding{RoleID: r.Id.String()})
+			snap.roles = append(snap.roles, roleBinding{RoleID: r.ID.String()})
 		}
 	}
 	grants, err := a.api.ListGrants(ctx, a.orgID, a.ptype, a.ptID)
@@ -386,15 +386,15 @@ func (a principalAccess) read(ctx context.Context, catalog *permissionCatalog, p
 	for _, g := range grants {
 		scope := strings.TrimSpace(strOf(optString(g.ScopePath)))
 		switch {
-		case g.PermissionId != nil:
+		case g.PermissionID != nil:
 			snap.grants = append(snap.grants, grantRow{grantEntry{
-				Permission: catalog.key(*g.PermissionId), ScopePath: scope, ResourceUUID: uuidOrEmpty(g.ResourceUuid), Effect: g.Effect,
-			}, g.Id.String()})
-		case g.RoleId != nil:
+				Permission: catalog.key(*g.PermissionID), ScopePath: scope, ResourceUUID: uuidOrEmpty(g.ResourceUUID), Effect: g.Effect,
+			}, g.ID.String()})
+		case g.RoleID != nil:
 			if a.ptype == client.PrincipalUser && scope == "" {
 				continue // mirrors a row of the user's role list
 			}
-			b := roleBinding{RoleID: g.RoleId.String(), ScopePath: scope, ResourceUUID: uuidOrEmpty(g.ResourceUuid)}
+			b := roleBinding{RoleID: g.RoleID.String(), ScopePath: scope, ResourceUUID: uuidOrEmpty(g.ResourceUUID)}
 			for i, p := range prior {
 				if !used[i] && p.RoleID == b.RoleID && p.ScopePath == b.ScopePath && p.ResourceUUID == b.ResourceUUID {
 					used[i], b.ResourceType = true, p.ResourceType
@@ -478,8 +478,8 @@ func (a principalAccess) syncGrants(ctx context.Context, catalog *permissionCata
 		if err != nil {
 			return err
 		}
-		effect := console.Effect(g.Effect)
-		body := console.CreateGrantRequestBody{PermissionId: ids[0], Effect: &effect}
+		effect := hyperfluid.Effect(g.Effect)
+		body := hyperfluid.CreateGrantRequestBody{PermissionID: ids[0], Effect: &effect}
 		if g.ScopePath != "" {
 			body.ScopePath = &g.ScopePath
 		}
@@ -488,7 +488,7 @@ func (a principalAccess) syncGrants(ctx context.Context, catalog *permissionCata
 			if err != nil {
 				return err
 			}
-			body.ResourceUuid = &u
+			body.ResourceUUID = &u
 		}
 		if _, err := a.api.CreateGrant(ctx, a.orgID, a.ptype, a.ptID, body); err != nil {
 			return err
@@ -555,7 +555,7 @@ func modifyAccessPlan(ctx context.Context, p *providerData, req resource.ModifyP
 
 func isGone(err error) bool { return errors.Is(err, client.ErrNotFound) }
 
-func uuidOrEmpty(u *openapi_types.UUID) string {
+func uuidOrEmpty(u *uuid.UUID) string {
 	if u == nil {
 		return ""
 	}

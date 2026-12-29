@@ -5,13 +5,11 @@ package client
 
 import (
 	"context"
-	"fmt"
-	"net/http"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
-func (c *Client) CreateKeyValueCache(ctx context.Context, orgID, harborID string, body console.CreateHfKeyValueCacheCrdRequestBody) (*console.HfKeyValueCacheResponse, error) {
+func (c *Client) CreateKeyValueCache(ctx context.Context, orgID, harborID string, body hyperfluid.CreateHfKeyValueCacheCrdRequestBody) (*hyperfluid.HfKeyValueCacheResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -20,20 +18,14 @@ func (c *Client) CreateKeyValueCache(ctx context.Context, orgID, harborID string
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.CreateHfKeyValueCacheCrdWithResponse(ctx, org, harbor, body)
+	out, err := c.api.HfKeyValueCaches().CreateCrd(ctx, org, harbor, body)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("create key-value cache", err)
 	}
-	if err := statusErr("create key-value cache", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON201 == nil {
-		return nil, fmt.Errorf("hyperfluid: create key-value cache: empty response")
-	}
-	return resp.JSON201, nil
+	return out, nil
 }
 
-func (c *Client) GetKeyValueCache(ctx context.Context, orgID, cacheID string) (*console.HfKeyValueCacheResponse, error) {
+func (c *Client) GetKeyValueCache(ctx context.Context, orgID, cacheID string) (*hyperfluid.HfKeyValueCacheResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -42,17 +34,11 @@ func (c *Client) GetKeyValueCache(ctx context.Context, orgID, cacheID string) (*
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.GetHfKeyValueCacheWithResponse(ctx, org, cache)
+	out, err := c.api.HfKeyValueCaches().Retrieve(ctx, org, cache)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("get key-value cache", err)
 	}
-	if err := statusErr("get key-value cache", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: get key-value cache: empty response")
-	}
-	return resp.JSON200, nil
+	return out, nil
 }
 
 // FindKeyValueCache resolves a cache's id by name within an environment, or
@@ -66,26 +52,20 @@ func (c *Client) FindKeyValueCache(ctx context.Context, orgID, harborID, name st
 	if err != nil {
 		return "", err
 	}
-	resp, err := c.api.ListHfKeyValueCachesWithResponse(ctx, org, harbor)
+	out, err := c.api.HfKeyValueCaches().List(ctx, org, harbor)
 	if err != nil {
-		return "", err
+		return "", apiErr("list key-value caches", err)
 	}
-	if err := statusErr("list key-value caches", resp.StatusCode(), resp.Body); err != nil {
-		return "", err
-	}
-	if resp.JSON200 == nil {
-		return "", ErrNotFound
-	}
-	m, err := findByName(*resp.JSON200, name, func(x *console.HfKeyValueCacheResponse) string {
+	m, err := findByName(out, name, func(x *hyperfluid.HfKeyValueCacheResponse) string {
 		return x.Name
 	})
 	if err != nil {
 		return "", err
 	}
-	return m.Id.String(), nil
+	return m.ID.String(), nil
 }
 
-func (c *Client) PatchKeyValueCache(ctx context.Context, orgID, cacheID string, body console.PatchHfKeyValueCacheCrdRequestBody) error {
+func (c *Client) PatchKeyValueCache(ctx context.Context, orgID, cacheID string, body hyperfluid.PatchHfKeyValueCacheCrdRequestBody) error {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return err
@@ -94,11 +74,8 @@ func (c *Client) PatchKeyValueCache(ctx context.Context, orgID, cacheID string, 
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.PatchHfKeyValueCacheCrdWithResponse(ctx, org, cache, body)
-	if err != nil {
-		return err
-	}
-	return statusErr("patch key-value cache", resp.StatusCode(), resp.Body)
+	err = c.api.HfKeyValueCaches().UpdateCrd(ctx, org, cache, body)
+	return apiErr("patch key-value cache", err)
 }
 
 func (c *Client) DeleteKeyValueCache(ctx context.Context, orgID, cacheID string) error {
@@ -110,19 +87,13 @@ func (c *Client) DeleteKeyValueCache(ctx context.Context, orgID, cacheID string)
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.DeleteHfKeyValueCacheCrdWithResponse(ctx, org, cache)
-	if err != nil {
-		return err
-	}
-	if resp.StatusCode() == http.StatusNotFound {
-		return nil
-	}
-	return statusErr("delete key-value cache", resp.StatusCode(), resp.Body)
+	err = c.api.HfKeyValueCaches().DeleteCrd(ctx, org, cache)
+	return ignoreNotFound(apiErr("delete key-value cache", err))
 }
 
 // GetKeyValueCacheSpec returns the cache's desired spec, the only view that
 // carries its resources.
-func (c *Client) GetKeyValueCacheSpec(ctx context.Context, orgID, cacheID string) (*console.HfKeyValueCacheCrdSpecResponse, error) {
+func (c *Client) GetKeyValueCacheSpec(ctx context.Context, orgID, cacheID string) (*hyperfluid.HfKeyValueCacheCrdSpecResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -131,15 +102,9 @@ func (c *Client) GetKeyValueCacheSpec(ctx context.Context, orgID, cacheID string
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.GetHfKeyValueCacheCrdWithResponse(ctx, org, id)
+	out, err := c.api.HfKeyValueCaches().RetrieveCrd(ctx, org, id)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("get key-value cache spec", err)
 	}
-	if err := statusErr("get key-value cache spec", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: get key-value cache spec: empty response")
-	}
-	return resp.JSON200, nil
+	return out, nil
 }

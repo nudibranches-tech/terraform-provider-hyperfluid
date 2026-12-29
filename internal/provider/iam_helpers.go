@@ -13,10 +13,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
-	openapi_types "github.com/oapi-codegen/runtime/types"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 var (
@@ -28,7 +27,7 @@ func isUUID() validator.String {
 	return stringvalidator.RegexMatches(uuidPattern, "must be a UUID")
 }
 
-func uuidFromString(s string) (openapi_types.UUID, error) {
+func uuidFromString(s string) (uuid.UUID, error) {
 	return uuid.Parse(s)
 }
 
@@ -40,7 +39,7 @@ const iamStateNote = " Stored in Terraform state, so keep state encrypted."
 // (`secret:read`) are the same on every installation, ids are not, which is
 // why configurations name permissions by key.
 type permissionCatalog struct {
-	idByKey map[string]openapi_types.UUID
+	idByKey map[string]uuid.UUID
 	keyByID map[string]string
 }
 
@@ -52,21 +51,21 @@ func loadPermissionCatalog(ctx context.Context, api *client.Client) (*permission
 	return newPermissionCatalog(entries), nil
 }
 
-func newPermissionCatalog(entries []console.PermissionCatalogEntry) *permissionCatalog {
+func newPermissionCatalog(entries []hyperfluid.PermissionCatalogEntry) *permissionCatalog {
 	c := &permissionCatalog{
-		idByKey: make(map[string]openapi_types.UUID, len(entries)),
+		idByKey: make(map[string]uuid.UUID, len(entries)),
 		keyByID: make(map[string]string, len(entries)),
 	}
 	for _, e := range entries {
-		c.idByKey[e.Key] = e.Id
-		c.keyByID[e.Id.String()] = e.Key
+		c.idByKey[e.Key] = e.ID
+		c.keyByID[e.ID.String()] = e.Key
 	}
 	return c
 }
 
 // ids resolves permission keys, naming every key the catalog does not know.
-func (c *permissionCatalog) ids(keys []string) ([]openapi_types.UUID, error) {
-	out := make([]openapi_types.UUID, 0, len(keys))
+func (c *permissionCatalog) ids(keys []string) ([]uuid.UUID, error) {
+	out := make([]uuid.UUID, 0, len(keys))
 	var unknown []string
 	for _, k := range keys {
 		id, ok := c.idByKey[k]
@@ -86,7 +85,7 @@ func (c *permissionCatalog) ids(keys []string) ([]openapi_types.UUID, error) {
 
 // key returns the key of a permission id, or the id itself when the catalog
 // no longer lists it, so state still records what the grant holds.
-func (c *permissionCatalog) key(id openapi_types.UUID) string {
+func (c *permissionCatalog) key(id uuid.UUID) string {
 	if k, ok := c.keyByID[id.String()]; ok {
 		return k
 	}

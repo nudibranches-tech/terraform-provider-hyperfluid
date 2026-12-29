@@ -5,10 +5,8 @@ package client
 
 import (
 	"context"
-	"fmt"
-	"net/http"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // ── Airflow managed connection (sub-resource of an environment) ────────────
@@ -19,7 +17,7 @@ import (
 // through FindAirflowConnection first, exactly as the data sources resolve a
 // name into an id.
 
-func (c *Client) CreateAirflowConnection(ctx context.Context, orgID, airflowID string, body console.CreateAirflowConnectionRequest) (*console.AirflowConnectionResponse, error) {
+func (c *Client) CreateAirflowConnection(ctx context.Context, orgID, airflowID string, body hyperfluid.CreateAirflowConnectionRequest) (*hyperfluid.AirflowConnectionResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -28,22 +26,16 @@ func (c *Client) CreateAirflowConnection(ctx context.Context, orgID, airflowID s
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.CreateAirflowConnectionWithResponse(ctx, org, inst, body)
+	out, err := c.api.AirflowConnections().Connections().Create(ctx, org, inst, body)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("create airflow connection", err)
 	}
-	if err := statusErr("create airflow connection", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON201 == nil {
-		return nil, fmt.Errorf("hyperfluid: create airflow connection: empty response")
-	}
-	return resp.JSON201, nil
+	return out, nil
 }
 
 // GetAirflowConnection reads one connection by its CR name — the identifier the
 // API addresses it by, which FindAirflowConnection resolves from a conn_id.
-func (c *Client) GetAirflowConnection(ctx context.Context, orgID, airflowID, connectionName string) (*console.AirflowConnectionResponse, error) {
+func (c *Client) GetAirflowConnection(ctx context.Context, orgID, airflowID, connectionName string) (*hyperfluid.AirflowConnectionResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -52,20 +44,14 @@ func (c *Client) GetAirflowConnection(ctx context.Context, orgID, airflowID, con
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.GetAirflowConnectionWithResponse(ctx, org, inst, connectionName)
+	out, err := c.api.AirflowConnections().Connections().Retrieve(ctx, org, inst, connectionName)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("get airflow connection", err)
 	}
-	if err := statusErr("get airflow connection", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: get airflow connection %q: empty response", connectionName)
-	}
-	return resp.JSON200, nil
+	return out, nil
 }
 
-func (c *Client) ListAirflowConnections(ctx context.Context, orgID, airflowID string) ([]console.AirflowConnectionResponse, error) {
+func (c *Client) ListAirflowConnections(ctx context.Context, orgID, airflowID string) ([]hyperfluid.AirflowConnectionResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -74,33 +60,27 @@ func (c *Client) ListAirflowConnections(ctx context.Context, orgID, airflowID st
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.ListAirflowConnectionsWithResponse(ctx, org, inst)
+	out, err := c.api.AirflowConnections().Connections().List(ctx, org, inst)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("list airflow connections", err)
 	}
-	if err := statusErr("list airflow connections", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: list airflow connections: empty response")
-	}
-	return *resp.JSON200, nil
+	return out, nil
 }
 
 // FindAirflowConnection resolves a connection by its user-facing conn_id, or
 // ErrNotFound. The returned object carries the CR `name` every other call on
 // this type needs.
-func (c *Client) FindAirflowConnection(ctx context.Context, orgID, airflowID, connID string) (*console.AirflowConnectionResponse, error) {
+func (c *Client) FindAirflowConnection(ctx context.Context, orgID, airflowID, connID string) (*hyperfluid.AirflowConnectionResponse, error) {
 	connections, err := c.ListAirflowConnections(ctx, orgID, airflowID)
 	if err != nil {
 		return nil, err
 	}
-	return findByName(connections, connID, func(x *console.AirflowConnectionResponse) string {
-		return x.ConnId
+	return findByName(connections, connID, func(x *hyperfluid.AirflowConnectionResponse) string {
+		return x.ConnID
 	})
 }
 
-func (c *Client) PatchAirflowConnection(ctx context.Context, orgID, airflowID, connectionName string, body console.PatchAirflowConnectionRequest) error {
+func (c *Client) PatchAirflowConnection(ctx context.Context, orgID, airflowID, connectionName string, body hyperfluid.PatchAirflowConnectionRequest) error {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return err
@@ -109,11 +89,8 @@ func (c *Client) PatchAirflowConnection(ctx context.Context, orgID, airflowID, c
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.PatchAirflowConnectionWithResponse(ctx, org, inst, connectionName, body)
-	if err != nil {
-		return err
-	}
-	return statusErr("patch airflow connection", resp.StatusCode(), resp.Body)
+	err = c.api.AirflowConnections().Connections().Update(ctx, org, inst, connectionName, body)
+	return apiErr("patch airflow connection", err)
 }
 
 // DeleteAirflowConnection asks for the delete and reports what the API said: a
@@ -132,12 +109,6 @@ func (c *Client) DeleteAirflowConnection(ctx context.Context, orgID, airflowID, 
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.DeleteAirflowConnectionWithResponse(ctx, org, inst, connectionName)
-	if err != nil {
-		return err
-	}
-	if resp.StatusCode() == http.StatusNotFound {
-		return nil
-	}
-	return statusErr("delete airflow connection", resp.StatusCode(), resp.Body)
+	err = c.api.AirflowConnections().Connections().Delete(ctx, org, inst, connectionName)
+	return ignoreNotFound(apiErr("delete airflow connection", err))
 }

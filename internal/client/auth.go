@@ -1,11 +1,8 @@
 // Copyright IBM Corp. 2021, 2025
 // SPDX-License-Identifier: MPL-2.0
 
-// Package client is a thin, stable wrapper over the generated Console API
-// client (internal/console, produced by oapi-codegen from
-// console-external.openapi.json via `make generate`). It owns auth and exposes
-// a small resource-facing surface so the generated code can be regenerated
-// without churning the resource layer.
+// Package client is a thin, stable wrapper over the Hyperfluid Go SDK. It owns
+// auth and error mapping, and exposes a small resource-facing surface.
 package client
 
 import (
@@ -53,7 +50,7 @@ type serviceAccount struct {
 // the provider's Configure context is canceled once Configure returns, so a
 // request-scoped token source would fail every later API call with
 // "context canceled". Per-call cancellation still works — each API call passes
-// its own context to the generated client methods.
+// its own context to the SDK methods.
 func NewFromServiceAccount(endpoint, credsPath string) (*Client, string, error) {
 	raw, err := os.ReadFile(credsPath)
 	if err != nil {

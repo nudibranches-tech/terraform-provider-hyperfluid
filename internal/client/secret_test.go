@@ -33,9 +33,13 @@ func TestBuildSecretValueScmCredential(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			got, err := BuildSecretValue("scm_credential", tc.in)
+			raw, err := BuildSecretValue("scm_credential", tc.in)
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
+			}
+			var got map[string]interface{}
+			if err := json.Unmarshal(raw, &got); err != nil {
+				t.Fatal(err)
 			}
 			// The platform validates the bare credential, never an envelope.
 			if !reflect.DeepEqual(got, tc.want) {

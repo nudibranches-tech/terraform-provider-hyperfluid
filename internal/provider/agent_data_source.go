@@ -93,7 +93,7 @@ func (d *agentDataSource) Read(ctx context.Context, req datasource.ReadRequest, 
 		addGatedError(&resp.Diagnostics, "Failed to look up agent", featureAiAgents, err)
 		return
 	}
-	m, err := (&agentResource{p: d.p}).readInto(ctx, a.Id.String())
+	m, err := (&agentResource{p: d.p}).readInto(ctx, a.ID.String())
 	if err != nil {
 		addGatedError(&resp.Diagnostics, "Failed to read agent", featureAiAgents, err)
 		return

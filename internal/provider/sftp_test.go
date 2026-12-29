@@ -12,7 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 const (
@@ -25,17 +25,17 @@ const (
 // ranges are normalized.
 type fakeSftp struct {
 	*fakeAPI
-	account console.SftpAccountView
+	account hyperfluid.SftpAccountView
 	gone    bool
 }
 
 func newFakeSftp(t *testing.T) (*fakeSftp, *sftpAccountResource) {
 	f, pd := newFakeAPI(t)
 	fs := &fakeSftp{fakeAPI: f}
-	store := func(in console.SftpKeyInput) console.SftpKeyView {
+	store := func(in hyperfluid.SftpKeyInput) hyperfluid.SftpKeyView {
 		fields := strings.Fields(in.PublicKey)
-		k := console.SftpKeyView{
-			Id: uuid.New(), KeyType: fields[0], PublicKey: fields[0] + " " + fields[1],
+		k := hyperfluid.SftpKeyView{
+			ID: uuid.New(), KeyType: fields[0], PublicKey: fields[0] + " " + fields[1],
 			Fingerprint: "SHA256:" + fields[1][len(fields[1])-8:], Label: in.Label, CreatedAt: time.Now(),
 		}
 		if k.Label == nil && len(fields) > 2 {
@@ -54,11 +54,11 @@ func newFakeSftp(t *testing.T) (*fakeSftp, *sftpAccountResource) {
 		return &out
 	}
 	f.on("POST", `/sftp-accounts`, func(_ string, raw []byte) (int, any) {
-		req := decodeInto[console.CreateSftpAccountRequest](t, raw)
-		fs.account = console.SftpAccountView{
-			Id: uuid.New(), HarborId: f.env, Login: req.Login, Bucket: req.Bucket, Access: req.Access,
-			AllowedSourceCidrs: normalize(req.AllowedSourceCidrs), ServiceAccountId: uuid.New(),
-			AuthorizedKeys: []console.SftpKeyView{}, CreatedAt: time.Now(), UpdatedAt: time.Now(),
+		req := decodeInto[hyperfluid.CreateSftpAccountRequest](t, raw)
+		fs.account = hyperfluid.SftpAccountView{
+			ID: uuid.New(), HarborID: f.env, Login: req.Login, Bucket: req.Bucket, Access: req.Access,
+			AllowedSourceCidrs: listValue(normalize(listPtr(req.AllowedSourceCidrs))), ServiceAccountID: uuid.New(),
+			AuthorizedKeys: []hyperfluid.SftpKeyView{}, CreatedAt: time.Now(), UpdatedAt: time.Now(),
 		}
 		if req.Prefix != nil {
 			fs.account.Prefix = *req.Prefix
@@ -69,7 +69,7 @@ func newFakeSftp(t *testing.T) (*fakeSftp, *sftpAccountResource) {
 		return 201, fs.account
 	})
 	f.on("POST", `/sftp-accounts/[^/]+/keys`, func(_ string, raw []byte) (int, any) {
-		k := store(decodeInto[console.SftpKeyInput](t, raw))
+		k := store(decodeInto[hyperfluid.SftpKeyInput](t, raw))
 		for _, have := range fs.account.AuthorizedKeys {
 			if have.PublicKey == k.PublicKey {
 				return 409, map[string]string{"message": "The key is already authorized on this account."}
@@ -79,9 +79,9 @@ func newFakeSftp(t *testing.T) (*fakeSftp, *sftpAccountResource) {
 		return 201, k
 	})
 	f.on("DELETE", `/sftp-accounts/[^/]+/keys/[^/]+`, func(p string, _ []byte) (int, any) {
-		kept := []console.SftpKeyView{}
+		kept := []hyperfluid.SftpKeyView{}
 		for _, k := range fs.account.AuthorizedKeys {
-			if !strings.HasSuffix(p, k.Id.String()) {
+			if !strings.HasSuffix(p, k.ID.String()) {
 				kept = append(kept, k)
 			}
 		}
@@ -95,20 +95,20 @@ func newFakeSftp(t *testing.T) (*fakeSftp, *sftpAccountResource) {
 		return 200, fs.account
 	})
 	f.on("PATCH", `/sftp-accounts/[^/]+`, func(_ string, raw []byte) (int, any) {
-		req := decodeInto[console.PatchSftpAccountRequest](t, raw)
+		req := decodeInto[hyperfluid.PatchSftpAccountRequest](t, raw)
 		if req.Bucket != nil {
-			fs.account.Bucket = *req.Bucket
+			fs.account.Bucket = nullableValue(req.Bucket)
 		}
 		if req.Prefix != nil {
-			fs.account.Prefix = *req.Prefix
+			fs.account.Prefix = nullableValue(req.Prefix)
 		}
 		if req.Access != nil {
-			fs.account.Access = *req.Access
+			fs.account.Access = nullableValue(req.Access)
 		}
 		if strings.Contains(string(raw), `"allowed_source_cidrs":null`) {
 			fs.account.AllowedSourceCidrs = nil
 		} else if req.AllowedSourceCidrs != nil {
-			fs.account.AllowedSourceCidrs = normalize(req.AllowedSourceCidrs)
+			fs.account.AllowedSourceCidrs = listValue(normalize(nullablePtr(req.AllowedSourceCidrs)))
 		}
 		return 200, fs.account
 	})
@@ -319,42 +319,42 @@ func TestSameSourceRanges(t *testing.T) {
 // primary's front is published publishAfter reads after the exposure is set.
 type fakeSftpSettings struct {
 	*fakeAPI
-	exposure     console.SftpExposure
-	second       *console.SftpExposure // the other zone's, when it differs
+	exposure     hyperfluid.SftpExposure
+	second       *hyperfluid.SftpExposure // the other zone's, when it differs
 	reads        int
 	publishAfter int
 }
 
 func newFakeSftpSettings(t *testing.T) (*fakeSftpSettings, *sftpSettingsResource) {
 	f, pd := newFakeAPI(t)
-	fs := &fakeSftpSettings{fakeAPI: f, exposure: console.SftpExposureNone, publishAfter: 1}
-	view := func() console.SftpSettingsView {
+	fs := &fakeSftpSettings{fakeAPI: f, exposure: hyperfluid.SftpExposureNone, publishAfter: 1}
+	view := func() hyperfluid.SftpSettingsView {
 		exposure, other := fs.exposure, fs.exposure
 		if fs.second != nil {
 			other = *fs.second
 		}
-		internal, mode := "s0-sftp.org.svc:2222", console.SftpClientAddressProxyProtocol
-		primary := console.SftpZoneView{
-			ZoneId: "default", Enabled: true, Exposure: &exposure, InternalEndpoint: &internal,
-			HostKeyFingerprints: []string{"SHA256:hostkey"}, Conditions: []console.SftpConditionView{},
+		internal, mode := "s0-sftp.org.svc:2222", hyperfluid.SftpClientAddressProxyProtocol
+		primary := hyperfluid.SftpZoneView{
+			ZoneID: "default", Enabled: true, Exposure: &exposure, InternalEndpoint: &internal,
+			HostKeyFingerprints: []string{"SHA256:hostkey"}, Conditions: []hyperfluid.SftpConditionView{},
 			ClientAddress: &mode, SourceRestrictionsEnforceable: true,
 		}
-		if exposure == console.SftpExposureTcpRoute && fs.reads >= fs.publishAfter {
+		if exposure == hyperfluid.SftpExposureTCPRoute && fs.reads >= fs.publishAfter {
 			endpoint, port := "sftp://sftp.example.test:30022", int32(30022)
 			primary.Endpoint, primary.PublicPort = &endpoint, &port
 		}
-		archive := console.SftpZoneView{
-			ZoneId: "archive", Enabled: false, Exposure: &other,
-			HostKeyFingerprints: []string{}, Conditions: []console.SftpConditionView{},
+		archive := hyperfluid.SftpZoneView{
+			ZoneID: "archive", Enabled: false, Exposure: &other,
+			HostKeyFingerprints: []string{}, Conditions: []hyperfluid.SftpConditionView{},
 		}
-		return console.SftpSettingsView{Zones: []console.SftpZoneView{primary, archive}}
+		return hyperfluid.SftpSettingsView{Zones: []hyperfluid.SftpZoneView{primary, archive}}
 	}
 	f.on("GET", `/storage/sftp`, func(string, []byte) (int, any) {
 		fs.reads++
 		return 200, view()
 	})
 	f.on("PATCH", `/storage/sftp`, func(_ string, raw []byte) (int, any) {
-		fs.exposure, fs.second, fs.reads = decodeInto[console.PatchSftpSettingsRequest](t, raw).Exposure, nil, 0
+		fs.exposure, fs.second, fs.reads = decodeInto[hyperfluid.PatchSftpSettingsRequest](t, raw).Exposure, nil, 0
 		return 200, view()
 	})
 	return fs, &sftpSettingsResource{p: pd, interval: time.Millisecond, timeout: 50 * time.Millisecond}
@@ -424,7 +424,7 @@ func TestSftpSettingsZoneDrift(t *testing.T) {
 		t.Errorf("exposure = %v", same.Exposure)
 	}
 
-	exposed := console.SftpExposureTcpRoute
+	exposed := hyperfluid.SftpExposureTCPRoute
 	f.second = &exposed
 	drifted, _, d := l.read(created)
 	mustSucceed(t, d)
@@ -441,7 +441,7 @@ func TestSftpSettingsZoneDrift(t *testing.T) {
 
 func TestSftpSettingsAndImageSignaturesDataSources(t *testing.T) {
 	f, r := newFakeSftpSettings(t)
-	f.exposure = console.SftpExposureTcpRoute
+	f.exposure = hyperfluid.SftpExposureTCPRoute
 	got, d := readDataSource(t, &sftpSettingsDataSource{p: r.p}, sftpSettingsModel{Zones: types.ListNull(sftpZoneType)})
 	mustSucceed(t, d)
 	zones := sftpZones(t, got)
@@ -452,14 +452,14 @@ func TestSftpSettingsAndImageSignaturesDataSources(t *testing.T) {
 
 	signed, unsigned := "sha256:"+strings.Repeat("a", 64), "sha256:"+strings.Repeat("b", 64)
 	f.on("POST", `/image-trust/digests`, func(_ string, raw []byte) (int, any) {
-		req := decodeInto[console.DigestSignaturesRequest](t, raw)
-		out := console.DigestSignaturesResponse{}
+		req := decodeInto[hyperfluid.DigestSignaturesRequest](t, raw)
+		out := hyperfluid.DigestSignaturesResponse{}
 		for _, digest := range req.Digests {
-			s := console.DigestSignature{Digest: digest, Signers: []string{}}
+			s := hyperfluid.DigestSignature{Digest: digest, Signers: []string{}}
 			if digest == signed {
 				s.Signed, s.Signers = true, []string{"release@example.test"}
 			}
-			out.Signatures = append([]console.DigestSignature{s}, out.Signatures...)
+			out.Signatures = append([]hyperfluid.DigestSignature{s}, out.Signatures...)
 		}
 		return 200, out
 	})

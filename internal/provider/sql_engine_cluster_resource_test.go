@@ -11,32 +11,41 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
+
+// externalCluster is what the create and update calls answer.
+func externalCluster(d *hyperfluid.DataDock) hyperfluid.DataDockExternalResponseData {
+	return hyperfluid.DataDockExternalResponseData{
+		ID: d.ID, HarborID: d.HarborID, Name: d.Name, Slug: d.Slug, Status: d.Status, Host: d.Host, Port: d.Port,
+		ConnectionKind: hyperfluid.NewDataDockKindExternalResponseTrinoInternal(hyperfluid.DataDockKindExternalResponseTrinoInternalVariant{
+			Content: hyperfluid.TrinoInternalConfigResponse{WorkerReplicas: d.Kind.TrinoInternal.Content.WorkerReplicas},
+		}),
+	}
+}
 
 // fakeClusters serves the clusters created through it, storing their
 // configuration as sent, the way the platform does.
 func fakeClusters(t *testing.T) (*fakeAPI, *sqlEngineClusterResource) {
 	f, pd := newFakeAPI(t)
-	docks := map[string]*console.DataDock{}
+	docks := map[string]*hyperfluid.DataDock{}
 	exposure := map[string]*bool{}
 	f.on("POST", `/api/v1/data-docks/crd`, func(_ string, raw []byte) (int, any) {
-		req := decodeInto[console.CreateDataDockRequestBody](t, raw)
-		in, err := req.ConnectionKind.AsDataDockKindRequest0()
-		if err != nil {
-			t.Errorf("connection_kind: %v", err)
+		req := decodeInto[hyperfluid.CreateDataDockRequestBody](t, raw)
+		in := req.ConnectionKind.TrinoInternal
+		if in == nil {
+			t.Fatalf("connection_kind = %q, want the internal Trino", req.ConnectionKind.Type)
 		}
-		var kind console.DataDockKind
-		_ = kind.FromDataDockKind0(console.DataDockKind0{Type: console.DataDockKind0TypeTrinoInternal, Content: in.Content})
-		d := &console.DataDock{
-			Id: uuid.New(), HarborId: req.HarborId, Name: req.Name, Slug: req.Slug, Kind: kind,
-			Host: "trino.example.test", Port: 443, Status: console.DataDockStatusOnline,
+		kind := hyperfluid.NewDataDockKindTrinoInternal(hyperfluid.DataDockKindTrinoInternalVariant{Content: in.Content})
+		d := &hyperfluid.DataDock{
+			ID: uuid.New(), HarborID: req.HarborID, Name: req.Name, Slug: req.Slug, Kind: kind,
+			Host: "trino.example.test", Port: 443, Status: hyperfluid.DataDockStatusOnline,
 		}
-		docks[d.Id.String()] = d
-		return 201, console.DataDockExternalResponseData{Id: d.Id, HarborId: d.HarborId, Name: d.Name, Slug: d.Slug, Status: d.Status}
+		docks[d.ID.String()] = d
+		return 201, externalCluster(d)
 	})
 	f.on("GET", `/api/v1/orgs/[^/]+/data-docks`, func(string, []byte) (int, any) {
-		out := []console.DataDock{}
+		out := []hyperfluid.DataDock{}
 		for _, d := range docks {
 			out = append(out, *d)
 		}
@@ -44,24 +53,24 @@ func fakeClusters(t *testing.T) (*fakeAPI, *sqlEngineClusterResource) {
 	})
 	f.on("PATCH", `/api/v1/data-docks/[^/]+`, func(p string, raw []byte) (int, any) {
 		d := docks[p[len("/api/v1/data-docks/"):]]
-		req := decodeInto[console.UpdateDataDockRequest](t, raw)
+		req := decodeInto[hyperfluid.UpdateDataDockRequest](t, raw)
 		if req.Description != nil {
-			d.Description = *req.Description
+			d.Description = nullableValue(req.Description)
 		}
 		if req.RefreshInterval != nil {
-			d.RefreshInterval = *req.RefreshInterval
+			d.RefreshInterval = nullableValue(req.RefreshInterval)
 		}
 		if req.Kind != nil {
-			in, _ := req.Kind.AsUpdateDataDockRequestKind0()
-			_ = d.Kind.FromDataDockKind0(console.DataDockKind0{Type: console.DataDockKind0TypeTrinoInternal, Content: in.Content})
+			in := nullableValue(req.Kind).TrinoInternal
+			d.Kind = hyperfluid.NewDataDockKindTrinoInternal(hyperfluid.DataDockKindTrinoInternalVariant{Content: in.Content})
 		}
-		return 200, console.DataDockExternalResponseData{Id: d.Id}
+		return 200, externalCluster(d)
 	})
 	f.on("GET", `/api/v1/data-docks/[^/]+/internet-exposure`, func(p string, _ []byte) (int, any) {
-		return 200, console.DataDockInternetExposureResponse{ExposeToInternet: exposure[clusterIDIn(p)]}
+		return 200, hyperfluid.DataDockInternetExposureResponse{ExposeToInternet: exposure[clusterIDIn(p)]}
 	})
 	f.on("PUT", `/api/v1/data-docks/[^/]+/internet-exposure`, func(p string, raw []byte) (int, any) {
-		v := decodeInto[console.UpdateDataDockInternetExposureRequestBody](t, raw).ExposeToInternet
+		v := decodeInto[hyperfluid.UpdateDataDockInternetExposureRequestBody](t, raw).ExposeToInternet
 		exposure[clusterIDIn(p)] = &v
 		return 204, nil
 	})

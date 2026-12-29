@@ -11,7 +11,7 @@ import (
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // fakeVirtualMachineUser serves the guest users of one virtual machine. The
@@ -20,7 +20,7 @@ import (
 type fakeVirtualMachineUser struct {
 	*fakeAPI
 	vmID     uuid.UUID
-	user     console.VirtualMachineUserResponse
+	user     hyperfluid.VirtualMachineUserResponse
 	notReady int
 	polls    int
 	gone     bool
@@ -35,12 +35,12 @@ func newFakeVirtualMachineUser(t *testing.T) (*fakeVirtualMachineUser, *virtualM
 			fu.notReady--
 			return 409, map[string]string{"message": "The guest agent is not connected, so guest users cannot be added. It must be installed and running in the image."}
 		}
-		req := decodeInto[console.CreateVirtualMachineUserCrdRequestBody](t, raw)
+		req := decodeInto[hyperfluid.CreateVirtualMachineUserCrdRequestBody](t, raw)
 		pending := "Pending"
-		fu.user = console.VirtualMachineUserResponse{
-			Id: uuid.New(), OrganizationId: f.org, VirtualMachineId: fu.vmID, Username: req.Username,
+		fu.user = hyperfluid.VirtualMachineUserResponse{
+			ID: uuid.New(), OrganizationID: f.org, VirtualMachineID: fu.vmID, Username: req.Username,
 			Slug: "web-" + req.Username, HasPassword: req.GeneratePassword != nil && *req.GeneratePassword,
-			SshKeySecretName: req.SshPublicKeySecretName, Tags: derefStrings(req.Tags), Phase: &pending,
+			SSHKeySecretName: req.SSHPublicKeySecretName, Tags: derefStrings(listPtr(req.Tags)), Phase: &pending,
 			CreatedAt: time.Now(), UpdatedAt: time.Now(),
 		}
 		return 201, fu.user
@@ -54,10 +54,10 @@ func newFakeVirtualMachineUser(t *testing.T) (*fakeVirtualMachineUser, *virtualM
 			phase := "Ready"
 			if fu.failWith != "" {
 				phase = "Failed"
-				fu.user.Conditions = []any{
+				fu.user.Conditions = rawJSON(t, []any{
 					map[string]any{"type": "SecretsSynced", "status": "True", "message": "synced"},
 					map[string]any{"type": "CredentialsApplied", "status": "False", "message": fu.failWith},
-				}
+				})
 			}
 			fu.user.Phase = &phase
 		}

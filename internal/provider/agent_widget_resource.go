@@ -28,8 +28,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 // agent_widget_resource.go — the public web widget of an agent: the one
@@ -358,7 +358,7 @@ func (r *agentWidgetResource) Update(ctx context.Context, req resource.UpdateReq
 	}
 
 	var (
-		w   *console.AiAgentWidgetResponse
+		w   *hyperfluid.AiAgentWidgetResponse
 		err error
 	)
 	// PUT replaces the whole configuration: a field left out of it is cleared,
@@ -431,11 +431,11 @@ func addWidgetError(diags *diag.Diagnostics, summary string, err error) {
 
 // addWidgetWarnings surfaces, on the apply that exposes the agent, what the
 // platform says the owner should know; they never block.
-func addWidgetWarnings(diags *diag.Diagnostics, w *console.AiAgentWidgetResponse) {
+func addWidgetWarnings(diags *diag.Diagnostics, w *hyperfluid.AiAgentWidgetResponse) {
 	if len(w.Warnings) > 0 {
 		diags.AddWarning("Before exposing this agent to anonymous visitors", "- "+strings.Join(w.Warnings, "\n- "))
 	}
-	if w.Phase == console.AiAgentWidgetPhaseDtoAgentStopped {
+	if w.Phase == hyperfluid.AiAgentWidgetPhaseDtoAgentStopped {
 		diags.AddWarning("The agent is not running",
 			"The widget is enabled, but visitors are told the assistant is unavailable until the agent runs again.")
 	}
@@ -447,21 +447,21 @@ func addWidgetWarnings(diags *diag.Diagnostics, w *console.AiAgentWidgetResponse
 
 // ── request and state mapping ──────────────────────────────────────────────
 
-func widgetConfigRequest(ctx context.Context, m agentWidgetModel, diags *diag.Diagnostics) console.AiAgentWidgetConfig {
-	body := console.AiAgentWidgetConfig{
-		PrivacyUrl:            m.PrivacyURL.ValueString(),
+func widgetConfigRequest(ctx context.Context, m agentWidgetModel, diags *diag.Diagnostics) hyperfluid.AiAgentWidgetConfig {
+	body := hyperfluid.AiAgentWidgetConfig{
+		PrivacyURL:            m.PrivacyURL.ValueString(),
 		AllowAnyOrigin:        boolPtr(m.AllowAnyOrigin),
-		Title:                 stringPtr(m.Title),
-		Greeting:              stringPtr(m.Greeting),
-		Colour:                stringPtr(m.Colour),
-		Lang:                  stringPtr(m.Lang),
-		SessionRetentionHours: int32PtrFromInt64(m.SessionRetentionHours),
-		MaxQuestionLength:     int32PtrFromInt64(m.MaxQuestionLength),
-		AllowedOrigins:        strSetPtr(ctx, m.AllowedOrigins, diags),
-		Suggestions:           strListPtr(ctx, m.Suggestions, diags),
+		Title:                 nullable(stringPtr(m.Title)),
+		Greeting:              nullable(stringPtr(m.Greeting)),
+		Colour:                nullable(stringPtr(m.Colour)),
+		Lang:                  nullable(stringPtr(m.Lang)),
+		SessionRetentionHours: nullable(int32PtrFromInt64(m.SessionRetentionHours)),
+		MaxQuestionLength:     nullable(int32PtrFromInt64(m.MaxQuestionLength)),
+		AllowedOrigins:        listValue(strSetPtr(ctx, m.AllowedOrigins, diags)),
+		Suggestions:           listValue(strListPtr(ctx, m.Suggestions, diags)),
 	}
 	if body.AllowedOrigins != nil {
-		slices.Sort(*body.AllowedOrigins)
+		slices.Sort(body.AllowedOrigins)
 	}
 	return body
 }
@@ -471,24 +471,24 @@ func widgetConfigRequest(ctx context.Context, m agentWidgetModel, diags *diag.Di
 // them, parsed URLs), so a configured value that normalises to what the
 // console holds is kept as written: neither the apply nor the next refresh
 // then reports a difference that is only spelling.
-func widgetState(ctx context.Context, prior agentWidgetModel, w *console.AiAgentWidgetResponse, baseURL string, diags *diag.Diagnostics) agentWidgetModel {
+func widgetState(ctx context.Context, prior agentWidgetModel, w *hyperfluid.AiAgentWidgetResponse, baseURL string, diags *diag.Diagnostics) agentWidgetModel {
 	out := prior
 	cfg := w.Config
 	if cfg == nil {
-		cfg = &console.AiAgentWidgetConfig{}
+		cfg = &hyperfluid.AiAgentWidgetConfig{}
 	}
 	out.AllowAnyOrigin = types.BoolValue(cfg.AllowAnyOrigin != nil && *cfg.AllowAnyOrigin)
-	out.AllowedOrigins = keepEquivalentSet(ctx, prior.AllowedOrigins, derefStrings(cfg.AllowedOrigins), normalizeOrigin, diags)
-	out.Suggestions = keepEquivalentList(ctx, prior.Suggestions, derefStrings(cfg.Suggestions), strings.TrimSpace, diags)
-	out.Title = keepEquivalent(prior.Title, cfg.Title, strings.TrimSpace)
-	out.Greeting = keepEquivalent(prior.Greeting, cfg.Greeting, strings.TrimSpace)
-	out.Colour = keepEquivalent(prior.Colour, cfg.Colour, normalizeColour)
-	out.Lang = keepEquivalent(prior.Lang, cfg.Lang, strings.TrimSpace)
-	out.PrivacyURL = keepEquivalent(prior.PrivacyURL, &cfg.PrivacyUrl, normalizeURL)
-	out.SessionRetentionHours = optInt64FromInt32(cfg.SessionRetentionHours)
-	out.MaxQuestionLength = optInt64FromInt32(cfg.MaxQuestionLength)
+	out.AllowedOrigins = keepEquivalentSet(ctx, prior.AllowedOrigins, derefStrings(listPtr(cfg.AllowedOrigins)), normalizeOrigin, diags)
+	out.Suggestions = keepEquivalentList(ctx, prior.Suggestions, derefStrings(listPtr(cfg.Suggestions)), strings.TrimSpace, diags)
+	out.Title = keepEquivalent(prior.Title, nullablePtr(cfg.Title), strings.TrimSpace)
+	out.Greeting = keepEquivalent(prior.Greeting, nullablePtr(cfg.Greeting), strings.TrimSpace)
+	out.Colour = keepEquivalent(prior.Colour, nullablePtr(cfg.Colour), normalizeColour)
+	out.Lang = keepEquivalent(prior.Lang, nullablePtr(cfg.Lang), strings.TrimSpace)
+	out.PrivacyURL = keepEquivalent(prior.PrivacyURL, &cfg.PrivacyURL, normalizeURL)
+	out.SessionRetentionHours = optInt64FromInt32(nullablePtr(cfg.SessionRetentionHours))
+	out.MaxQuestionLength = optInt64FromInt32(nullablePtr(cfg.MaxQuestionLength))
 
-	out.WidgetID = optNonEmpty(w.WidgetId)
+	out.WidgetID = optNonEmpty(w.WidgetID)
 	out.Phase = types.StringValue(string(w.Phase))
 	out.EffectiveMaxQuestionLength = types.Int64Value(int64(w.EffectiveMaxQuestionLength))
 	out.IneligibleReason = optNonEmpty(w.IneligibleReason)
@@ -502,8 +502,8 @@ func widgetState(ctx context.Context, prior agentWidgetModel, w *console.AiAgent
 		out.ScriptFloatingPath = types.StringValue(s.FloatingPath)
 		out.ScriptPinnedPath = types.StringValue(s.PinnedPath)
 		out.ScriptIntegrity = types.StringValue(s.Integrity)
-		if w.WidgetId != nil && *w.WidgetId != "" {
-			out.EmbedSnippet = types.StringValue(widgetSnippet(baseURL, s.FloatingPath, *w.WidgetId, cfg.Lang))
+		if w.WidgetID != nil && *w.WidgetID != "" {
+			out.EmbedSnippet = types.StringValue(widgetSnippet(baseURL, s.FloatingPath, *w.WidgetID, nullablePtr(cfg.Lang)))
 		}
 	}
 	return out

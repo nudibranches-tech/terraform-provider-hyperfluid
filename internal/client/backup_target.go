@@ -5,10 +5,8 @@ package client
 
 import (
 	"context"
-	"fmt"
-	"net/http"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // BackupTargetInput is the flat create input. The create API takes a
@@ -28,7 +26,7 @@ type BackupTargetInput struct {
 	Tags                      []string
 }
 
-func (c *Client) CreateBackupTarget(ctx context.Context, orgID, harborID string, in BackupTargetInput) (*console.BackupTargetResponse, error) {
+func (c *Client) CreateBackupTarget(ctx context.Context, orgID, harborID string, in BackupTargetInput) (*hyperfluid.BackupTargetResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -38,26 +36,19 @@ func (c *Client) CreateBackupTarget(ctx context.Context, orgID, harborID string,
 		return nil, err
 	}
 
-	var source console.BackupTargetSourceRequest
-	if in.BucketName != "" {
-		err = source.FromBackupTargetSourceRequest0(console.BackupTargetSourceRequest0{
-			Mode:       console.BackupTargetSourceRequest0ModeInternal,
-			BucketName: in.BucketName,
-		})
-	} else {
-		err = source.FromBackupTargetSourceRequest1(console.BackupTargetSourceRequest1{
-			Mode:                      "external",
-			EndpointUrl:               in.EndpointURL,
+	source := hyperfluid.NewBackupTargetSourceRequestInternal(hyperfluid.BackupTargetSourceRequestInternalVariant{
+		BucketName: in.BucketName,
+	})
+	if in.BucketName == "" {
+		source = hyperfluid.NewBackupTargetSourceRequestExternal(hyperfluid.BackupTargetSourceRequestExternalVariant{
+			EndpointURL:               in.EndpointURL,
 			DestinationPath:           in.DestinationPath,
 			AccessKeySecretName:       in.AccessKeySecretName,
 			SecretAccessKeySecretName: in.SecretAccessKeySecretName,
 		})
 	}
-	if err != nil {
-		return nil, fmt.Errorf("build backup target source: %w", err)
-	}
 
-	body := console.CreateBackupTargetCrdRequestBody{
+	body := hyperfluid.CreateBackupTargetCrdRequestBody{
 		Name:          in.Name,
 		Source:        source,
 		Insecure:      in.Insecure,
@@ -65,23 +56,17 @@ func (c *Client) CreateBackupTarget(ctx context.Context, orgID, harborID string,
 		Description:   in.Description,
 	}
 	if in.Tags != nil {
-		body.Tags = &in.Tags
+		body.Tags = in.Tags
 	}
 
-	resp, err := c.api.CreateBackupTargetCrdWithResponse(ctx, org, harbor, body)
+	out, err := c.api.BackupTargets().CreateCrd(ctx, org, harbor, body)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("create backup target", err)
 	}
-	if err := statusErr("create backup target", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON201 == nil {
-		return nil, fmt.Errorf("hyperfluid: create backup target: empty response")
-	}
-	return resp.JSON201, nil
+	return out, nil
 }
 
-func (c *Client) GetBackupTarget(ctx context.Context, orgID, id string) (*console.BackupTargetResponse, error) {
+func (c *Client) GetBackupTarget(ctx context.Context, orgID, id string) (*hyperfluid.BackupTargetResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -90,17 +75,11 @@ func (c *Client) GetBackupTarget(ctx context.Context, orgID, id string) (*consol
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.GetBackupTargetWithResponse(ctx, org, bt)
+	out, err := c.api.BackupTargets().Retrieve(ctx, org, bt)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("get backup target", err)
 	}
-	if err := statusErr("get backup target", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: get backup target: empty response")
-	}
-	return resp.JSON200, nil
+	return out, nil
 }
 
 // FindBackupTarget resolves a target's id by name within an environment, or
@@ -114,26 +93,20 @@ func (c *Client) FindBackupTarget(ctx context.Context, orgID, harborID, name str
 	if err != nil {
 		return "", err
 	}
-	resp, err := c.api.ListBackupTargetsWithResponse(ctx, org, harbor)
+	out, err := c.api.BackupTargets().List(ctx, org, harbor)
 	if err != nil {
-		return "", err
+		return "", apiErr("list backup targets", err)
 	}
-	if err := statusErr("list backup targets", resp.StatusCode(), resp.Body); err != nil {
-		return "", err
-	}
-	if resp.JSON200 == nil {
-		return "", ErrNotFound
-	}
-	m, err := findByName(*resp.JSON200, name, func(x *console.BackupTargetResponse) string {
+	m, err := findByName(out, name, func(x *hyperfluid.BackupTargetResponse) string {
 		return x.Name
 	})
 	if err != nil {
 		return "", err
 	}
-	return m.Id.String(), nil
+	return m.ID.String(), nil
 }
 
-func (c *Client) PatchBackupTarget(ctx context.Context, orgID, id string, body console.PatchBackupTargetCrdRequestBody) error {
+func (c *Client) PatchBackupTarget(ctx context.Context, orgID, id string, body hyperfluid.PatchBackupTargetCrdRequestBody) error {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return err
@@ -142,11 +115,8 @@ func (c *Client) PatchBackupTarget(ctx context.Context, orgID, id string, body c
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.PatchBackupTargetCrdWithResponse(ctx, org, bt, body)
-	if err != nil {
-		return err
-	}
-	return statusErr("patch backup target", resp.StatusCode(), resp.Body)
+	err = c.api.BackupTargets().UpdateCrd(ctx, org, bt, body)
+	return apiErr("patch backup target", err)
 }
 
 func (c *Client) DeleteBackupTarget(ctx context.Context, orgID, id string) error {
@@ -158,14 +128,8 @@ func (c *Client) DeleteBackupTarget(ctx context.Context, orgID, id string) error
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.DeleteBackupTargetCrdWithResponse(ctx, org, bt)
-	if err != nil {
-		return err
-	}
-	if resp.StatusCode() == http.StatusNotFound {
-		return nil
-	}
-	return statusErr("delete backup target", resp.StatusCode(), resp.Body)
+	err = c.api.BackupTargets().DeleteCrd(ctx, org, bt)
+	return ignoreNotFound(apiErr("delete backup target", err))
 }
 
 // FindBackupTargetBySlug resolves the id of the target whose slug is given, or
@@ -180,21 +144,15 @@ func (c *Client) FindBackupTargetBySlug(ctx context.Context, orgID, harborID, sl
 	if err != nil {
 		return "", err
 	}
-	resp, err := c.api.ListBackupTargetsWithResponse(ctx, org, harbor)
+	out, err := c.api.BackupTargets().List(ctx, org, harbor)
 	if err != nil {
-		return "", err
+		return "", apiErr("list backup targets", err)
 	}
-	if err := statusErr("list backup targets", resp.StatusCode(), resp.Body); err != nil {
-		return "", err
-	}
-	if resp.JSON200 == nil {
-		return "", ErrNotFound
-	}
-	m, err := findByName(*resp.JSON200, slug, func(x *console.BackupTargetResponse) string {
+	m, err := findByName(out, slug, func(x *hyperfluid.BackupTargetResponse) string {
 		return x.Slug
 	})
 	if err != nil {
 		return "", err
 	}
-	return m.Id.String(), nil
+	return m.ID.String(), nil
 }

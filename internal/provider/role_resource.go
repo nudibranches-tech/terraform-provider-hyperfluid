@@ -20,8 +20,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 // role_resource.go — a custom role of the organization and its permission
@@ -122,7 +122,7 @@ func (r *roleResource) Create(ctx context.Context, req resource.CreateRequest, r
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	role, err := r.p.API.CreateRole(ctx, r.p.OrgID, console.CreateRoleRequestBody{
+	role, err := r.p.API.CreateRole(ctx, r.p.OrgID, hyperfluid.CreateRoleRequestBody{
 		Name:        plan.Name.ValueString(),
 		Description: stringPtr(plan.Description),
 		Color:       stringPtr(plan.Color),
@@ -170,7 +170,7 @@ func (r *roleResource) Update(ctx context.Context, req resource.UpdateRequest, r
 	}
 	// The update replaces every field, so one removed from the configuration
 	// is cleared by sending none.
-	role, err := r.p.API.UpdateRole(ctx, state.ID.ValueString(), console.UpdateRoleRequestBody{
+	role, err := r.p.API.UpdateRole(ctx, state.ID.ValueString(), hyperfluid.UpdateRoleRequestBody{
 		Name:        plan.Name.ValueString(),
 		Description: stringPtr(plan.Description),
 		Color:       stringPtr(plan.Color),
@@ -187,11 +187,11 @@ func (r *roleResource) Update(ctx context.Context, req resource.UpdateRequest, r
 
 // write sets the permission bundle when it is managed, then stores what the
 // role holds.
-func (r *roleResource) write(ctx context.Context, role *console.Role, plan, cfg roleModel, prior privateGetter, state *tfsdk.State, diags *diag.Diagnostics) {
+func (r *roleResource) write(ctx context.Context, role *hyperfluid.Role, plan, cfg roleModel, prior privateGetter, state *tfsdk.State, diags *diag.Diagnostics) {
 	managed, d := managedLists(ctx, prior, cfg.lists())
 	diags.Append(d...)
 	if managed["permissions"] {
-		if err := r.setPermissions(ctx, role.Id.String(), plan.Permissions); err != nil {
+		if err := r.setPermissions(ctx, role.ID.String(), plan.Permissions); err != nil {
 			diags.AddError("Failed to set role permissions", err.Error())
 		}
 	}
@@ -223,9 +223,9 @@ func (r *roleResource) setPermissions(ctx context.Context, roleID string, perms 
 	return r.p.API.SetRolePermissions(ctx, roleID, ids)
 }
 
-func (r *roleResource) read(ctx context.Context, role *console.Role) (roleModel, error) {
+func (r *roleResource) read(ctx context.Context, role *hyperfluid.Role) (roleModel, error) {
 	m := roleToModel(role)
-	entries, err := r.p.API.ListRolePermissions(ctx, role.Id.String())
+	entries, err := r.p.API.ListRolePermissions(ctx, role.ID.String())
 	if err != nil {
 		return m, err
 	}
@@ -269,9 +269,9 @@ func (r *roleResource) ImportState(ctx context.Context, req resource.ImportState
 	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
 }
 
-func roleToModel(role *console.Role) roleModel {
+func roleToModel(role *hyperfluid.Role) roleModel {
 	return roleModel{
-		ID:          types.StringValue(role.Id.String()),
+		ID:          types.StringValue(role.ID.String()),
 		Name:        types.StringValue(role.Name),
 		Description: optString(role.Description),
 		Color:       optString(role.Color),

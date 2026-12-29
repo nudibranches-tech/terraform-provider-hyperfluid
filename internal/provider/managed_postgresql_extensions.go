@@ -18,8 +18,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 // managed_postgresql_extensions.go — the `extensions` set of a managed
@@ -89,7 +89,7 @@ func extensionsSchema() schema.SetNestedAttribute {
 					Optional:            true,
 					MarkdownDescription: "`present` (default) or `absent`.",
 					Validators: []validator.String{stringvalidator.OneOf(
-						string(console.ExtensionEnsurePresent), string(console.ExtensionEnsureAbsent))},
+						string(hyperfluid.ExtensionEnsurePresent), string(hyperfluid.ExtensionEnsureAbsent))},
 				},
 				"version": schema.StringAttribute{
 					Optional:            true,
@@ -159,7 +159,7 @@ func (uniqueExtensionNames) ValidateSet(ctx context.Context, req validator.SetRe
 // extensionRequestsFrom turns the configured set into the API's declared list,
 // sorted by name so the request is stable. ok is false when the set is null or
 // unknown: Terraform does not manage the list.
-func extensionRequestsFrom(ctx context.Context, set types.Set) (items []console.ExtensionRequestItem, ok bool, d diag.Diagnostics) {
+func extensionRequestsFrom(ctx context.Context, set types.Set) (items []hyperfluid.ExtensionRequestItem, ok bool, d diag.Diagnostics) {
 	if set.IsNull() || set.IsUnknown() {
 		return nil, false, d
 	}
@@ -168,11 +168,11 @@ func extensionRequestsFrom(ctx context.Context, set types.Set) (items []console.
 	if d.HasError() {
 		return nil, false, d
 	}
-	items = make([]console.ExtensionRequestItem, 0, len(entries))
+	items = make([]hyperfluid.ExtensionRequestItem, 0, len(entries))
 	for _, e := range entries {
-		item := console.ExtensionRequestItem{Name: e.Name.ValueString()}
+		item := hyperfluid.ExtensionRequestItem{Name: e.Name.ValueString()}
 		if !e.Ensure.IsNull() && !e.Ensure.IsUnknown() {
-			ensure := console.ExtensionEnsure(e.Ensure.ValueString())
+			ensure := hyperfluid.ExtensionEnsure(e.Ensure.ValueString())
 			item.Ensure = &ensure
 		}
 		if !e.Version.IsNull() && !e.Version.IsUnknown() {
@@ -188,10 +188,10 @@ func extensionRequestsFrom(ctx context.Context, set types.Set) (items []console.
 // ok=false when the list says more than names: the create body only enables
 // extensions at the image's version, so a pinned version or an `absent` entry
 // is applied with a follow-up PUT instead.
-func createExtensionNames(items []console.ExtensionRequestItem) (names []string, ok bool) {
+func createExtensionNames(items []hyperfluid.ExtensionRequestItem) (names []string, ok bool) {
 	names = make([]string, 0, len(items))
 	for _, i := range items {
-		if i.Version != nil || (i.Ensure != nil && *i.Ensure != console.ExtensionEnsurePresent) {
+		if i.Version != nil || (i.Ensure != nil && *i.Ensure != hyperfluid.ExtensionEnsurePresent) {
 			return nil, false
 		}
 		names = append(names, i.Name)
@@ -203,7 +203,7 @@ func createExtensionNames(items []console.ExtensionRequestItem) (names []string,
 // prior is the value the read replaces: a null prior stays null (the list is
 // not managed here), and an `ensure` the configuration left out stays null
 // although the platform reports it as `present`.
-func extensionsFromDeclared(ctx context.Context, resp *console.ManagedPostgresqlExtensionsResponse, prior types.Set) (types.Set, diag.Diagnostics) {
+func extensionsFromDeclared(ctx context.Context, resp *hyperfluid.ManagedPostgresqlExtensionsResponse, prior types.Set) (types.Set, diag.Diagnostics) {
 	var d diag.Diagnostics
 	if prior.IsNull() || prior.IsUnknown() || resp == nil {
 		return prior, d
@@ -224,7 +224,7 @@ func extensionsFromDeclared(ctx context.Context, resp *console.ManagedPostgresql
 			continue
 		}
 		ensure := types.StringValue(string(item.Declared.Ensure))
-		if p, had := priorByName[item.Name]; item.Declared.Ensure == console.ExtensionEnsurePresent && (!had || p.Ensure.IsNull()) {
+		if p, had := priorByName[item.Name]; item.Declared.Ensure == hyperfluid.ExtensionEnsurePresent && (!had || p.Ensure.IsNull()) {
 			ensure = types.StringNull()
 		}
 		out = append(out, extensionModel{
@@ -240,12 +240,12 @@ func extensionsFromDeclared(ctx context.Context, resp *console.ManagedPostgresql
 
 // extensionStatusFrom lists every extension the operator reports, catalog
 // order first and then anything outside the catalog.
-func extensionStatusFrom(ctx context.Context, resp *console.ManagedPostgresqlExtensionsResponse) (types.List, diag.Diagnostics) {
+func extensionStatusFrom(ctx context.Context, resp *hyperfluid.ManagedPostgresqlExtensionsResponse) (types.List, diag.Diagnostics) {
 	if resp == nil {
 		return types.ListNull(extensionStatusObjectType()), nil
 	}
 	out := []extensionStatusModel{}
-	add := func(s console.ExtensionStatus) {
+	add := func(s hyperfluid.ExtensionStatus) {
 		out = append(out, extensionStatusModel{
 			Name:             types.StringValue(s.Name),
 			Phase:            types.StringValue(string(s.Phase)),
@@ -267,8 +267,8 @@ func extensionStatusFrom(ctx context.Context, resp *console.ManagedPostgresqlExt
 
 // extensionsSettled reports whether every declared extension reached the
 // phase it asks for, or the error of the ones that failed.
-func extensionsSettled(resp *console.ManagedPostgresqlExtensionsResponse, want []console.ExtensionRequestItem) (bool, error) {
-	observed := map[string]console.ExtensionStatus{}
+func extensionsSettled(resp *hyperfluid.ManagedPostgresqlExtensionsResponse, want []hyperfluid.ExtensionRequestItem) (bool, error) {
+	observed := map[string]hyperfluid.ExtensionStatus{}
 	for _, item := range resp.Extensions {
 		if item.Status != nil {
 			observed[item.Name] = *item.Status
@@ -281,15 +281,15 @@ func extensionsSettled(resp *console.ManagedPostgresqlExtensionsResponse, want [
 	var failures []string
 	settled := true
 	for _, w := range want {
-		target := console.ExtensionPhaseInstalled
-		if w.Ensure != nil && *w.Ensure == console.ExtensionEnsureAbsent {
-			target = console.ExtensionPhaseAbsent
+		target := hyperfluid.ExtensionPhaseInstalled
+		if w.Ensure != nil && *w.Ensure == hyperfluid.ExtensionEnsureAbsent {
+			target = hyperfluid.ExtensionPhaseAbsent
 		}
 		s, seen := observed[w.Name]
 		switch {
 		case !seen:
 			settled = false
-		case s.Phase == console.ExtensionPhaseFailed:
+		case s.Phase == hyperfluid.ExtensionPhaseFailed:
 			msg := "failed"
 			if s.Message != nil && *s.Message != "" {
 				msg = *s.Message
@@ -307,11 +307,11 @@ func extensionsSettled(resp *console.ManagedPostgresqlExtensionsResponse, want [
 
 // waitExtensions polls until every declared extension is installed (or
 // absent, as asked), and fails as soon as one is reported failed.
-func (r *managedPostgresqlResource) waitExtensions(ctx context.Context, id string, want []console.ExtensionRequestItem) error {
+func (r *managedPostgresqlResource) waitExtensions(ctx context.Context, id string, want []hyperfluid.ExtensionRequestItem) error {
 	if len(want) == 0 {
 		return nil
 	}
-	_, err := waitForReady(ctx, managedPostgresqlWaitTimeout, func() (*console.ManagedPostgresqlExtensionsResponse, bool, error) {
+	_, err := waitForReady(ctx, managedPostgresqlWaitTimeout, func() (*hyperfluid.ManagedPostgresqlExtensionsResponse, bool, error) {
 		resp, err := r.p.API.GetManagedPostgresqlExtensions(ctx, r.p.OrgID, id)
 		if err != nil {
 			return nil, false, err
@@ -325,7 +325,7 @@ func (r *managedPostgresqlResource) waitExtensions(ctx context.Context, id strin
 // readExtensions fetches the extensions view. A console that predates the
 // endpoint answers 404 for a cluster the caller just read: that is "no
 // extensions to report" unless the configuration manages them.
-func (r *managedPostgresqlResource) readExtensions(ctx context.Context, id string, managed bool) (*console.ManagedPostgresqlExtensionsResponse, error) {
+func (r *managedPostgresqlResource) readExtensions(ctx context.Context, id string, managed bool) (*hyperfluid.ManagedPostgresqlExtensionsResponse, error) {
 	resp, err := r.p.API.GetManagedPostgresqlExtensions(ctx, r.p.OrgID, id)
 	if errors.Is(err, client.ErrNotFound) {
 		if managed {

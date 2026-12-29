@@ -17,7 +17,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // fakeAlerting serves the alerting API from memory: channels keep their full
@@ -25,11 +25,11 @@ import (
 // thresholds fall back to the platform defaults once their override is reset.
 type fakeAlerting struct {
 	*fakeAPI
-	channels   map[string]*console.NotificationChannelDto
+	channels   map[string]*hyperfluid.NotificationChannelDto
 	urls       map[string]string
-	rules      map[string]*console.AlertRuleDto
-	thresholds map[string]*console.SignalThresholdsDto
-	bots       map[string]*console.MatrixBotDto
+	rules      map[string]*hyperfluid.AlertRuleDto
+	thresholds map[string]*hyperfluid.SignalThresholdsDto
+	bots       map[string]*hyperfluid.MatrixBotDto
 	forbidden  string // when set, every call answers 403 with this message
 }
 
@@ -42,9 +42,9 @@ var alertThresholdDefaults = map[string][2]int32{"pvc_disk": {80, 90}, "bucket_q
 func newFakeAlerting(t *testing.T) (*fakeAlerting, *providerData) {
 	api, pd := newFakeAPI(t)
 	f := &fakeAlerting{
-		fakeAPI: api, channels: map[string]*console.NotificationChannelDto{}, urls: map[string]string{},
-		rules: map[string]*console.AlertRuleDto{}, thresholds: map[string]*console.SignalThresholdsDto{},
-		bots: map[string]*console.MatrixBotDto{},
+		fakeAPI: api, channels: map[string]*hyperfluid.NotificationChannelDto{}, urls: map[string]string{},
+		rules: map[string]*hyperfluid.AlertRuleDto{}, thresholds: map[string]*hyperfluid.SignalThresholdsDto{},
+		bots: map[string]*hyperfluid.MatrixBotDto{},
 	}
 	for signal := range alertThresholdDefaults {
 		f.resetThreshold(signal)
@@ -68,29 +68,29 @@ func newFakeAlerting(t *testing.T) (*fakeAlerting, *providerData) {
 		if code, v, ok := deny(); ok {
 			return code, v
 		}
-		out := []console.NotificationChannelDto{}
+		out := []hyperfluid.NotificationChannelDto{}
 		for _, c := range f.channels {
 			out = append(out, *c)
 		}
 		return 200, out
 	})
-	writeChannel := func(id string, body console.ChannelBody) *console.NotificationChannelDto {
-		c := &console.NotificationChannelDto{Id: uuid.MustParse(id), Name: body.Name, Kind: body.Kind,
+	writeChannel := func(id string, body hyperfluid.ChannelBody) *hyperfluid.NotificationChannelDto {
+		c := &hyperfluid.NotificationChannelDto{ID: uuid.MustParse(id), Name: body.Name, Kind: body.Kind,
 			Recipients: []string{}, Enabled: body.Enabled == nil || *body.Enabled, CreatedAt: time.Now(), UpdatedAt: time.Now()}
 		if body.Recipients != nil {
-			c.Recipients = *body.Recipients
+			c.Recipients = body.Recipients
 		}
-		if body.Url != nil {
-			f.urls[id] = *body.Url
+		if body.URL != nil {
+			f.urls[id] = *body.URL
 		}
-		c.UrlMasked = masked(f.urls[id])
+		c.URLMasked = masked(f.urls[id])
 		if body.Matrix != nil {
-			m := &console.MatrixChannelDto{BotId: body.Matrix.BotId, RoomId: body.Matrix.Room}
+			m := &hyperfluid.MatrixChannelDto{BotID: body.Matrix.BotID, RoomID: body.Matrix.Room}
 			if strings.HasPrefix(body.Matrix.Room, "#") {
 				label := body.Matrix.Room
-				m.RoomId, m.RoomLabel = fakeRoomID(label), &label
+				m.RoomID, m.RoomLabel = fakeRoomID(label), &label
 			}
-			if b, ok := f.bots[body.Matrix.BotId.String()]; ok {
+			if b, ok := f.bots[body.Matrix.BotID.String()]; ok {
 				m.BotName = &b.Name
 			}
 			c.Matrix = m
@@ -102,13 +102,13 @@ func newFakeAlerting(t *testing.T) (*fakeAlerting, *providerData) {
 		if code, v, ok := deny(); ok {
 			return code, v
 		}
-		return 200, writeChannel(uuid.NewString(), decodeInto[console.ChannelBody](t, raw))
+		return 200, writeChannel(uuid.NewString(), decodeInto[hyperfluid.ChannelBody](t, raw))
 	})
 	f.on("PUT", `/alerting/channels/[^/]+`, func(p string, raw []byte) (int, any) {
 		if _, ok := f.channels[last(p)]; !ok {
 			return 404, map[string]string{"message": "no such channel"}
 		}
-		return 200, writeChannel(last(p), decodeInto[console.ChannelBody](t, raw))
+		return 200, writeChannel(last(p), decodeInto[hyperfluid.ChannelBody](t, raw))
 	})
 	f.on("DELETE", `/alerting/channels/[^/]+`, func(p string, _ []byte) (int, any) {
 		if code, v, ok := deny(); ok {
@@ -122,17 +122,17 @@ func newFakeAlerting(t *testing.T) (*fakeAlerting, *providerData) {
 		if code, v, ok := deny(); ok {
 			return code, v
 		}
-		out := []console.MatrixBotDto{}
+		out := []hyperfluid.MatrixBotDto{}
 		for _, b := range f.bots {
 			out = append(out, *b)
 		}
 		return 200, out
 	})
-	writeBot := func(id string, b console.MatrixBotBody) *console.MatrixBotDto {
-		bot := &console.MatrixBotDto{Id: uuid.MustParse(id), Name: b.Name, Preset: b.Preset, HomeserverUrl: b.HomeserverUrl,
-			UserId: b.UserId, PasswordSecretId: b.PasswordSecretId, RecoveryKeySecretId: b.RecoveryKeySecretId,
+	writeBot := func(id string, b hyperfluid.MatrixBotBody) *hyperfluid.MatrixBotDto {
+		bot := &hyperfluid.MatrixBotDto{ID: uuid.MustParse(id), Name: b.Name, Preset: b.Preset, HomeserverURL: b.HomeserverURL,
+			UserID: b.UserID, PasswordSecretID: b.PasswordSecretID, RecoveryKeySecretID: b.RecoveryKeySecretID,
 			AllowUnencryptedRooms: b.AllowUnencryptedRooms != nil && *b.AllowUnencryptedRooms,
-			Status:                console.MatrixBotStatusDto{Phase: console.MatrixBotPhasePending, Rooms: []console.MatrixBotRoomDto{}},
+			Status:                hyperfluid.MatrixBotStatusDto{Phase: hyperfluid.MatrixBotPhasePending, Rooms: []hyperfluid.MatrixBotRoomDto{}},
 			CreatedAt:             time.Now(), UpdatedAt: time.Now()}
 		f.bots[id] = bot
 		return bot
@@ -141,7 +141,7 @@ func newFakeAlerting(t *testing.T) (*fakeAlerting, *providerData) {
 		if code, v, ok := deny(); ok {
 			return code, v
 		}
-		return 200, writeBot(uuid.NewString(), decodeInto[console.MatrixBotBody](t, raw))
+		return 200, writeBot(uuid.NewString(), decodeInto[hyperfluid.MatrixBotBody](t, raw))
 	})
 	f.on("GET", `/alerting/matrix-bots/[^/]+`, func(p string, _ []byte) (int, any) {
 		if code, v, ok := deny(); ok {
@@ -157,14 +157,14 @@ func newFakeAlerting(t *testing.T) (*fakeAlerting, *providerData) {
 		if _, ok := f.bots[last(p)]; !ok {
 			return 404, map[string]string{"message": "no such bot"}
 		}
-		return 200, writeBot(last(p), decodeInto[console.MatrixBotBody](t, raw))
+		return 200, writeBot(last(p), decodeInto[hyperfluid.MatrixBotBody](t, raw))
 	})
 	f.on("DELETE", `/alerting/matrix-bots/[^/]+`, func(p string, _ []byte) (int, any) {
 		if _, ok := f.bots[last(p)]; !ok {
 			return 404, map[string]string{"message": "no such bot"}
 		}
 		for _, c := range f.channels {
-			if c.Matrix != nil && c.Matrix.BotId.String() == last(p) {
+			if c.Matrix != nil && c.Matrix.BotID.String() == last(p) {
 				return 409, map[string]string{"message": "the bot is used by channel " + c.Name}
 			}
 		}
@@ -176,15 +176,15 @@ func newFakeAlerting(t *testing.T) (*fakeAlerting, *providerData) {
 		if code, v, ok := deny(); ok {
 			return code, v
 		}
-		out := []console.AlertRuleDto{}
+		out := []hyperfluid.AlertRuleDto{}
 		for _, r := range f.rules {
 			out = append(out, *r)
 		}
 		return 200, out
 	})
-	writeRule := func(id string, b console.AlertRuleBody) *console.AlertRuleDto {
-		r := &console.AlertRuleDto{Id: uuid.MustParse(id), OrganizationId: f.org, ResourceKind: b.ResourceKind,
-			ResourceRef: b.ResourceRef, ResourceName: b.ResourceName, PanelId: b.PanelId, Comparator: b.Comparator,
+	writeRule := func(id string, b hyperfluid.AlertRuleBody) *hyperfluid.AlertRuleDto {
+		r := &hyperfluid.AlertRuleDto{ID: uuid.MustParse(id), OrganizationID: f.org, ResourceKind: b.ResourceKind,
+			ResourceRef: b.ResourceRef, ResourceName: b.ResourceName, PanelID: b.PanelID, Comparator: b.Comparator,
 			WarningValue: b.WarningValue, CriticalValue: b.CriticalValue, ForSeconds: 300,
 			Enabled: b.Enabled == nil || *b.Enabled, State: "ok", CreatedAt: time.Now(), UpdatedAt: time.Now()}
 		if b.ForSeconds != nil {
@@ -197,13 +197,13 @@ func newFakeAlerting(t *testing.T) (*fakeAlerting, *providerData) {
 		if code, v, ok := deny(); ok {
 			return code, v
 		}
-		return 200, writeRule(uuid.NewString(), decodeInto[console.AlertRuleBody](t, raw))
+		return 200, writeRule(uuid.NewString(), decodeInto[hyperfluid.AlertRuleBody](t, raw))
 	})
 	f.on("PUT", `/alerting/rules/[^/]+`, func(p string, raw []byte) (int, any) {
 		if _, ok := f.rules[last(p)]; !ok {
 			return 404, map[string]string{"message": "no such rule"}
 		}
-		return 200, writeRule(last(p), decodeInto[console.AlertRuleBody](t, raw))
+		return 200, writeRule(last(p), decodeInto[hyperfluid.AlertRuleBody](t, raw))
 	})
 	f.on("DELETE", `/alerting/rules/[^/]+`, func(p string, _ []byte) (int, any) {
 		delete(f.rules, last(p))
@@ -214,7 +214,7 @@ func newFakeAlerting(t *testing.T) (*fakeAlerting, *providerData) {
 		if code, v, ok := deny(); ok {
 			return code, v
 		}
-		out := []console.SignalThresholdsDto{}
+		out := []hyperfluid.SignalThresholdsDto{}
 		for _, th := range f.thresholds {
 			out = append(out, *th)
 		}
@@ -224,8 +224,8 @@ func newFakeAlerting(t *testing.T) (*fakeAlerting, *providerData) {
 		if code, v, ok := deny(); ok {
 			return code, v
 		}
-		b := decodeInto[console.SetThresholdsBody](t, raw)
-		th := &console.SignalThresholdsDto{Signal: last(p), WarningPct: b.WarningPct, CriticalPct: b.CriticalPct,
+		b := decodeInto[hyperfluid.SetThresholdsBody](t, raw)
+		th := &hyperfluid.SignalThresholdsDto{Signal: last(p), WarningPct: b.WarningPct, CriticalPct: b.CriticalPct,
 			WarningIsOverride: true, CriticalIsOverride: true}
 		f.thresholds[last(p)] = th
 		return 200, th
@@ -236,9 +236,9 @@ func newFakeAlerting(t *testing.T) (*fakeAlerting, *providerData) {
 	return f, pd
 }
 
-func (f *fakeAlerting) resetThreshold(signal string) *console.SignalThresholdsDto {
+func (f *fakeAlerting) resetThreshold(signal string) *hyperfluid.SignalThresholdsDto {
 	d := alertThresholdDefaults[signal]
-	th := &console.SignalThresholdsDto{Signal: signal, WarningPct: d[0], CriticalPct: d[1]}
+	th := &hyperfluid.SignalThresholdsDto{Signal: signal, WarningPct: d[0], CriticalPct: d[1]}
 	f.thresholds[signal] = th
 	return th
 }

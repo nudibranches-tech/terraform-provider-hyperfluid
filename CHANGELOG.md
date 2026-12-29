@@ -1,3 +1,14 @@
+## Unreleased
+
+BUG FIXES:
+
+* resource/hyperfluid_ai_api_key: changing or removing `max_llm_rpm` or `max_llm_tpm` works again on current platforms, which no longer have the route the provider called for it.
+
+NOTES:
+
+* The provider now calls the API through the [Hyperfluid Go SDK](https://github.com/nudibranches-tech/hyperfluid-sdks) instead of a client generated in this repository. No configuration or state changes.
+* This release needs platform 2.85.0 or later: an answer that lacks a property the current API requires is now an error. If an apply against an older platform fails while decoding the answer to a create, the object may exist without being in the state: import it or delete it before applying again.
+
 ## 0.14.0 (December 10, 2026)
 
 FEATURES:

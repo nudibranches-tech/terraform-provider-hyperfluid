@@ -26,8 +26,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 var (
@@ -271,13 +271,13 @@ func (r *nextflowResource) Create(ctx context.Context, req resource.CreateReques
 		return
 	}
 	var diags diag.Diagnostics
-	body := console.CreateNextflowCrdRequestBody{
+	body := hyperfluid.CreateNextflowCrdRequestBody{
 		Name:         plan.Name.ValueString(),
 		Description:  stringPtr(plan.Description),
 		RuntimeImage: stringPtr(plan.RuntimeImage),
 		Config:       stringPtr(plan.Config),
-		Tags:         strListPtr(ctx, plan.Tags, &diags),
-		Buckets:      strSetPtr(ctx, plan.Buckets, &diags),
+		Tags:         listValue(strListPtr(ctx, plan.Tags, &diags)),
+		Buckets:      listValue(strSetPtr(ctx, plan.Buckets, &diags)),
 		Egress:       nextflowEgressRequest(ctx, plan.Egress, &diags),
 		Head:         nextflowHeadRequest(ctx, plan.Head, &diags),
 		TaskQuota:    nextflowTaskQuotaRequest(ctx, plan.TaskQuota, &diags),
@@ -294,7 +294,7 @@ func (r *nextflowResource) Create(ctx context.Context, req resource.CreateReques
 		addGatedError(&resp.Diagnostics, "Failed to create Nextflow", featureNextflow, err)
 		return
 	}
-	id := created.Id.String()
+	id := created.ID.String()
 	// Saved before the wait, so a deployment that never becomes ready is
 	// still tracked and destroyed by the next apply.
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), id)...)
@@ -335,13 +335,13 @@ func (r *nextflowResource) Update(ctx context.Context, req resource.UpdateReques
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	body, nulls, diags := nextflowPatch(ctx, plan, state)
+	body, diags := nextflowPatch(ctx, plan, state)
 	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 	id := state.ID.ValueString()
-	if err := r.p.API.PatchNextflow(ctx, r.p.OrgID, id, body, nulls...); err != nil {
+	if err := r.p.API.PatchNextflow(ctx, r.p.OrgID, id, body); err != nil {
 		addGatedError(&resp.Diagnostics, "Failed to update Nextflow", featureNextflow, err)
 		return
 	}
@@ -383,7 +383,7 @@ func (r *nextflowResource) ImportState(ctx context.Context, req resource.ImportS
 // waitReady waits for the operator to observe the current spec and settle;
 // before it observes it, a previous `Ready` says nothing about this one.
 func (r *nextflowResource) waitReady(ctx context.Context, id string) error {
-	_, err := waitForReadyEvery(ctx, nextflowWaitTimeout, orDefaultInterval(r.interval), func() (*console.NextflowCrdResponse, bool, error) {
+	_, err := waitForReadyEvery(ctx, nextflowWaitTimeout, orDefaultInterval(r.interval), func() (*hyperfluid.NextflowCrdResponse, bool, error) {
 		crd, err := r.p.API.GetNextflowCrd(ctx, r.p.OrgID, id)
 		if err != nil {
 			return nil, false, err
@@ -415,7 +415,7 @@ func (r *nextflowResource) readInto(ctx context.Context, id string) (nextflowMod
 	var diags diag.Diagnostics
 	m := nextflowModel{
 		ID:                   types.StringValue(id),
-		Env:                  types.StringValue(nf.HarborId.String()),
+		Env:                  types.StringValue(nf.HarborID.String()),
 		Name:                 types.StringValue(nf.Name),
 		Description:          nullIfEmptyString(nf.Description),
 		Tags:                 nullIfEmptyList(ctx, nf.Tags, &diags),
@@ -439,51 +439,50 @@ func (r *nextflowResource) readInto(ctx context.Context, id string) (nextflowMod
 	return m, nil
 }
 
-// nextflowPatch builds the PATCH from what changed, and names the fields to
-// send as null. A removed block or value is cleared the way the API takes it:
-// an empty object, list or string, and null for scm. Storage cannot be cleared.
-func nextflowPatch(ctx context.Context, plan, state nextflowModel) (console.PatchNextflowCrdRequestBody, []string, diag.Diagnostics) {
+// nextflowPatch builds the PATCH from what changed. A removed block or value is
+// cleared the way the API takes it: an empty object, list or string, and null for
+// scm. Storage cannot be cleared.
+func nextflowPatch(ctx context.Context, plan, state nextflowModel) (hyperfluid.PatchNextflowCrdRequestBody, diag.Diagnostics) {
 	var (
 		diags diag.Diagnostics
-		body  console.PatchNextflowCrdRequestBody
-		nulls []string
+		body  hyperfluid.PatchNextflowCrdRequestBody
 	)
 	changed := func(p, s attr.Value) bool { return !p.IsUnknown() && !p.Equal(s) }
 	empty := ""
 	if changed(plan.Description, state.Description) {
-		body.Description = orElse(stringPtr(plan.Description), &empty)
+		body.Description = nullable(orElse(stringPtr(plan.Description), &empty))
 	}
 	if changed(plan.Tags, state.Tags) {
-		body.Tags = orElse(strListPtr(ctx, plan.Tags, &diags), &[]string{})
+		body.Tags = nullable(orElse(strListPtr(ctx, plan.Tags, &diags), &[]string{}))
 	}
 	if changed(plan.RuntimeImage, state.RuntimeImage) {
-		body.RuntimeImage = orElse(stringPtr(plan.RuntimeImage), &empty)
+		body.RuntimeImage = nullable(orElse(stringPtr(plan.RuntimeImage), &empty))
 	}
 	if changed(plan.Config, state.Config) {
-		body.Config = orElse(stringPtr(plan.Config), &empty)
+		body.Config = nullable(orElse(stringPtr(plan.Config), &empty))
 	}
 	if changed(plan.Buckets, state.Buckets) {
-		body.Buckets = orElse(strSetPtr(ctx, plan.Buckets, &diags), &[]string{})
+		body.Buckets = nullable(orElse(strSetPtr(ctx, plan.Buckets, &diags), &[]string{}))
 	}
 	if changed(plan.Egress, state.Egress) {
-		body.Egress = orElse(nextflowEgressRequest(ctx, plan.Egress, &diags), &console.NextflowEgressRequest{})
+		body.Egress = nullable(orElse(nextflowEgressRequest(ctx, plan.Egress, &diags), &hyperfluid.NextflowEgressRequest{}))
 	}
 	if changed(plan.Head, state.Head) {
-		body.Head = orElse(nextflowHeadRequest(ctx, plan.Head, &diags), &console.NextflowHeadRequest{})
+		body.Head = nullable(orElse(nextflowHeadRequest(ctx, plan.Head, &diags), &hyperfluid.NextflowHeadRequest{}))
 	}
 	if changed(plan.TaskQuota, state.TaskQuota) {
-		body.TaskQuota = orElse(nextflowTaskQuotaRequest(ctx, plan.TaskQuota, &diags), &console.NextflowTaskQuotaRequest{})
+		body.TaskQuota = nullable(orElse(nextflowTaskQuotaRequest(ctx, plan.TaskQuota, &diags), &hyperfluid.NextflowTaskQuotaRequest{}))
 	}
 	if changed(plan.Storage, state.Storage) && !plan.Storage.IsNull() {
-		body.Storage = nextflowStorageRequest(ctx, plan.Storage, &diags)
+		body.Storage = nullable(nextflowStorageRequest(ctx, plan.Storage, &diags))
 	}
 	if changed(plan.Scm, state.Scm) {
-		body.Scm = nextflowScmRequest(ctx, plan.Scm, &diags)
+		body.Scm = nullable(nextflowScmRequest(ctx, plan.Scm, &diags))
 		if body.Scm == nil {
-			nulls = append(nulls, "scm")
+			body.Scm = hyperfluid.ExplicitNull[hyperfluid.NextflowScmRequest]()
 		}
 	}
-	return body, nulls, diags
+	return body, diags
 }
 
 // ── request builders (nil for a null or unknown value) ─────────────────────
@@ -498,45 +497,45 @@ func objectAsModel[T any](ctx context.Context, obj types.Object, diags *diag.Dia
 	return m, !d.HasError()
 }
 
-func nextflowEgressRequest(ctx context.Context, obj types.Object, diags *diag.Diagnostics) *console.NextflowEgressRequest {
+func nextflowEgressRequest(ctx context.Context, obj types.Object, diags *diag.Diagnostics) *hyperfluid.NextflowEgressRequest {
 	m, ok := objectAsModel[nextflowEgressModel](ctx, obj, diags)
 	if !ok {
 		return nil
 	}
-	return &console.NextflowEgressRequest{Fqdns: strSetPtr(ctx, m.Fqdns, diags), Allowlists: strSetPtr(ctx, m.Allowlists, diags)}
+	return &hyperfluid.NextflowEgressRequest{Fqdns: listValue(strSetPtr(ctx, m.Fqdns, diags)), Allowlists: listValue(strSetPtr(ctx, m.Allowlists, diags))}
 }
 
-func nextflowHeadRequest(ctx context.Context, obj types.Object, diags *diag.Diagnostics) *console.NextflowHeadRequest {
+func nextflowHeadRequest(ctx context.Context, obj types.Object, diags *diag.Diagnostics) *hyperfluid.NextflowHeadRequest {
 	m, ok := objectAsModel[nextflowHeadModel](ctx, obj, diags)
 	if !ok {
 		return nil
 	}
-	return &console.NextflowHeadRequest{Cpu: stringPtr(m.CPU), Memory: stringPtr(m.Memory)}
+	return &hyperfluid.NextflowHeadRequest{CPU: stringPtr(m.CPU), Memory: stringPtr(m.Memory)}
 }
 
-func nextflowTaskQuotaRequest(ctx context.Context, obj types.Object, diags *diag.Diagnostics) *console.NextflowTaskQuotaRequest {
+func nextflowTaskQuotaRequest(ctx context.Context, obj types.Object, diags *diag.Diagnostics) *hyperfluid.NextflowTaskQuotaRequest {
 	m, ok := objectAsModel[nextflowTaskQuotaModel](ctx, obj, diags)
 	if !ok {
 		return nil
 	}
-	return &console.NextflowTaskQuotaRequest{Cpu: stringPtr(m.CPU), Memory: stringPtr(m.Memory), MaxPods: int32PtrFromInt64(m.MaxPods)}
+	return &hyperfluid.NextflowTaskQuotaRequest{CPU: stringPtr(m.CPU), Memory: stringPtr(m.Memory), MaxPods: int32PtrFromInt64(m.MaxPods)}
 }
 
-func nextflowStorageRequest(ctx context.Context, obj types.Object, diags *diag.Diagnostics) *console.NextflowStorageRequest {
+func nextflowStorageRequest(ctx context.Context, obj types.Object, diags *diag.Diagnostics) *hyperfluid.NextflowStorageRequest {
 	m, ok := objectAsModel[nextflowStorageModel](ctx, obj, diags)
 	if !ok {
 		return nil
 	}
-	return &console.NextflowStorageRequest{Size: stringPtr(m.Size), StorageClassName: stringPtr(m.StorageClassName)}
+	return &hyperfluid.NextflowStorageRequest{Size: stringPtr(m.Size), StorageClassName: stringPtr(m.StorageClassName)}
 }
 
-func nextflowScmRequest(ctx context.Context, obj types.Object, diags *diag.Diagnostics) *console.NextflowScmRequest {
+func nextflowScmRequest(ctx context.Context, obj types.Object, diags *diag.Diagnostics) *hyperfluid.NextflowScmRequest {
 	m, ok := objectAsModel[nextflowScmModel](ctx, obj, diags)
 	if !ok {
 		return nil
 	}
-	return &console.NextflowScmRequest{
-		Platform:    console.NextflowScmPlatform(m.Platform.ValueString()),
+	return &hyperfluid.NextflowScmRequest{
+		Platform:    hyperfluid.NextflowScmPlatform(m.Platform.ValueString()),
 		TokenSecret: m.TokenSecret.ValueString(),
 		Server:      stringPtr(m.Server),
 		User:        stringPtr(m.User),
@@ -545,34 +544,34 @@ func nextflowScmRequest(ctx context.Context, obj types.Object, diags *diag.Diagn
 
 // ── read mappers (an absent or empty block reads back null) ────────────────
 
-func nextflowEgressObject(ctx context.Context, e *console.NextflowEgressRequest, diags *diag.Diagnostics) types.Object {
+func nextflowEgressObject(ctx context.Context, e *hyperfluid.NextflowEgressRequest, diags *diag.Diagnostics) types.Object {
 	if e == nil {
 		return types.ObjectNull(nextflowEgressType.AttrTypes)
 	}
-	m := nextflowEgressModel{Fqdns: nullIfEmptySet(ctx, derefStrings(e.Fqdns), diags), Allowlists: nullIfEmptySet(ctx, derefStrings(e.Allowlists), diags)}
+	m := nextflowEgressModel{Fqdns: nullIfEmptySet(ctx, derefStrings(listPtr(e.Fqdns)), diags), Allowlists: nullIfEmptySet(ctx, derefStrings(listPtr(e.Allowlists)), diags)}
 	if m.Fqdns.IsNull() && m.Allowlists.IsNull() {
 		return types.ObjectNull(nextflowEgressType.AttrTypes)
 	}
 	return objectFromModel(ctx, nextflowEgressType, m, diags)
 }
 
-func nextflowHeadObject(ctx context.Context, h *console.NextflowHeadRequest, diags *diag.Diagnostics) types.Object {
-	if h == nil || (h.Cpu == nil && h.Memory == nil) {
+func nextflowHeadObject(ctx context.Context, h *hyperfluid.NextflowHeadRequest, diags *diag.Diagnostics) types.Object {
+	if h == nil || (h.CPU == nil && h.Memory == nil) {
 		return types.ObjectNull(nextflowHeadType.AttrTypes)
 	}
-	return objectFromModel(ctx, nextflowHeadType, nextflowHeadModel{CPU: optString(h.Cpu), Memory: optString(h.Memory)}, diags)
+	return objectFromModel(ctx, nextflowHeadType, nextflowHeadModel{CPU: optString(h.CPU), Memory: optString(h.Memory)}, diags)
 }
 
-func nextflowTaskQuotaObject(ctx context.Context, q *console.NextflowTaskQuotaRequest, diags *diag.Diagnostics) types.Object {
-	if q == nil || (q.Cpu == nil && q.Memory == nil && q.MaxPods == nil) {
+func nextflowTaskQuotaObject(ctx context.Context, q *hyperfluid.NextflowTaskQuotaRequest, diags *diag.Diagnostics) types.Object {
+	if q == nil || (q.CPU == nil && q.Memory == nil && q.MaxPods == nil) {
 		return types.ObjectNull(nextflowTaskQuotaType.AttrTypes)
 	}
 	return objectFromModel(ctx, nextflowTaskQuotaType, nextflowTaskQuotaModel{
-		CPU: optString(q.Cpu), Memory: optString(q.Memory), MaxPods: optInt64FromInt32(q.MaxPods),
+		CPU: optString(q.CPU), Memory: optString(q.Memory), MaxPods: optInt64FromInt32(q.MaxPods),
 	}, diags)
 }
 
-func nextflowStorageObject(ctx context.Context, s *console.NextflowStorageRequest, diags *diag.Diagnostics) types.Object {
+func nextflowStorageObject(ctx context.Context, s *hyperfluid.NextflowStorageRequest, diags *diag.Diagnostics) types.Object {
 	if s == nil || (s.Size == nil && s.StorageClassName == nil) {
 		return types.ObjectNull(nextflowStorageType.AttrTypes)
 	}
@@ -581,7 +580,7 @@ func nextflowStorageObject(ctx context.Context, s *console.NextflowStorageReques
 	}, diags)
 }
 
-func nextflowScmObject(ctx context.Context, s *console.NextflowScmRequest, diags *diag.Diagnostics) types.Object {
+func nextflowScmObject(ctx context.Context, s *hyperfluid.NextflowScmRequest, diags *diag.Diagnostics) types.Object {
 	if s == nil {
 		return types.ObjectNull(nextflowScmType.AttrTypes)
 	}

@@ -10,20 +10,20 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
-func newFakeOrgUsers(t *testing.T, users ...console.UserWithRoles) *providerData {
+func newFakeOrgUsers(t *testing.T, users ...hyperfluid.UserWithRoles) *providerData {
 	t.Helper()
 	f, p := newFakeAPI(t)
 	f.on("GET", `/organizations/`+f.org.String()+`/users`, func(string, []byte) (int, any) { return 200, users })
 	return p
 }
 
-func orgUser(email string, roles ...string) console.UserWithRoles {
-	u := console.UserWithRoles{Id: uuid.New(), Email: email, FirstName: "Alice", LastName: "Martin", Roles: []console.Role{}}
+func orgUser(email string, roles ...string) hyperfluid.UserWithRoles {
+	u := hyperfluid.UserWithRoles{ID: uuid.New(), Email: email, FirstName: "Alice", LastName: "Martin", Roles: []hyperfluid.Role{}}
 	for _, name := range roles {
-		u.Roles = append(u.Roles, console.Role{Id: uuid.New(), Name: name})
+		u.Roles = append(u.Roles, hyperfluid.Role{ID: uuid.New(), Name: name})
 	}
 	return u
 }
@@ -39,10 +39,10 @@ func TestUserDataSourceMatch(t *testing.T) {
 
 	got, d := readUser(t, p, "alice@example.com")
 	mustSucceed(t, d)
-	if got.ID.ValueString() != alice.Id.String() || got.FirstName.ValueString() != "Alice" || got.LastName.ValueString() != "Martin" {
+	if got.ID.ValueString() != alice.ID.String() || got.FirstName.ValueString() != "Alice" || got.LastName.ValueString() != "Martin" {
 		t.Errorf("user = %+v", got)
 	}
-	if len(got.Roles) != 2 || got.Roles[0].Name.ValueString() != "editor" || got.Roles[1].ID.ValueString() != alice.Roles[1].Id.String() {
+	if len(got.Roles) != 2 || got.Roles[0].Name.ValueString() != "editor" || got.Roles[1].ID.ValueString() != alice.Roles[1].ID.String() {
 		t.Errorf("roles = %+v", got.Roles)
 	}
 	if got.Email.ValueString() != "alice@example.com" {
@@ -56,8 +56,8 @@ func TestUserDataSourceMatchIgnoresCaseAndSpaces(t *testing.T) {
 
 	got, d := readUser(t, p, "  alice@EXAMPLE.com ")
 	mustSucceed(t, d)
-	if got.ID.ValueString() != alice.Id.String() {
-		t.Errorf("id = %s, want %s", got.ID, alice.Id)
+	if got.ID.ValueString() != alice.ID.String() {
+		t.Errorf("id = %s, want %s", got.ID, alice.ID)
 	}
 	if got.Roles == nil {
 		t.Error("a user without roles must report an empty list, not null")

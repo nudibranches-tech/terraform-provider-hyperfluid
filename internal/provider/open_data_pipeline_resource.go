@@ -26,8 +26,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 var (
@@ -201,7 +201,7 @@ func (r *openDataPipelineResource) Create(ctx context.Context, req resource.Crea
 		resp.Diagnostics.AddError("Failed to create open data pipeline", err.Error())
 		return
 	}
-	id := created.Id.String()
+	id := created.ID.String()
 	state, err := r.readInto(ctx, id, plan)
 	if err != nil {
 		resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), id)...)
@@ -247,7 +247,7 @@ func (r *openDataPipelineResource) ModifyPlan(ctx context.Context, req resource.
 
 // unknownConnector refuses a slug the connector catalogue does not list,
 // naming the ones it does.
-func unknownConnector(slug string, connectors []console.ConnectorDescriptorResponse) error {
+func unknownConnector(slug string, connectors []hyperfluid.ConnectorDescriptorResponse) error {
 	slugs := make([]string, 0, len(connectors))
 	for _, c := range connectors {
 		if c.Slug == slug {
@@ -295,9 +295,9 @@ func (r *openDataPipelineResource) Update(ctx context.Context, req resource.Upda
 	}
 	// Both fields state the value to end up with, so both are always sent.
 	if !suspended.Equal(state.Suspended) || !plan.MaxDurationMinutes.Equal(state.MaxDurationMinutes) {
-		err := r.p.API.UpdatePipeline(ctx, r.p.OrgID, id, console.UpdatePipelineRequest{
+		err := r.p.API.UpdatePipeline(ctx, r.p.OrgID, id, hyperfluid.UpdatePipelineRequest{
 			Suspend:            suspended.ValueBool(),
-			MaxDurationMinutes: int32PtrFromInt64(plan.MaxDurationMinutes),
+			MaxDurationMinutes: nullable(int32PtrFromInt64(plan.MaxDurationMinutes)),
 		})
 		if err != nil {
 			resp.Diagnostics.AddError("Failed to update open data pipeline", err.Error())
@@ -354,7 +354,7 @@ func (r *openDataPipelineResource) readInto(ctx context.Context, id string, keep
 	}
 	return openDataPipelineModel{
 		ID:                 types.StringValue(id),
-		Env:                types.StringValue(p.HarborId.String()),
+		Env:                types.StringValue(p.HarborID.String()),
 		Name:               types.StringValue(p.Name),
 		ConnectorSlug:      keep.ConnectorSlug,
 		Params:             keep.Params,
@@ -387,11 +387,11 @@ const (
 // is a fragile contract: a label renamed in the console leaves the attribute
 // null, and the first apply then adopts it from the configuration, as before
 // this recovery existed. Only the type and the step are required.
-func recoverConnectorIngest(p *console.PipelineDetailResponse, keep openDataPipelineModel) (openDataPipelineModel, error) {
+func recoverConnectorIngest(p *hyperfluid.PipelineDetailResponse, keep openDataPipelineModel) (openDataPipelineModel, error) {
 	if p.Type != openDataPipelineType {
-		return keep, fmt.Errorf("pipeline %s is a %s pipeline, not an open data connector pipeline: manage it with hyperfluid_pipeline", p.Id, p.Type)
+		return keep, fmt.Errorf("pipeline %s is a %s pipeline, not an open data connector pipeline: manage it with hyperfluid_pipeline", p.ID, p.Type)
 	}
-	var group *console.PipelineDetailGroup
+	var group *hyperfluid.PipelineDetailGroup
 	for i := range p.Groups {
 		g := &p.Groups[i]
 		if g.Title == connectorIngestGroupTitle || (g.StepType != nil && strings.HasSuffix(*g.StepType, connectorIngestStepSuffix)) {
@@ -401,7 +401,7 @@ func recoverConnectorIngest(p *console.PipelineDetailResponse, keep openDataPipe
 	}
 	if group == nil {
 		return keep, fmt.Errorf("pipeline %s is an open data pipeline without a connector ingest step "+
-			"(a catalogue dataset pipeline): manage it with hyperfluid_pipeline", p.Id)
+			"(a catalogue dataset pipeline): manage it with hyperfluid_pipeline", p.ID)
 	}
 	for _, f := range group.Fields {
 		switch f.Label {
@@ -418,7 +418,7 @@ func recoverConnectorIngest(p *console.PipelineDetailResponse, keep openDataPipe
 		}
 	}
 	if keep.ConnectorSlug.IsNull() {
-		return keep, fmt.Errorf("pipeline %s: its connector ingest step names no connector", p.Id)
+		return keep, fmt.Errorf("pipeline %s: its connector ingest step names no connector", p.ID)
 	}
 	return keep, nil
 }
@@ -426,11 +426,10 @@ func recoverConnectorIngest(p *console.PipelineDetailResponse, keep openDataPipe
 // recoverDestination takes the data container, schema and table from the
 // resolved table reference, or schema and table from the `catalog.schema.table`
 // text when the console could not resolve the catalog.
-func recoverDestination(f console.PipelineDetailField, keep *openDataPipelineModel) {
+func recoverDestination(f hyperfluid.PipelineDetailField, keep *openDataPipelineModel) {
 	if f.Reference != nil {
-		if ref, err := f.Reference.AsPipelineFieldReference2(); err == nil &&
-			ref.Kind == console.PipelineFieldReference2KindTable && ref.DataContainerId != uuid.Nil {
-			keep.DataContainerID = types.StringValue(ref.DataContainerId.String())
+		if ref := f.Reference.Table; ref != nil && ref.DataContainerID != uuid.Nil {
+			keep.DataContainerID = types.StringValue(ref.DataContainerID.String())
 			keep.SchemaName = types.StringValue(ref.Schema)
 			keep.TableName = types.StringValue(ref.Table)
 			return
@@ -444,11 +443,17 @@ func recoverDestination(f console.PipelineDetailField, keep *openDataPipelineMod
 
 // openDataPipelineBody assembles the create request. Optional settings left
 // out stay absent, so the platform resolves them.
-func openDataPipelineBody(m openDataPipelineModel, orgID, orgSlug string) (console.CreateConnectorIngestRequest, error) {
-	var out console.CreateConnectorIngestRequest
-	params, err := decodeJSONObject(m.Params.ValueString())
+func openDataPipelineBody(m openDataPipelineModel, orgID, orgSlug string) (hyperfluid.CreateConnectorIngestRequest, error) {
+	var out hyperfluid.CreateConnectorIngestRequest
+	decoded, err := decodeJSONObject(m.Params.ValueString())
 	if err != nil {
 		return out, fmt.Errorf("params: %w", err)
+	}
+	params := make(map[string]json.RawMessage, len(decoded))
+	for name, value := range decoded {
+		if params[name], err = json.Marshal(value); err != nil {
+			return out, fmt.Errorf("params: %w", err)
+		}
 	}
 	org, err := uuid.Parse(orgID)
 	if err != nil {
@@ -462,11 +467,11 @@ func openDataPipelineBody(m openDataPipelineModel, orgID, orgSlug string) (conso
 	if err != nil {
 		return out, fmt.Errorf("data_container_id: %w", err)
 	}
-	meta := console.PipelineMetadata{
+	meta := hyperfluid.PipelineMetadata{
 		Name:               m.Name.ValueString(),
-		OrganizationId:     org,
+		OrganizationID:     org,
 		OrganizationSlug:   orgSlug,
-		HarborId:           harbor,
+		HarborID:           harbor,
 		Schedule:           stringPtr(m.Schedule),
 		MaxDurationMinutes: int32PtrFromInt64(m.MaxDurationMinutes),
 	}
@@ -474,11 +479,11 @@ func openDataPipelineBody(m openDataPipelineModel, orgID, orgSlug string) (conso
 		enabled := !*b
 		meta.Enabled = &enabled
 	}
-	return console.CreateConnectorIngestRequest{
+	return hyperfluid.CreateConnectorIngestRequest{
 		Pipeline:        meta,
 		ConnectorSlug:   m.ConnectorSlug.ValueString(),
 		Params:          params,
-		DataContainerId: container,
+		DataContainerID: container,
 		SchemaName:      m.SchemaName.ValueString(),
 		TableName:       m.TableName.ValueString(),
 	}, nil

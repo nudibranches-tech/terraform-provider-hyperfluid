@@ -10,7 +10,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // ErrGuestNotReady is a refused guest user: the virtual machine is not running,
@@ -19,7 +19,7 @@ var ErrGuestNotReady = errors.New("hyperfluid: the virtual machine cannot take g
 
 // ── Virtual machine ────────────────────────────────────────────────────────
 
-func (c *Client) CreateVirtualMachine(ctx context.Context, orgID, harborID string, body console.CreateVirtualMachineCrdRequestBody) (*console.VirtualMachineResponse, error) {
+func (c *Client) CreateVirtualMachine(ctx context.Context, orgID, harborID string, body hyperfluid.CreateVirtualMachineCrdRequestBody) (*hyperfluid.VirtualMachineResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -28,20 +28,14 @@ func (c *Client) CreateVirtualMachine(ctx context.Context, orgID, harborID strin
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.CreateVirtualMachineCrdWithResponse(ctx, org, harbor, body)
+	out, err := c.api.VirtualMachines().CreateCrd(ctx, org, harbor, body)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("create virtual machine", err)
 	}
-	if err := statusErr("create virtual machine", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON201 == nil {
-		return nil, fmt.Errorf("hyperfluid: create virtual machine: empty response")
-	}
-	return resp.JSON201, nil
+	return out, nil
 }
 
-func (c *Client) GetVirtualMachine(ctx context.Context, orgID, vmID string) (*console.VirtualMachineResponse, error) {
+func (c *Client) GetVirtualMachine(ctx context.Context, orgID, vmID string) (*hyperfluid.VirtualMachineResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -50,22 +44,16 @@ func (c *Client) GetVirtualMachine(ctx context.Context, orgID, vmID string) (*co
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.GetVirtualMachineWithResponse(ctx, org, id)
+	out, err := c.api.VirtualMachines().Retrieve(ctx, org, id)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("get virtual machine", err)
 	}
-	if err := statusErr("get virtual machine", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: get virtual machine: empty response")
-	}
-	return resp.JSON200, nil
+	return out, nil
 }
 
 // FindVirtualMachine resolves a virtual machine by name within an environment,
 // or ErrNotFound.
-func (c *Client) FindVirtualMachine(ctx context.Context, orgID, harborID, name string) (*console.VirtualMachineResponse, error) {
+func (c *Client) FindVirtualMachine(ctx context.Context, orgID, harborID, name string) (*hyperfluid.VirtualMachineResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -76,20 +64,14 @@ func (c *Client) FindVirtualMachine(ctx context.Context, orgID, harborID, name s
 	}
 	// The search is a substring match, so the exact name is picked from the page.
 	limit := int64(200)
-	resp, err := c.api.ListVirtualMachinesWithResponse(ctx, org, harbor, &console.ListVirtualMachinesParams{Search: &name, Limit: &limit})
+	out, err := c.api.VirtualMachines().List(ctx, org, harbor, &hyperfluid.VirtualMachinesListOptions{Search: &name, Limit: &limit})
 	if err != nil {
-		return nil, err
+		return nil, apiErr("list virtual machines", err)
 	}
-	if err := statusErr("list virtual machines", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, ErrNotFound
-	}
-	return findByName(resp.JSON200.Data, name, func(vm *console.VirtualMachineResponse) string { return vm.Name })
+	return findByName(out.Data, name, func(vm *hyperfluid.VirtualMachineResponse) string { return vm.Name })
 }
 
-func (c *Client) PatchVirtualMachine(ctx context.Context, orgID, vmID string, body console.PatchVirtualMachineCrdRequestBody) error {
+func (c *Client) PatchVirtualMachine(ctx context.Context, orgID, vmID string, body hyperfluid.PatchVirtualMachineCrdRequestBody) error {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return err
@@ -98,11 +80,8 @@ func (c *Client) PatchVirtualMachine(ctx context.Context, orgID, vmID string, bo
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.PatchVirtualMachineCrdWithResponse(ctx, org, id, body)
-	if err != nil {
-		return err
-	}
-	return statusErr("patch virtual machine", resp.StatusCode(), resp.Body)
+	err = c.api.VirtualMachines().UpdateCrd(ctx, org, id, body)
+	return apiErr("patch virtual machine", err)
 }
 
 func (c *Client) DeleteVirtualMachine(ctx context.Context, orgID, vmID string) error {
@@ -114,18 +93,12 @@ func (c *Client) DeleteVirtualMachine(ctx context.Context, orgID, vmID string) e
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.DeleteVirtualMachineCrdWithResponse(ctx, org, id)
-	if err != nil {
-		return err
-	}
-	if resp.StatusCode() == http.StatusNotFound {
-		return nil
-	}
-	return statusErr("delete virtual machine", resp.StatusCode(), resp.Body)
+	err = c.api.VirtualMachines().DeleteCrd(ctx, org, id)
+	return ignoreNotFound(apiErr("delete virtual machine", err))
 }
 
 // GetVirtualMachineImageCatalog lists the images an environment can boot.
-func (c *Client) GetVirtualMachineImageCatalog(ctx context.Context, orgID, harborID string) (*console.VirtualMachineImageCatalog, error) {
+func (c *Client) GetVirtualMachineImageCatalog(ctx context.Context, orgID, harborID string) (*hyperfluid.VirtualMachineImageCatalog, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -134,24 +107,18 @@ func (c *Client) GetVirtualMachineImageCatalog(ctx context.Context, orgID, harbo
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.GetVirtualMachineImageCatalogWithResponse(ctx, org, harbor)
+	out, err := c.api.VirtualMachines().RetrieveImageCatalog(ctx, org, harbor)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("get virtual machine image catalog", err)
 	}
-	if err := statusErr("get virtual machine image catalog", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: get virtual machine image catalog: empty response")
-	}
-	return resp.JSON200, nil
+	return out, nil
 }
 
 // ── Virtual machine guest user ─────────────────────────────────────────────
 
 // CreateVirtualMachineUser wraps a refusal for a guest that is not up yet in
 // ErrGuestNotReady, so the caller can wait for it.
-func (c *Client) CreateVirtualMachineUser(ctx context.Context, orgID, vmID string, body console.CreateVirtualMachineUserCrdRequestBody) (*console.VirtualMachineUserResponse, error) {
+func (c *Client) CreateVirtualMachineUser(ctx context.Context, orgID, vmID string, body hyperfluid.CreateVirtualMachineUserCrdRequestBody) (*hyperfluid.VirtualMachineUserResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -160,23 +127,17 @@ func (c *Client) CreateVirtualMachineUser(ctx context.Context, orgID, vmID strin
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.CreateVirtualMachineUserCrdWithResponse(ctx, org, vm, body)
+	out, err := c.api.VirtualMachineUsers().CreateCrd(ctx, org, vm, body)
+	if status, answered := answer(err); status == http.StatusConflict && bytes.Contains(answered, []byte("guest users")) {
+		return nil, fmt.Errorf("%w: %s", ErrGuestNotReady, bytes.TrimSpace(answered))
+	}
 	if err != nil {
-		return nil, err
+		return nil, apiErr("create virtual machine user", err)
 	}
-	if resp.StatusCode() == http.StatusConflict && bytes.Contains(resp.Body, []byte("guest users")) {
-		return nil, fmt.Errorf("%w: %s", ErrGuestNotReady, bytes.TrimSpace(resp.Body))
-	}
-	if err := statusErr("create virtual machine user", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON201 == nil {
-		return nil, fmt.Errorf("hyperfluid: create virtual machine user: empty response")
-	}
-	return resp.JSON201, nil
+	return out, nil
 }
 
-func (c *Client) GetVirtualMachineUser(ctx context.Context, orgID, vmID, userID string) (*console.VirtualMachineUserResponse, error) {
+func (c *Client) GetVirtualMachineUser(ctx context.Context, orgID, vmID, userID string) (*hyperfluid.VirtualMachineUserResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -189,17 +150,11 @@ func (c *Client) GetVirtualMachineUser(ctx context.Context, orgID, vmID, userID 
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.GetVirtualMachineUserWithResponse(ctx, org, vm, user)
+	out, err := c.api.VirtualMachineUsers().RetrieveOrganizationVirtualMachineUser(ctx, org, vm, user)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("get virtual machine user", err)
 	}
-	if err := statusErr("get virtual machine user", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: get virtual machine user: empty response")
-	}
-	return resp.JSON200, nil
+	return out, nil
 }
 
 func (c *Client) DeleteVirtualMachineUser(ctx context.Context, orgID, vmID, userID string) error {
@@ -215,12 +170,6 @@ func (c *Client) DeleteVirtualMachineUser(ctx context.Context, orgID, vmID, user
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.DeleteVirtualMachineUserCrdWithResponse(ctx, org, vm, user)
-	if err != nil {
-		return err
-	}
-	if resp.StatusCode() == http.StatusNotFound {
-		return nil
-	}
-	return statusErr("delete virtual machine user", resp.StatusCode(), resp.Body)
+	err = c.api.VirtualMachineUsers().DeleteOrganizationVirtualMachineUserCrd(ctx, org, vm, user)
+	return ignoreNotFound(apiErr("delete virtual machine user", err))
 }

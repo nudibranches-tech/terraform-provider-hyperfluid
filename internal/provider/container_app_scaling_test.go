@@ -153,7 +153,7 @@ func TestContainerAppTierAppHasNoCustomResources(t *testing.T) {
 	created, d := h.create(plan)
 	noErrors(t, d)
 	cpu, mem := int64(1000), int64(1024*1024*1024)
-	h.f.spec.EntitlementCpuMillis, h.f.spec.MemoryRequestBytes = &cpu, &mem
+	h.f.spec.EntitlementCPUMillis, h.f.spec.MemoryRequestBytes = &cpu, &mem
 
 	got, err := h.r.readState(t.Context(), created.ID.ValueString(), created)
 	if err != nil {

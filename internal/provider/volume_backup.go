@@ -20,8 +20,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 // volume_backup.go — the two settings several resources share: the
@@ -80,7 +80,7 @@ func volumeBackupDataSourceAttribute(what string) dsschema.SingleNestedAttribute
 
 // volumeBackupInput converts a planned `volume_backup` into the API input, nil
 // when it is null or unknown.
-func volumeBackupInput(ctx context.Context, obj types.Object) (*console.VolumeBackupInput, diag.Diagnostics) {
+func volumeBackupInput(ctx context.Context, obj types.Object) (*hyperfluid.VolumeBackupInput, diag.Diagnostics) {
 	if obj.IsNull() || obj.IsUnknown() {
 		return nil, nil
 	}
@@ -89,7 +89,7 @@ func volumeBackupInput(ctx context.Context, obj types.Object) (*console.VolumeBa
 	if d.HasError() {
 		return nil, d
 	}
-	in := &console.VolumeBackupInput{Enabled: m.Enabled.ValueBool()}
+	in := &hyperfluid.VolumeBackupInput{Enabled: m.Enabled.ValueBool()}
 	if !m.BackupTargetID.IsNull() && !m.BackupTargetID.IsUnknown() {
 		id, err := uuid.Parse(m.BackupTargetID.ValueString())
 		if err != nil {
@@ -97,7 +97,7 @@ func volumeBackupInput(ctx context.Context, obj types.Object) (*console.VolumeBa
 				"must be a UUID: "+err.Error())
 			return nil, d
 		}
-		in.BackupTargetId = &id
+		in.BackupTargetID = &id
 	}
 	return in, d
 }
@@ -105,7 +105,7 @@ func volumeBackupInput(ctx context.Context, obj types.Object) (*console.VolumeBa
 // volumeBackupChange is the `volume_backup` to send on an update: the planned
 // choice when it differs from state, nil otherwise. The API replaces the whole
 // choice, and leaves it alone when the field is absent.
-func volumeBackupChange(ctx context.Context, plan, state types.Object) (*console.VolumeBackupInput, diag.Diagnostics) {
+func volumeBackupChange(ctx context.Context, plan, state types.Object) (*hyperfluid.VolumeBackupInput, diag.Diagnostics) {
 	if plan.IsUnknown() || plan.IsNull() || plan.Equal(state) {
 		return nil, nil
 	}

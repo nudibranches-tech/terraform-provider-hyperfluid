@@ -11,7 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // fakeComputeDock serves one dock, created by the first POST. The console
@@ -19,8 +19,8 @@ import (
 // Provisioning once before it runs.
 type fakeComputeDock struct {
 	*fakeAPI
-	dock     console.ComputeDockResponse
-	spec     console.ComputeDockCrdSpecResponse
+	dock     hyperfluid.ComputeDockResponse
+	spec     hyperfluid.ComputeDockCrdSpecResponse
 	polls    int
 	gone     bool
 	orphaned []string
@@ -28,9 +28,9 @@ type fakeComputeDock struct {
 }
 
 // backup replaces the dock's backup choice; an absent one changes nothing.
-func (fd *fakeComputeDock) backup(in *console.VolumeBackupInput) {
+func (fd *fakeComputeDock) backup(in *hyperfluid.VolumeBackupInput) {
 	if in != nil {
-		fd.spec.VolumeBackupEnabled, fd.spec.VolumeBackupTarget = in.Enabled, fd.targets.slugOf(in.BackupTargetId)
+		fd.spec.VolumeBackupEnabled, fd.spec.VolumeBackupTarget = in.Enabled, fd.targets.slugOf(in.BackupTargetID)
 	}
 }
 
@@ -44,10 +44,10 @@ func newFakeComputeDock(t *testing.T) (*fakeComputeDock, *computeDockResource) {
 		}
 		return *p
 	}
-	partitions := func(in []console.PartitionInput) []console.ComputeDockCrdPartition {
-		out := make([]console.ComputeDockCrdPartition, 0, len(in))
+	partitions := func(in []hyperfluid.PartitionInput) []hyperfluid.ComputeDockCrdPartition {
+		out := make([]hyperfluid.ComputeDockCrdPartition, 0, len(in))
 		for _, p := range in {
-			cp := console.ComputeDockCrdPartition{Name: p.Name, Cpu: or(p.Cpu, "2"), Memory: or(p.Memory, "4Gi"), Gpu: p.Gpu, WalltimeMax: p.WalltimeMax, NodeMax: 4}
+			cp := hyperfluid.ComputeDockCrdPartition{Name: p.Name, CPU: or(p.CPU, "2"), Memory: or(p.Memory, "4Gi"), Gpu: p.Gpu, WalltimeMax: p.WalltimeMax, NodeMax: 4}
 			if p.NodeMax != nil {
 				cp.NodeMax = *p.NodeMax
 			}
@@ -62,14 +62,14 @@ func newFakeComputeDock(t *testing.T) (*fakeComputeDock, *computeDockResource) {
 		return out
 	}
 	f.on("POST", `/harbors/[^/]+/compute-docks/crd`, func(_ string, raw []byte) (int, any) {
-		req := decodeInto[console.CreateComputeDockCrdRequestBody](t, raw)
+		req := decodeInto[hyperfluid.CreateComputeDockCrdRequestBody](t, raw)
 		running := "Provisioning"
-		fd.dock = console.ComputeDockResponse{
-			Id: uuid.New(), HarborId: f.env, OrganizationId: f.org, Name: req.Name, Slug: req.Name, Engine: "slurm",
-			Enabled: true, Phase: &running, Tags: derefStrings(req.Tags), CreatedAt: time.Now(), UpdatedAt: time.Now(),
+		fd.dock = hyperfluid.ComputeDockResponse{
+			ID: uuid.New(), HarborID: f.env, OrganizationID: f.org, Name: req.Name, Slug: req.Name, Engine: "slurm",
+			Enabled: true, Phase: &running, Tags: derefStrings(listPtr(req.Tags)), CreatedAt: time.Now(), UpdatedAt: time.Now(),
 		}
-		fd.spec = console.ComputeDockCrdSpecResponse{
-			Engine: "slurm", Enabled: true, RestApiEnabled: true, RestApiReplicas: 1, LoginEnabled: true, LoginReplicas: 1,
+		fd.spec = hyperfluid.ComputeDockCrdSpecResponse{
+			Engine: "slurm", Enabled: true, RestAPIEnabled: true, RestAPIReplicas: 1, LoginEnabled: true, LoginReplicas: 1,
 			HomeSize: or(req.HomeSize, "20Gi"), Version: req.Version, Partitions: partitions(req.Partitions),
 		}
 		if req.AutoSuspend != nil && *req.AutoSuspend.Enabled {
@@ -99,19 +99,19 @@ func newFakeComputeDock(t *testing.T) (*fakeComputeDock, *computeDockResource) {
 		return 200, fd.dock
 	})
 	f.on("PATCH", `/compute-docks/[^/]+/crd`, func(_ string, raw []byte) (int, any) {
-		req := decodeInto[console.PatchComputeDockCrdRequestBody](t, raw)
+		req := decodeInto[hyperfluid.PatchComputeDockCrdRequestBody](t, raw)
 		if req.Partitions != nil {
-			fd.spec.Partitions = partitions(*req.Partitions)
+			fd.spec.Partitions = partitions(nullableValue(req.Partitions))
 		}
 		if req.Enabled != nil {
-			fd.spec.Enabled, fd.dock.Enabled = *req.Enabled, *req.Enabled
+			fd.spec.Enabled, fd.dock.Enabled = nullableValue(req.Enabled), nullableValue(req.Enabled)
 		}
 		if req.AutoSuspend != nil {
-			fd.spec.AutoSuspendEnabled = *req.AutoSuspend.Enabled
-			fd.spec.AutoSuspendIdleMinutes = req.AutoSuspend.IdleMinutes
+			fd.spec.AutoSuspendEnabled = *nullablePtr(req.AutoSuspend).Enabled
+			fd.spec.AutoSuspendIdleMinutes = nullablePtr(req.AutoSuspend).IdleMinutes
 		}
-		fd.backup(req.VolumeBackup)
-		return 200, console.PatchComputeDockCrdResponse{OrphanedPartitions: append([]string{}, fd.orphaned...)}
+		fd.backup(nullablePtr(req.VolumeBackup))
+		return 200, hyperfluid.PatchComputeDockCrdResponse{OrphanedPartitions: append([]string{}, fd.orphaned...)}
 	})
 	f.on("DELETE", `/compute-docks/[^/]+/crd`, func(string, []byte) (int, any) {
 		fd.gone = true

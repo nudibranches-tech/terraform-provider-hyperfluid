@@ -23,7 +23,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // sftp_settings_resource.go — where the organization's SFTP front is reachable
@@ -114,7 +114,7 @@ func (r *sftpSettingsResource) Schema(_ context.Context, _ resource.SchemaReques
 				MarkdownDescription: "`none`: reachable from inside the platform only. `tcp_route`: published on the " +
 					"platform's SFTP gateway, on a port of its own.",
 				Validators: []validator.String{stringvalidator.OneOf(
-					string(console.SftpExposureNone), string(console.SftpExposureTcpRoute),
+					string(hyperfluid.SftpExposureNone), string(hyperfluid.SftpExposureTCPRoute),
 				)},
 			},
 			"zones": schema.ListNestedAttribute{
@@ -180,17 +180,17 @@ func (r *sftpSettingsResource) Update(ctx context.Context, req resource.UpdateRe
 // endpoint. A front that is not published in time is a warning, not an error:
 // the setting is saved, and the endpoint shows at the next refresh.
 func (r *sftpSettingsResource) apply(ctx context.Context, exposure string, diags *diag.Diagnostics) sftpSettingsModel {
-	settings, err := r.p.API.PatchSftpSettings(ctx, r.p.OrgID, console.SftpExposure(exposure))
+	settings, err := r.p.API.PatchSftpSettings(ctx, r.p.OrgID, hyperfluid.SftpExposure(exposure))
 	if err != nil {
 		addGatedError(diags, "Failed to save the SFTP settings", featureSFTP, err)
 		return sftpSettingsModel{}
 	}
-	if exposure == string(console.SftpExposureTcpRoute) {
+	if exposure == string(hyperfluid.SftpExposureTCPRoute) {
 		timeout := r.timeout
 		if timeout == 0 {
 			timeout = sftpExposureWaitTimeout
 		}
-		published, err := waitForReadyEvery(ctx, timeout, orDefaultInterval(r.interval), func() (*console.SftpSettingsView, bool, error) {
+		published, err := waitForReadyEvery(ctx, timeout, orDefaultInterval(r.interval), func() (*hyperfluid.SftpSettingsView, bool, error) {
 			s, err := r.p.API.GetSftpSettings(ctx, r.p.OrgID)
 			if err != nil {
 				return nil, false, err
@@ -232,7 +232,7 @@ func (r *sftpSettingsResource) Read(ctx context.Context, req resource.ReadReques
 }
 
 func (r *sftpSettingsResource) Delete(ctx context.Context, _ resource.DeleteRequest, resp *resource.DeleteResponse) {
-	if _, err := r.p.API.PatchSftpSettings(ctx, r.p.OrgID, console.SftpExposureNone); err != nil {
+	if _, err := r.p.API.PatchSftpSettings(ctx, r.p.OrgID, hyperfluid.SftpExposureNone); err != nil {
 		addGatedError(&resp.Diagnostics, "Failed to reset the SFTP settings", featureSFTP, err)
 	}
 }
@@ -246,10 +246,10 @@ func (r *sftpSettingsResource) ImportState(ctx context.Context, _ resource.Impor
 // setting is one value written to every zone, so they normally agree; a zone
 // that differs from prior (one added since, or changed outside Terraform) is
 // the one reported, so that the next plan writes the setting again.
-func sftpExposureOf(zones []console.SftpZoneView, prior string) string {
-	of := func(z console.SftpZoneView) string {
+func sftpExposureOf(zones []hyperfluid.SftpZoneView, prior string) string {
+	of := func(z hyperfluid.SftpZoneView) string {
 		if z.Exposure == nil {
-			return string(console.SftpExposureNone)
+			return string(hyperfluid.SftpExposureNone)
 		}
 		return string(*z.Exposure)
 	}
@@ -259,19 +259,19 @@ func sftpExposureOf(zones []console.SftpZoneView, prior string) string {
 		}
 	}
 	if prior == "" {
-		return string(console.SftpExposureNone)
+		return string(hyperfluid.SftpExposureNone)
 	}
 	return prior
 }
 
-func sftpSettingsFrom(ctx context.Context, orgID string, s *console.SftpSettingsView, prior string) (sftpSettingsModel, diag.Diagnostics) {
+func sftpSettingsFrom(ctx context.Context, orgID string, s *hyperfluid.SftpSettingsView, prior string) (sftpSettingsModel, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	zones := make([]sftpZoneModel, 0, len(s.Zones))
 	for _, z := range s.Zones {
 		keys, d := types.ListValueFrom(ctx, types.StringType, z.HostKeyFingerprints)
 		diags.Append(d...)
 		m := sftpZoneModel{
-			ZoneID: types.StringValue(z.ZoneId), Enabled: types.BoolValue(z.Enabled),
+			ZoneID: types.StringValue(z.ZoneID), Enabled: types.BoolValue(z.Enabled),
 			Exposure: types.StringNull(), Endpoint: optString(z.Endpoint), InternalEndpoint: optString(z.InternalEndpoint),
 			PublicPort: optInt64FromInt32(z.PublicPort), HostKeyFingerprints: keys, ClientAddress: types.StringNull(),
 			SourceRestrictionsEnforceable: types.BoolValue(z.SourceRestrictionsEnforceable),

@@ -5,13 +5,11 @@ package client
 
 import (
 	"context"
-	"fmt"
-	"net/http"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
-func (c *Client) CreateRabbitMQ(ctx context.Context, orgID, harborID string, body console.CreateHfRabbitMqCrdRequestBody) (*console.HfRabbitMqResponse, error) {
+func (c *Client) CreateRabbitMQ(ctx context.Context, orgID, harborID string, body hyperfluid.CreateHfRabbitMqCrdRequestBody) (*hyperfluid.HfRabbitMqResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -20,20 +18,14 @@ func (c *Client) CreateRabbitMQ(ctx context.Context, orgID, harborID string, bod
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.CreateHfRabbitmqCrdWithResponse(ctx, org, harbor, body)
+	out, err := c.api.HfRabbitMqs().CreateCrd(ctx, org, harbor, body)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("create rabbitmq broker", err)
 	}
-	if err := statusErr("create rabbitmq broker", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON201 == nil {
-		return nil, fmt.Errorf("hyperfluid: create rabbitmq broker: empty response")
-	}
-	return resp.JSON201, nil
+	return out, nil
 }
 
-func (c *Client) GetRabbitMQ(ctx context.Context, orgID, brokerID string) (*console.HfRabbitMqResponse, error) {
+func (c *Client) GetRabbitMQ(ctx context.Context, orgID, brokerID string) (*hyperfluid.HfRabbitMqResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -42,17 +34,11 @@ func (c *Client) GetRabbitMQ(ctx context.Context, orgID, brokerID string) (*cons
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.GetHfRabbitmqWithResponse(ctx, org, broker)
+	out, err := c.api.HfRabbitMqs().Retrieve(ctx, org, broker)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("get rabbitmq broker", err)
 	}
-	if err := statusErr("get rabbitmq broker", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: get rabbitmq broker: empty response")
-	}
-	return resp.JSON200, nil
+	return out, nil
 }
 
 // FindRabbitMQ resolves a broker's id by name within an environment, or
@@ -66,25 +52,19 @@ func (c *Client) FindRabbitMQ(ctx context.Context, orgID, harborID, name string)
 	if err != nil {
 		return "", err
 	}
-	resp, err := c.api.ListHfRabbitmqsWithResponse(ctx, org, harbor)
+	out, err := c.api.HfRabbitMqs().List(ctx, org, harbor)
 	if err != nil {
-		return "", err
-	}
-	if err := statusErr("list rabbitmq brokers", resp.StatusCode(), resp.Body); err != nil {
-		return "", err
-	}
-	if resp.JSON200 == nil {
-		return "", ErrNotFound
+		return "", apiErr("list rabbitmq brokers", err)
 	}
 	// Matched on the slug, the broker's unique key in its environment. It equals
 	// the name for brokers created through the console or Terraform.
-	m, err := findByName(*resp.JSON200, name, func(x *console.HfRabbitMqResponse) string {
+	m, err := findByName(out, name, func(x *hyperfluid.HfRabbitMqResponse) string {
 		return x.Slug
 	})
 	if err != nil {
 		return "", err
 	}
-	return m.Id.String(), nil
+	return m.ID.String(), nil
 }
 
 // FindEnvSlug resolves an environment's slug from its id, or ErrNotFound. The
@@ -99,14 +79,14 @@ func (c *Client) FindEnvSlug(ctx context.Context, orgID, harborID string) (strin
 	if err != nil {
 		return "", err
 	}
-	h, err := find(envs, func(h *console.Harbor) bool { return h.Id == harbor })
+	h, err := find(envs, func(h *hyperfluid.Harbor) bool { return h.ID == harbor })
 	if err != nil {
 		return "", err
 	}
 	return h.Slug, nil
 }
 
-func (c *Client) PatchRabbitMQ(ctx context.Context, orgID, brokerID string, body console.PatchHfRabbitMqCrdRequestBody) error {
+func (c *Client) PatchRabbitMQ(ctx context.Context, orgID, brokerID string, body hyperfluid.PatchHfRabbitMqCrdRequestBody) error {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return err
@@ -115,11 +95,8 @@ func (c *Client) PatchRabbitMQ(ctx context.Context, orgID, brokerID string, body
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.PatchHfRabbitmqCrdWithResponse(ctx, org, broker, body)
-	if err != nil {
-		return err
-	}
-	return statusErr("patch rabbitmq broker", resp.StatusCode(), resp.Body)
+	err = c.api.HfRabbitMqs().UpdateCrd(ctx, org, broker, body)
+	return apiErr("patch rabbitmq broker", err)
 }
 
 func (c *Client) DeleteRabbitMQ(ctx context.Context, orgID, brokerID string) error {
@@ -131,12 +108,6 @@ func (c *Client) DeleteRabbitMQ(ctx context.Context, orgID, brokerID string) err
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.DeleteHfRabbitmqCrdWithResponse(ctx, org, broker)
-	if err != nil {
-		return err
-	}
-	if resp.StatusCode() == http.StatusNotFound {
-		return nil
-	}
-	return statusErr("delete rabbitmq broker", resp.StatusCode(), resp.Body)
+	err = c.api.HfRabbitMqs().DeleteCrd(ctx, org, broker)
+	return ignoreNotFound(apiErr("delete rabbitmq broker", err))
 }

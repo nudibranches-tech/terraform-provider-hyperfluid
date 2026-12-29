@@ -1,28 +1,22 @@
 package provider
 
 import (
-	"encoding/json"
-
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
-// The spec renders ServiceLinkKind as a `oneOf` of single-value string enums
-// (each kind carries its own doc comment), so oapi-codegen generates an opaque
-// union struct instead of a string type. These helpers convert between that
-// union and the plain kind string Terraform works with. The kind names are still
-// spelled with the generated per-variant constants, so a kind the spec renames
-// or drops breaks the build.
+// The kinds as Terraform takes them. They are spelled with the SDK's constants, so
+// a kind the API renames or drops breaks the build.
 var (
-	serviceLinkKindAirflow           = string(console.ServiceLinkKind0Airflow)
-	serviceLinkKindContainerApp      = string(console.ServiceLinkKind1ContainerApp)
-	serviceLinkKindHfKeyValueCache   = string(console.ServiceLinkKind2HfKeyValueCache)
-	serviceLinkKindHfRabbitMq        = string(console.ServiceLinkKind3HfRabbitMq)
-	serviceLinkKindManagedPostgreSQL = string(console.ServiceLinkKind4ManagedPostgreSQL)
-	serviceLinkKindTrino             = string(console.ServiceLinkKind5Trino)
-	serviceLinkKindKafka             = string(console.ServiceLinkKind6Kafka)
-	serviceLinkKindPipeline          = string(console.ServiceLinkKind7Pipeline)
-	serviceLinkKindHfVirtualMachine  = string(console.ServiceLinkKind8HfVirtualMachine)
-	serviceLinkKindDevWorkstation    = string(console.ServiceLinkKind9DevWorkstation)
+	serviceLinkKindAirflow           = string(hyperfluid.ServiceLinkKindAirflow)
+	serviceLinkKindContainerApp      = string(hyperfluid.ServiceLinkKindContainerApp)
+	serviceLinkKindHfKeyValueCache   = string(hyperfluid.ServiceLinkKindHfKeyValueCache)
+	serviceLinkKindHfRabbitMq        = string(hyperfluid.ServiceLinkKindHfRabbitMq)
+	serviceLinkKindManagedPostgreSQL = string(hyperfluid.ServiceLinkKindManagedPostgreSQL)
+	serviceLinkKindTrino             = string(hyperfluid.ServiceLinkKindTrino)
+	serviceLinkKindKafka             = string(hyperfluid.ServiceLinkKindKafka)
+	serviceLinkKindPipeline          = string(hyperfluid.ServiceLinkKindPipeline)
+	serviceLinkKindHfVirtualMachine  = string(hyperfluid.ServiceLinkKindHfVirtualMachine)
+	serviceLinkKindDevWorkstation    = string(hyperfluid.ServiceLinkKindDevWorkstation)
 )
 
 // serviceLinkAPIKinds is every kind the API knows, consumer or target.
@@ -37,29 +31,4 @@ var serviceLinkAPIKinds = []string{
 	serviceLinkKindPipeline,
 	serviceLinkKindHfVirtualMachine,
 	serviceLinkKindDevWorkstation,
-}
-
-// toServiceLinkKind wraps a kind string into the generated union. The union
-// holds raw JSON, so a JSON string is the whole encoding.
-func toServiceLinkKind(kind string) console.ServiceLinkKind {
-	var k console.ServiceLinkKind
-	raw, err := json.Marshal(kind)
-	if err == nil {
-		_ = k.UnmarshalJSON(raw)
-	}
-	return k
-}
-
-// serviceLinkKindString reads the kind string back out of the union; an empty
-// or non-string union yields "".
-func serviceLinkKindString(kind console.ServiceLinkKind) string {
-	raw, err := kind.MarshalJSON()
-	if err != nil {
-		return ""
-	}
-	var s string
-	if err := json.Unmarshal(raw, &s); err != nil {
-		return ""
-	}
-	return s
 }

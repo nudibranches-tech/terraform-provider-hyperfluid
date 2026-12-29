@@ -12,22 +12,22 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // fakeCatalogs serves the catalogs of one cluster, Ready as soon as created.
 func fakeCatalogs(t *testing.T) (*fakeAPI, *sqlEngineCatalogResource, string) {
 	f, pd := newFakeAPI(t)
 	cluster := uuid.New().String()
-	catalogs := map[string]console.DataDockCatalogInfo{}
+	catalogs := map[string]hyperfluid.DataDockCatalogInfo{}
 	ready := "Ready"
 	f.on("POST", `/data-docks/[^/]+/catalogs`, func(_ string, raw []byte) (int, any) {
-		req := decodeInto[console.CreateDataDockCatalogRequest](t, raw)
-		catalogs[req.Name] = console.DataDockCatalogInfo{Name: req.Name, Kind: strings.ToLower(string(req.Kind)), Phase: &ready}
-		return 201, console.CreateDataDockCatalogResponse{CatalogName: req.Name, DataDockSlug: "analytics"}
+		req := decodeInto[hyperfluid.CreateDataDockCatalogRequest](t, raw)
+		catalogs[req.Name] = hyperfluid.DataDockCatalogInfo{Name: req.Name, Kind: strings.ToLower(string(req.Kind)), Phase: &ready}
+		return 201, hyperfluid.CreateDataDockCatalogResponse{CatalogName: req.Name, DataDockSlug: "analytics"}
 	})
 	f.on("GET", `/data-docks/[^/]+/catalogs`, func(string, []byte) (int, any) {
-		out := []console.DataDockCatalogInfo{}
+		out := []hyperfluid.DataDockCatalogInfo{}
 		for _, c := range catalogs {
 			out = append(out, c)
 		}

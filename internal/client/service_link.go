@@ -5,16 +5,14 @@ package client
 
 import (
 	"context"
-	"errors"
-	"fmt"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // A service link carries no id and has no PATCH endpoint: it is addressed by the
 // server-derived CRD name within its environment, and every field is immutable.
 
-func (c *Client) CreateServiceLink(ctx context.Context, orgID, harborID string, body console.CreateServiceLinkRequestBody) (*console.ServiceLinkResponse, error) {
+func (c *Client) CreateServiceLink(ctx context.Context, orgID, harborID string, body hyperfluid.CreateServiceLinkRequestBody) (*hyperfluid.ServiceLinkResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -23,20 +21,14 @@ func (c *Client) CreateServiceLink(ctx context.Context, orgID, harborID string, 
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.CreateServiceLinkWithResponse(ctx, org, harbor, body)
+	out, err := c.api.ServiceLinks().Create(ctx, org, harbor, body)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("create service link", err)
 	}
-	if err := statusErr("create service link", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON201 == nil {
-		return nil, fmt.Errorf("hyperfluid: create service link: empty response")
-	}
-	return resp.JSON201, nil
+	return out, nil
 }
 
-func (c *Client) ListServiceLinks(ctx context.Context, orgID, harborID string) ([]console.ServiceLinkResponse, error) {
+func (c *Client) ListServiceLinks(ctx context.Context, orgID, harborID string) ([]hyperfluid.ServiceLinkResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -45,27 +37,21 @@ func (c *Client) ListServiceLinks(ctx context.Context, orgID, harborID string) (
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.ListServiceLinksWithResponse(ctx, org, harbor)
+	out, err := c.api.ServiceLinks().List(ctx, org, harbor)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("list service links", err)
 	}
-	if err := statusErr("list service links", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: list service links: empty response")
-	}
-	return *resp.JSON200, nil
+	return out, nil
 }
 
 // FindServiceLink resolves a link by its CRD name, or ErrNotFound. There is no
 // GET-by-name endpoint, so the harbor listing is the whole read path.
-func (c *Client) FindServiceLink(ctx context.Context, orgID, harborID, name string) (*console.ServiceLinkResponse, error) {
+func (c *Client) FindServiceLink(ctx context.Context, orgID, harborID, name string) (*hyperfluid.ServiceLinkResponse, error) {
 	links, err := c.ListServiceLinks(ctx, orgID, harborID)
 	if err != nil {
 		return nil, err
 	}
-	return findByName(links, name, func(l *console.ServiceLinkResponse) string { return l.Name })
+	return findByName(links, name, func(l *hyperfluid.ServiceLinkResponse) string { return l.Name })
 }
 
 // DeleteServiceLink treats a 404 as success — the link is gone, which is what
@@ -79,14 +65,8 @@ func (c *Client) DeleteServiceLink(ctx context.Context, orgID, harborID, name st
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.DeleteServiceLinkWithResponse(ctx, org, harbor, name)
-	if err != nil {
-		return err
-	}
-	if err := statusErr("delete service link", resp.StatusCode(), resp.Body); err != nil && !errors.Is(err, ErrNotFound) {
-		return err
-	}
-	return nil
+	err = c.api.ServiceLinks().Delete(ctx, org, harbor, name)
+	return ignoreNotFound(apiErr("delete service link", err))
 }
 
 // ContainerAppDeclaredPorts returns the (port, protocol) pairs an app publishes,
@@ -95,7 +75,7 @@ func (c *Client) DeleteServiceLink(ctx context.Context, orgID, harborID, name st
 //
 // A ServiceRef.name travels to the API verbatim and is resolved there as a
 // slug, so the app is resolved by slug here too.
-func (c *Client) ContainerAppDeclaredPorts(ctx context.Context, orgID, harborID, slug string) ([]console.ServiceLinkPort, error) {
+func (c *Client) ContainerAppDeclaredPorts(ctx context.Context, orgID, harborID, slug string) ([]hyperfluid.ServiceLinkPort, error) {
 	id, err := c.FindContainerAppIDBySlug(ctx, orgID, harborID, slug)
 	if err != nil {
 		return nil, err
@@ -104,9 +84,9 @@ func (c *Client) ContainerAppDeclaredPorts(ctx context.Context, orgID, harborID,
 	if err != nil {
 		return nil, err
 	}
-	out := make([]console.ServiceLinkPort, 0, len(spec.Ports))
+	out := make([]hyperfluid.ServiceLinkPort, 0, len(spec.Ports))
 	for _, p := range spec.Ports {
-		out = append(out, console.ServiceLinkPort{Port: p.ContainerPort, Protocol: string(p.Protocol)})
+		out = append(out, hyperfluid.ServiceLinkPort{Port: p.ContainerPort, Protocol: string(p.Protocol)})
 	}
 	return out, nil
 }

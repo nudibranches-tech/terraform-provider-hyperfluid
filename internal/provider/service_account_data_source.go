@@ -12,7 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // hyperfluid_service_account data source — look up an existing service account
@@ -100,7 +100,7 @@ func (d *serviceAccountDataSource) Read(ctx context.Context, req datasource.Read
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	var sa *console.ServiceAccount
+	var sa *hyperfluid.ServiceAccount
 	var err error
 	if !cfg.ClientID.IsNull() {
 		sa, err = d.p.API.FindServiceAccount(ctx, d.p.OrgID, cfg.ClientID.ValueString())
@@ -112,9 +112,9 @@ func (d *serviceAccountDataSource) Read(ctx context.Context, req datasource.Read
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, serviceAccountDataSourceModel{
-		ClientID:          types.StringValue(sa.IamSaClientId),
+		ClientID:          types.StringValue(sa.IamSaClientID),
 		Name:              types.StringValue(sa.Name),
-		ID:                types.StringValue(sa.Id.String()),
+		ID:                types.StringValue(sa.ID.String()),
 		Description:       optString(sa.Description),
 		Enabled:           types.BoolValue(sa.Enabled),
 		PublicClient:      types.BoolValue(sa.PublicClient),

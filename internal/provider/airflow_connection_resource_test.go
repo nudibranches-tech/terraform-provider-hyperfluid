@@ -21,8 +21,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 // ── test helpers ──────────────────────────────────────────────────────────
@@ -289,9 +289,9 @@ func TestAirflowConnectionToModel(t *testing.T) {
 	reason := "Applied"
 	message := "credential written"
 
-	model, d := airflowConnectionToModel(ctx, airflowID, &console.AirflowConnectionResponse{
+	model, d := airflowConnectionToModel(ctx, airflowID, &hyperfluid.AirflowConnectionResponse{
 		Name:                    "etl-warehouse-3f2a",
-		ConnId:                  "warehouse",
+		ConnID:                  "warehouse",
 		ConnectionType:          "postgres",
 		ManagedPostgresqlRef:    ptr("warehouse"),
 		PermissionLevel:         ptr("editor"),
@@ -299,7 +299,7 @@ func TestAirflowConnectionToModel(t *testing.T) {
 		Phase:                   "Ready",
 		SpecObserved:            true,
 		SourceApplied:           &applied,
-		Conditions: []console.AirflowConnectionConditionResponse{
+		Conditions: []hyperfluid.AirflowConnectionConditionResponse{
 			{Type: "Ready", Status: "True", Reason: &reason, Message: &message},
 		},
 	})
@@ -329,16 +329,16 @@ func TestAirflowConnectionToModel(t *testing.T) {
 // the level the platform happens to resolve today.
 func TestAirflowConnectionToModelKeepsAnAbsentPinAbsent(t *testing.T) {
 	ctx := t.Context()
-	model, d := airflowConnectionToModel(ctx, "11111111-1111-1111-1111-111111111111", &console.AirflowConnectionResponse{
+	model, d := airflowConnectionToModel(ctx, "11111111-1111-1111-1111-111111111111", &hyperfluid.AirflowConnectionResponse{
 		Name:                    "etl-lake-9c11",
-		ConnId:                  "lake",
+		ConnID:                  "lake",
 		ConnectionType:          "bucket",
 		BucketRef:               ptr("lake"),
 		PermissionLevel:         nil,
 		ResolvedPermissionLevel: "viewer",
 		Phase:                   "Ready",
 		SpecObserved:            true,
-		Conditions:              []console.AirflowConnectionConditionResponse{},
+		Conditions:              []hyperfluid.AirflowConnectionConditionResponse{},
 	})
 	if d.HasError() {
 		t.Fatalf("unexpected diagnostics: %v", d.Errors())
@@ -364,9 +364,9 @@ func TestAirflowConnectionToModelKeepsAnAbsentPinAbsent(t *testing.T) {
 // plan` — could not restate the target it is changing.
 func TestAirflowConnectionToModelTrino(t *testing.T) {
 	ctx := t.Context()
-	model, d := airflowConnectionToModel(ctx, "11111111-1111-1111-1111-111111111111", &console.AirflowConnectionResponse{
+	model, d := airflowConnectionToModel(ctx, "11111111-1111-1111-1111-111111111111", &hyperfluid.AirflowConnectionResponse{
 		Name:           "afconn-5d0e",
-		ConnId:         "lakehouse",
+		ConnID:         "lakehouse",
 		ConnectionType: "hyperfluid_trino",
 		TrinoRef:       ptr("analytics"),
 		Catalog:        ptr("iceberg"),
@@ -402,9 +402,9 @@ func TestAirflowConnectionToModelTrino(t *testing.T) {
 // drift against a configuration that never mentioned them.
 func TestAirflowConnectionToModelLeavesTrinoFieldsAbsent(t *testing.T) {
 	ctx := t.Context()
-	model, d := airflowConnectionToModel(ctx, "11111111-1111-1111-1111-111111111111", &console.AirflowConnectionResponse{
+	model, d := airflowConnectionToModel(ctx, "11111111-1111-1111-1111-111111111111", &hyperfluid.AirflowConnectionResponse{
 		Name:                    "afconn-9c11",
-		ConnId:                  "lake",
+		ConnID:                  "lake",
 		ConnectionType:          "aws",
 		BucketRef:               ptr("lake"),
 		PermissionLevelApplies:  true,
@@ -435,9 +435,9 @@ func TestAirflowConnectionToModelLeavesTrinoFieldsAbsent(t *testing.T) {
 func TestAirflowConnectionDetail(t *testing.T) {
 	reason := "TargetMissing"
 	message := "no ManagedPostgreSQL named warehouse in this harbor"
-	conn := &console.AirflowConnectionResponse{
+	conn := &hyperfluid.AirflowConnectionResponse{
 		SpecObserved: true,
-		Conditions: []console.AirflowConnectionConditionResponse{
+		Conditions: []hyperfluid.AirflowConnectionConditionResponse{
 			{Type: "OwnershipEstablished", Status: "True"},
 			{Type: "SourceResolved", Status: "False", Reason: &reason, Message: &message},
 		},
@@ -452,16 +452,16 @@ func TestAirflowConnectionDetail(t *testing.T) {
 
 	// Not looked at yet is a different answer from looked at and unsatisfiable,
 	// and saying so is the point of spec_observed.
-	unobserved := &console.AirflowConnectionResponse{SpecObserved: false}
+	unobserved := &hyperfluid.AirflowConnectionResponse{SpecObserved: false}
 	if got := airflowConnectionDetail(unobserved); !strings.Contains(got, "not observed") {
 		t.Errorf("detail = %q, want it to say the declaration has not been observed", got)
 	}
 
 	// Everything satisfied and nothing to report still has to produce a
 	// sentence rather than an empty string in the middle of an error message.
-	healthy := &console.AirflowConnectionResponse{
+	healthy := &hyperfluid.AirflowConnectionResponse{
 		SpecObserved: true,
-		Conditions:   []console.AirflowConnectionConditionResponse{{Type: "Ready", Status: "True"}},
+		Conditions:   []hyperfluid.AirflowConnectionConditionResponse{{Type: "Ready", Status: "True"}},
 	}
 	if got := airflowConnectionDetail(healthy); got == "" {
 		t.Error("detail = \"\", want a statement of what is known")
@@ -476,9 +476,9 @@ func TestAirflowConnectionDetail(t *testing.T) {
 // name the id, what already holds it, and the way out (import).
 func TestAirflowConnectionExistsDiagnostic(t *testing.T) {
 	airflowID := "11111111-1111-1111-1111-111111111111"
-	summary, detail := airflowConnectionExistsDiagnostic("warehouse", airflowID, &console.AirflowConnectionResponse{
+	summary, detail := airflowConnectionExistsDiagnostic("warehouse", airflowID, &hyperfluid.AirflowConnectionResponse{
 		Name:           "afconn-3f2a",
-		ConnId:         "warehouse",
+		ConnID:         "warehouse",
 		ConnectionType: "postgres",
 	})
 	if summary == "" {
@@ -497,7 +497,7 @@ func TestAirflowConnectionExistsDiagnostic(t *testing.T) {
 
 	// An unknown type must not produce a dangling parenthesis or the word
 	// "<nil>" in the middle of a diagnostic.
-	_, bare := airflowConnectionExistsDiagnostic("lake", airflowID, &console.AirflowConnectionResponse{Name: "afconn-9c11"})
+	_, bare := airflowConnectionExistsDiagnostic("lake", airflowID, &hyperfluid.AirflowConnectionResponse{Name: "afconn-9c11"})
 	if strings.Contains(bare, "a  connection") || strings.Contains(bare, "%!") {
 		t.Errorf("detail = %q, malformed with no connection type", bare)
 	}
@@ -555,19 +555,19 @@ func TestAirflowConnectionRenamedDiagnostic(t *testing.T) {
 
 func TestAirflowConnectionCollisionSuffix(t *testing.T) {
 	existing := "postgres"
-	if got := airflowConnectionCollisionSuffix(&console.AirflowConnectionResponse{
+	if got := airflowConnectionCollisionSuffix(&hyperfluid.AirflowConnectionResponse{
 		CollisionExistingConnectionType: &existing,
 	}); !strings.Contains(got, "postgres") {
 		t.Errorf("suffix = %q, want it to name the colliding connection's type", got)
 	}
-	if got := airflowConnectionCollisionSuffix(&console.AirflowConnectionResponse{}); got != "" {
+	if got := airflowConnectionCollisionSuffix(&hyperfluid.AirflowConnectionResponse{}); got != "" {
 		t.Errorf("suffix = %q, want empty when the type is unknown", got)
 	}
 }
 
 func TestAirflowPermissionLevelsAreWireValues(t *testing.T) {
 	for _, level := range airflowPermissionLevels {
-		if !console.PermissionLevel(level).Valid() {
+		if !hyperfluid.PermissionLevel(level).IsKnown() {
 			t.Errorf("permission level %q is not a value the API accepts", level)
 		}
 	}
@@ -921,8 +921,8 @@ func TestAirflowConnectionSettled(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			applied := true
-			settled, err := airflowConnectionSettled(&console.AirflowConnectionResponse{
-				ConnId:       "warehouse",
+			settled, err := airflowConnectionSettled(&hyperfluid.AirflowConnectionResponse{
+				ConnID:       "warehouse",
 				Phase:        tc.phase,
 				SpecObserved: tc.observed,
 				// Deliberately true in every case: a stale projection's
@@ -943,8 +943,8 @@ func TestAirflowConnectionSettled(t *testing.T) {
 	// needs: the id, what holds it, and that the takeover is an explicit action
 	// taken elsewhere.
 	existing := "postgres"
-	_, err := airflowConnectionSettled(&console.AirflowConnectionResponse{
-		ConnId:                          "warehouse",
+	_, err := airflowConnectionSettled(&hyperfluid.AirflowConnectionResponse{
+		ConnID:                          "warehouse",
 		Phase:                           airflowConnectionPhaseCollision,
 		SpecObserved:                    true,
 		CollisionExistingConnectionType: &existing,
@@ -1092,9 +1092,9 @@ func TestAirflowConnectionRemoveConfirmsGone(t *testing.T) {
 func TestAirflowConnectionIDIsAUsableImportID(t *testing.T) {
 	ctx := t.Context()
 	airflowID := "11111111-1111-1111-1111-111111111111"
-	model, d := airflowConnectionToModel(ctx, airflowID, &console.AirflowConnectionResponse{
+	model, d := airflowConnectionToModel(ctx, airflowID, &hyperfluid.AirflowConnectionResponse{
 		Name:                    "afconn-3f2a",
-		ConnId:                  "warehouse",
+		ConnID:                  "warehouse",
 		ConnectionType:          "postgres",
 		ManagedPostgresqlRef:    ptr("warehouse"),
 		ResolvedPermissionLevel: "viewer",

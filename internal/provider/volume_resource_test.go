@@ -12,14 +12,14 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // fakeVolume serves one volume, created by the first POST. It reports
 // Provisioning once, then Available (or Attached while a machine holds it).
 type fakeVolume struct {
 	*fakeAPI
-	vol           console.VolumeResponse
+	vol           hyperfluid.VolumeResponse
 	polls         int
 	gone          bool
 	attachedTo    string
@@ -35,26 +35,26 @@ func newFakeVolume(t *testing.T) (*fakeVolume, *volumeResource) {
 	off := false
 	fv.backupEnabled = &off
 	f.on("GET", `/harbors/[^/]+/volumes`, func(string, []byte) (int, any) {
-		page := console.VolumesPage{Data: []console.VolumeResponse{}}
+		page := hyperfluid.VolumesPage{Data: []hyperfluid.VolumeResponse{}}
 		if !fv.gone && fv.vol.Name != "" {
 			page.Data = append(page.Data, fv.vol)
 		}
 		return 200, page
 	})
 	f.on("POST", `/harbors/[^/]+/volumes/crd`, func(_ string, raw []byte) (int, any) {
-		req := decodeInto[console.CreateVolumeCrdRequestBody](t, raw)
-		fv.vol = console.VolumeResponse{
-			Id: uuid.New(), HarborId: f.env, OrganizationId: f.org, Name: req.Name, SizeGib: req.SizeGib,
-			Description: req.Description, Phase: console.HfVolumePhaseProvisioning,
+		req := decodeInto[hyperfluid.CreateVolumeCrdRequestBody](t, raw)
+		fv.vol = hyperfluid.VolumeResponse{
+			ID: uuid.New(), HarborID: f.env, OrganizationID: f.org, Name: req.Name, SizeGib: req.SizeGib,
+			Description: req.Description, Phase: hyperfluid.HfVolumePhaseProvisioning,
 			CreatedAt: time.Now(), UpdatedAt: time.Now(),
 		}
 		backend := "standard"
 		if req.VolumeBackend != nil {
 			backend = *req.VolumeBackend
 		}
-		fv.vol.EffectiveVolumeBackend = &console.EffectiveVolumeBackend{Id: backend, DisplayName: backend}
+		fv.vol.EffectiveVolumeBackend = &hyperfluid.EffectiveVolumeBackend{ID: backend, DisplayName: backend}
 		if req.VolumeBackup != nil {
-			fv.backupEnabled, fv.backupTarget = &req.VolumeBackup.Enabled, fv.targets.slugOf(req.VolumeBackup.BackupTargetId)
+			fv.backupEnabled, fv.backupTarget = &req.VolumeBackup.Enabled, fv.targets.slugOf(req.VolumeBackup.BackupTargetID)
 		}
 		return 201, fv.vol
 	})
@@ -64,10 +64,10 @@ func newFakeVolume(t *testing.T) (*fakeVolume, *volumeResource) {
 		}
 		fv.polls++
 		if fv.polls > 1 {
-			fv.vol.Phase, fv.vol.Attachment = console.HfVolumePhaseAvailable, nil
+			fv.vol.Phase, fv.vol.Attachment = hyperfluid.HfVolumePhaseAvailable, nil
 			if fv.attachedTo != "" {
-				fv.vol.Phase = console.HfVolumePhaseAttached
-				fv.vol.Attachment = &console.VolumeAttachmentDto{VirtualMachineName: fv.attachedTo}
+				fv.vol.Phase = hyperfluid.HfVolumePhaseAttached
+				fv.vol.Attachment = &hyperfluid.VolumeAttachmentDto{VirtualMachineName: fv.attachedTo}
 			}
 			capacity, expandable := int64(fv.vol.SizeGib)<<30, true
 			fv.vol.CapacityBytes, fv.vol.Expandable = &capacity, &expandable
@@ -77,18 +77,18 @@ func newFakeVolume(t *testing.T) (*fakeVolume, *volumeResource) {
 		return 200, single
 	})
 	f.on("PATCH", `/volumes/[^/]+/crd`, func(_ string, raw []byte) (int, any) {
-		req := decodeInto[console.PatchVolumeCrdRequestBody](t, raw)
+		req := decodeInto[hyperfluid.PatchVolumeCrdRequestBody](t, raw)
 		if req.SizeGib != nil {
-			fv.vol.SizeGib = *req.SizeGib
+			fv.vol.SizeGib = nullableValue(req.SizeGib)
 		}
 		if req.Description != nil {
-			fv.vol.Description = req.Description
-			if *req.Description == "" {
+			fv.vol.Description = nullablePtr(req.Description)
+			if nullableValue(req.Description) == "" {
 				fv.vol.Description = nil
 			}
 		}
 		if req.VolumeBackup != nil {
-			fv.backupEnabled, fv.backupTarget = &req.VolumeBackup.Enabled, fv.targets.slugOf(req.VolumeBackup.BackupTargetId)
+			fv.backupEnabled, fv.backupTarget = &nullablePtr(req.VolumeBackup).Enabled, fv.targets.slugOf(nullablePtr(req.VolumeBackup).BackupTargetID)
 		}
 		return 200, fv.vol
 	})
