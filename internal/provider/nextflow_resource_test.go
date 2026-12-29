@@ -41,7 +41,7 @@ func newFakeNextflow(t *testing.T) (*fakeNextflow, *nextflowResource) {
 		fn.crd = hyperfluid.NextflowCrdResponse{
 			Buckets: derefStrings(listPtr(req.Buckets)), RuntimeImage: req.RuntimeImage,
 			Egress: req.Egress, Head: req.Head, Scm: req.Scm, Storage: req.Storage, TaskQuota: req.TaskQuota,
-			Status: hyperfluid.NextflowCrdStatusResponse{Phase: "Ready", GrantedBuckets: []string{}, UnresolvedAllowlists: []string{}},
+			Status: hyperfluid.NextflowCrdStatusResponse{Phase: "Ready", GrantedBuckets: []string{}},
 		}
 		if req.Config != nil {
 			fn.crd.Config = *req.Config

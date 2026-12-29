@@ -78,7 +78,7 @@ func (c *Client) FindAirflow(ctx context.Context, orgID, harborID, name string) 
 	if err != nil {
 		return "", err
 	}
-	out, err := c.api.Airflows().List(ctx, org, harbor)
+	out, err := c.api.Airflows().List(ctx, org, harbor, nil)
 	if err != nil {
 		return "", apiErr("list airflows", err)
 	}

@@ -782,7 +782,7 @@ func airflowReadModel(
 	var diags diag.Diagnostics
 	tags, d := stringSliceToList(ctx, instance.Tags)
 	diags.Append(d...)
-	unresolved, d := stringSliceToList(ctx, crd.Status.UnresolvedAllowlists)
+	unresolved, d := stringSliceToList(ctx, airflowMissingAllowlists(crd.Status.Egress))
 	diags.Append(d...)
 	egress, d := airflowEgressToObject(ctx, crd.Egress)
 	diags.Append(d...)
@@ -1046,6 +1046,15 @@ func airflowEgressFromObject(ctx context.Context, obj types.Object) (*hyperfluid
 		}
 	}
 	return out, diags
+}
+
+// airflowMissingAllowlists names the attached allow-lists that do not exist. The
+// platform reports no egress status before its first reconcile: none are missing.
+func airflowMissingAllowlists(s *hyperfluid.WorkloadEgressStatus) []string {
+	if s == nil || s.MissingLists == nil {
+		return []string{}
+	}
+	return s.MissingLists
 }
 
 func airflowEgressIsEmpty(e *hyperfluid.AirflowEgressRequest) bool {

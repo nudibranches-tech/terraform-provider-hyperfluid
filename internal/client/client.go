@@ -207,7 +207,7 @@ func (c *Client) DeleteBucket(ctx context.Context, harborID, name string) error 
 	if err != nil {
 		return err
 	}
-	err = c.api.Buckets().Delete(ctx, harbor, name)
+	err = c.api.Buckets().Delete(ctx, harbor, name, nil)
 	return apiErr("delete bucket", err)
 }
 

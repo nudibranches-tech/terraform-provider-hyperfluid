@@ -73,7 +73,7 @@ func (c *Client) FindNextflow(ctx context.Context, orgID, harborID, name string)
 	if err != nil {
 		return "", err
 	}
-	out, err := c.api.Nextflow().List(ctx, org, harbor)
+	out, err := c.api.Nextflow().List(ctx, org, harbor, nil)
 	if err != nil {
 		return "", apiErr("list nextflows", err)
 	}

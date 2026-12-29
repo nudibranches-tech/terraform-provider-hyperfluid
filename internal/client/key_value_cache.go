@@ -52,7 +52,7 @@ func (c *Client) FindKeyValueCache(ctx context.Context, orgID, harborID, name st
 	if err != nil {
 		return "", err
 	}
-	out, err := c.api.HfKeyValueCaches().List(ctx, org, harbor)
+	out, err := c.api.HfKeyValueCaches().List(ctx, org, harbor, nil)
 	if err != nil {
 		return "", apiErr("list key-value caches", err)
 	}

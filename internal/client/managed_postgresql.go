@@ -73,7 +73,7 @@ func (c *Client) FindManagedPostgresql(ctx context.Context, orgID, harborID, nam
 	if err != nil {
 		return "", err
 	}
-	out, err := c.api.ManagedPostgreSqLs().Harbors().ManagedPostgresqls().List(ctx, org, harbor)
+	out, err := c.api.ManagedPostgreSqLs().Harbors().ManagedPostgresqls().List(ctx, org, harbor, nil)
 	if err != nil {
 		return "", apiErr("list managed postgresqls", err)
 	}

@@ -39,7 +39,7 @@ const managedPostgresqlUserWaitTimeout = 5 * time.Minute
 var managedPostgresqlUserPermissionLevels = []string{
 	string(hyperfluid.PermissionLevelViewer),
 	string(hyperfluid.PermissionLevelEditor),
-	"writer", // the SDK has no constant for this level
+	string(hyperfluid.PermissionLevelWriter),
 }
 
 func NewManagedPostgresqlUserResource() resource.Resource {

@@ -1005,16 +1005,14 @@ func TestAirflowReadModelUsesTheSettledCrd(t *testing.T) {
 	settled := &hyperfluid.AirflowCrdSpecResponse{
 		TriggererEnabled: true,
 		Status: hyperfluid.AirflowCrdStatusResponse{
-			Phase:                airflowPhaseRunning,
-			SpecObserved:         true,
-			UnresolvedAllowlists: []string{},
+			Phase:        airflowPhaseRunning,
+			SpecObserved: true,
 		},
 	}
 	refetched := &hyperfluid.AirflowCrdSpecResponse{
 		Status: hyperfluid.AirflowCrdStatusResponse{
-			Phase:                airflowPhaseError,
-			SpecObserved:         true,
-			UnresolvedAllowlists: []string{},
+			Phase:        airflowPhaseError,
+			SpecObserved: true,
 		},
 	}
 
@@ -1177,5 +1175,22 @@ func TestAirflowEmptyEgressIsCaughtAtApply(t *testing.T) {
 				t.Errorf("diagnostics = %v, want none", diags)
 			}
 		})
+	}
+}
+
+// The names of attached allow-lists that do not exist come from the egress
+// status, which is absent until the platform has reconciled the environment.
+func TestAirflowMissingAllowlists(t *testing.T) {
+	for name, tc := range map[string]struct {
+		status *hyperfluid.WorkloadEgressStatus
+		want   int
+	}{
+		"no status yet": {nil, 0},
+		"none missing":  {&hyperfluid.WorkloadEgressStatus{}, 0},
+		"one missing":   {&hyperfluid.WorkloadEgressStatus{MissingLists: []string{"typo"}}, 1},
+	} {
+		if got := airflowMissingAllowlists(tc.status); got == nil || len(got) != tc.want {
+			t.Errorf("%s: missing = %#v, want %d non-nil entries", name, got, tc.want)
+		}
 	}
 }
