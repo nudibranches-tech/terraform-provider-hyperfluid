@@ -50,8 +50,6 @@ resource "hyperfluid_airflow" "analytics" {
   # Bifrost, DNS). Everything else a DAG reaches is granted here, and the whole
   # block is replaced on change rather than merged.
   egress = {
-    fqdns = ["api.stripe.com", "*.googleapis.com"]
-
     in_cluster = [
       {
         kind = "HfKeyValueCache"
@@ -138,7 +136,6 @@ output "dag_bucket" {
 Optional:
 
 - `allowlists` (Set of String) Names of the environment's shared egress allow-lists to attach. Names that match none are reported in `unresolved_allowlists`.
-- `fqdns` (Set of String) Public hostnames task pods may reach on port 443, such as `api.example.com` or `*.example.org`: lowercase, at least two labels besides `*.`, no IP addresses.
 - `in_cluster` (Attributes Set) Services in the same environment that task pods may reach. (see [below for nested schema](#nestedatt--egress--in_cluster))
 
 <a id="nestedatt--egress--in_cluster"></a>

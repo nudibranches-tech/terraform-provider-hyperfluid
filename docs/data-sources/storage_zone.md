@@ -41,5 +41,5 @@ output "zone_endpoint" {
 - `enabled` (Boolean) Whether the organization has enabled storage in this zone.
 - `external_endpoint` (String) External S3 endpoint of the zone, once provisioned.
 - `name` (String) Human-readable zone name.
-- `primary` (Boolean) Whether this is the organization's primary zone, which is always enabled.
+- `primary` (Boolean) Whether this is the platform's `default` zone, which is always enabled.
 - `ready` (Boolean) Whether the zone's storage is ready.

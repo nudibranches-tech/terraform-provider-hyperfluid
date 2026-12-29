@@ -72,7 +72,6 @@ type nextflowModel struct {
 }
 
 type nextflowEgressModel struct {
-	Fqdns      types.Set `tfsdk:"fqdns"`
 	Allowlists types.Set `tfsdk:"allowlists"`
 }
 
@@ -101,7 +100,7 @@ type nextflowScmModel struct {
 
 var (
 	nextflowEgressType = types.ObjectType{AttrTypes: map[string]attr.Type{
-		"fqdns": types.SetType{ElemType: types.StringType}, "allowlists": types.SetType{ElemType: types.StringType},
+		"allowlists": types.SetType{ElemType: types.StringType},
 	}}
 	nextflowHeadType = types.ObjectType{AttrTypes: map[string]attr.Type{
 		"cpu": types.StringType, "memory": types.StringType,
@@ -182,10 +181,11 @@ func (r *nextflowResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 				Optional:            true,
 				MarkdownDescription: "Egress granted on top of the platform baseline.",
 				Attributes: map[string]schema.Attribute{
-					"fqdns": nonEmptySet("Public hostnames reachable on port 443, in lowercase.",
-						setvalidator.AtLeastOneOf(atLeastOneSibling("allowlists")...),
-						setvalidator.ValueStringsAre(stringvalidator.RegexMatches(regexp.MustCompile(`^[^A-Z]+$`), "must be lowercase"))),
-					"allowlists": nonEmptySet("Names of the environment's egress allow-lists to attach."),
+					"allowlists": schema.SetAttribute{
+						ElementType: types.StringType, Required: true,
+						MarkdownDescription: "Names of the environment's egress allow-lists to attach.",
+						Validators:          []validator.Set{setvalidator.SizeAtLeast(1)},
+					},
 				},
 			},
 			"head": schema.SingleNestedAttribute{
@@ -502,7 +502,7 @@ func nextflowEgressRequest(ctx context.Context, obj types.Object, diags *diag.Di
 	if !ok {
 		return nil
 	}
-	return &hyperfluid.NextflowEgressRequest{Fqdns: listValue(strSetPtr(ctx, m.Fqdns, diags)), Allowlists: listValue(strSetPtr(ctx, m.Allowlists, diags))}
+	return &hyperfluid.NextflowEgressRequest{Allowlists: listValue(strSetPtr(ctx, m.Allowlists, diags))}
 }
 
 func nextflowHeadRequest(ctx context.Context, obj types.Object, diags *diag.Diagnostics) *hyperfluid.NextflowHeadRequest {
@@ -548,8 +548,8 @@ func nextflowEgressObject(ctx context.Context, e *hyperfluid.NextflowEgressReque
 	if e == nil {
 		return types.ObjectNull(nextflowEgressType.AttrTypes)
 	}
-	m := nextflowEgressModel{Fqdns: nullIfEmptySet(ctx, derefStrings(listPtr(e.Fqdns)), diags), Allowlists: nullIfEmptySet(ctx, derefStrings(listPtr(e.Allowlists)), diags)}
-	if m.Fqdns.IsNull() && m.Allowlists.IsNull() {
+	m := nextflowEgressModel{Allowlists: nullIfEmptySet(ctx, derefStrings(listPtr(e.Allowlists)), diags)}
+	if m.Allowlists.IsNull() {
 		return types.ObjectNull(nextflowEgressType.AttrTypes)
 	}
 	return objectFromModel(ctx, nextflowEgressType, m, diags)

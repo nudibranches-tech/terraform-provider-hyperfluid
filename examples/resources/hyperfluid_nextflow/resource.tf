@@ -8,7 +8,7 @@ resource "hyperfluid_nextflow" "genomics" {
   buckets = ["reads", "results"]
 
   egress = {
-    fqdns = ["github.com", "*.githubusercontent.com"]
+    allowlists = ["github"]
   }
 
   # Omit storage, head and task_quota to let the platform size them.
