@@ -1,4 +1,4 @@
-## 0.15.1 (Unreleased)
+## 0.15.1 (December 30, 2026)
 
 FEATURES:
 
