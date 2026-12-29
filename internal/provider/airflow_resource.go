@@ -27,8 +27,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 // airflow_resource.go — a managed Airflow environment (ADR-0019/0020/0021).
@@ -99,11 +99,11 @@ var airflowTierResources = map[string]struct{ cpuRequest, cpuLimit, memory strin
 // two. Governed SQL from DAG code still goes through Bifrost, which is part of
 // the non-editable baseline and needs no declaration at all.
 var airflowLinkKinds = []string{
-	string(console.AirflowLinkKindManagedPostgreSQL),
-	string(console.AirflowLinkKindContainerApp),
-	string(console.AirflowLinkKindKafka),
-	string(console.AirflowLinkKindHfKeyValueCache),
-	string(console.AirflowLinkKindTrino),
+	string(hyperfluid.AirflowLinkKindManagedPostgreSQL),
+	string(hyperfluid.AirflowLinkKindContainerApp),
+	string(hyperfluid.AirflowLinkKindKafka),
+	string(hyperfluid.AirflowLinkKindHfKeyValueCache),
+	string(hyperfluid.AirflowLinkKindTrino),
 }
 
 // Ceilings the API enforces; mirrored here so an over-long list is a plan error
@@ -438,7 +438,7 @@ func (r *airflowResource) Create(ctx context.Context, req resource.CreateRequest
 		resp.Diagnostics.AddError("Failed to create Airflow environment", err.Error())
 		return
 	}
-	id := created.Id.String()
+	id := created.ID.String()
 
 	settled, err := r.waitReady(ctx, id)
 	if err != nil {
@@ -667,9 +667,9 @@ func (r *airflowResource) ImportState(ctx context.Context, req resource.ImportSt
 // waitReady blocks until the environment settles, and hands the settled CRD
 // back so the caller does not have to read the same object again. What "settled"
 // means, and why it is gated on `spec_observed`, is airflowSettled below.
-func (r *airflowResource) waitReady(ctx context.Context, id string) (*console.AirflowCrdSpecResponse, error) {
-	var last *console.AirflowCrdSpecResponse
-	settled, err := waitForReady(ctx, airflowWaitTimeout, func() (*console.AirflowCrdSpecResponse, bool, error) {
+func (r *airflowResource) waitReady(ctx context.Context, id string) (*hyperfluid.AirflowCrdSpecResponse, error) {
+	var last *hyperfluid.AirflowCrdSpecResponse
+	settled, err := waitForReady(ctx, airflowWaitTimeout, func() (*hyperfluid.AirflowCrdSpecResponse, bool, error) {
 		crd, err := r.p.API.GetAirflowCrd(ctx, r.p.OrgID, id)
 		if err != nil {
 			return nil, false, err
@@ -730,7 +730,7 @@ func (r *airflowResource) waitReady(ctx context.Context, id string) (*console.Ai
 // observed `Error` aborts at once rather than burning the whole 15-minute
 // ceiling, carrying the CR's own status message — the only place the reason for
 // a stuck provision is written down.
-func airflowSettled(crd *console.AirflowCrdSpecResponse) (bool, error) {
+func airflowSettled(crd *hyperfluid.AirflowCrdSpecResponse) (bool, error) {
 	if crd == nil || !crd.Status.SpecObserved {
 		return false, nil
 	}
@@ -745,7 +745,7 @@ func airflowSettled(crd *console.AirflowCrdSpecResponse) (bool, error) {
 }
 
 // airflowStatusMessage is the CR's status message, or "" when it carries none.
-func airflowStatusMessage(crd *console.AirflowCrdSpecResponse) string {
+func airflowStatusMessage(crd *hyperfluid.AirflowCrdSpecResponse) string {
 	if crd == nil || crd.Status.Message == nil {
 		return ""
 	}
@@ -764,10 +764,10 @@ func airflowOrNoMessage(message string) string {
 // catalogue row keeps whatever the configuration or prior state says instead of
 // blanking the attribute. settled is the CRD the caller already holds — the one
 // waitReady stopped on — or nil to read it here.
-func (r *airflowResource) readInto(ctx context.Context, id string, fallbackTier types.String, settled *console.AirflowCrdSpecResponse) (airflowModel, error) {
+func (r *airflowResource) readInto(ctx context.Context, id string, fallbackTier types.String, settled *hyperfluid.AirflowCrdSpecResponse) (airflowModel, error) {
 	return airflowReadModel(ctx, id, fallbackTier, settled,
-		func() (*console.AirflowResponse, error) { return r.p.API.GetAirflow(ctx, r.p.OrgID, id) },
-		func() (*console.AirflowCrdSpecResponse, error) { return r.p.API.GetAirflowCrd(ctx, r.p.OrgID, id) },
+		func() (*hyperfluid.AirflowResponse, error) { return r.p.API.GetAirflow(ctx, r.p.OrgID, id) },
+		func() (*hyperfluid.AirflowCrdSpecResponse, error) { return r.p.API.GetAirflowCrd(ctx, r.p.OrgID, id) },
 	)
 }
 
@@ -782,9 +782,9 @@ func airflowReadModel(
 	ctx context.Context,
 	id string,
 	fallbackTier types.String,
-	settled *console.AirflowCrdSpecResponse,
-	getInstance func() (*console.AirflowResponse, error),
-	getCrd func() (*console.AirflowCrdSpecResponse, error),
+	settled *hyperfluid.AirflowCrdSpecResponse,
+	getInstance func() (*hyperfluid.AirflowResponse, error),
+	getCrd func() (*hyperfluid.AirflowCrdSpecResponse, error),
 ) (airflowModel, error) {
 	instance, err := getInstance()
 	if err != nil {
@@ -816,11 +816,11 @@ func airflowReadModel(
 
 	return airflowModel{
 		ID:               types.StringValue(id),
-		Env:              types.StringValue(instance.HarborId.String()),
+		Env:              types.StringValue(instance.HarborID.String()),
 		Name:             types.StringValue(instance.Name),
 		PostgresRef:      optString(crd.PostgresRef),
 		DagBucketRef:     optString(crd.DagBucketRef),
-		NodeTier:         airflowNodeTierFromResources(crd.CpuRequest, crd.CpuLimit, crd.MemoryLimit, fallbackTier),
+		NodeTier:         airflowNodeTierFromResources(crd.CPURequest, crd.CPULimit, crd.MemoryLimit, fallbackTier),
 		TriggererEnabled: types.BoolValue(crd.TriggererEnabled),
 		SleepMode:        types.BoolValue(crd.SleepMode),
 		RuntimeImage:     optString(crd.RuntimeImage),
@@ -834,7 +834,7 @@ func airflowReadModel(
 		Config:                config,
 		Slug:                  types.StringValue(instance.Slug),
 		Phase:                 types.StringValue(crd.Status.Phase),
-		WebURL:                optString(crd.Status.WebUrl),
+		WebURL:                optString(crd.Status.WebURL),
 		PublicHost:            optString(crd.Status.PublicHost),
 		NetworkMode:           optString(crd.Status.NetworkMode),
 		TaskNamespace:         optString(crd.Status.TaskNamespace),
@@ -842,8 +842,8 @@ func airflowReadModel(
 		ServiceAccount:        optString(crd.Status.ServiceAccount),
 		ManagedPostgresqlName: optString(instance.ManagedPostgresqlName),
 		UnresolvedAllowlists:  unresolved,
-		CPURequest:            optString(crd.CpuRequest),
-		CPULimit:              optString(crd.CpuLimit),
+		CPURequest:            optString(crd.CPURequest),
+		CPULimit:              optString(crd.CPULimit),
 		MemoryRequest:         optString(crd.MemoryRequest),
 		MemoryLimit:           optString(crd.MemoryLimit),
 	}, nil
@@ -898,9 +898,9 @@ func airflowNodeTierFromResources(cpuRequest, cpuLimit, memoryLimit *string, fal
 // `sleep_mode: false`, an empty `egress`, an empty `config` and a zero task
 // quota would each be written into the CRD spec and frozen there, so a later
 // change to the platform's own default could never reach the environment.
-func airflowCreateBody(ctx context.Context, plan airflowModel) (console.CreateAirflowCrdRequestBody, diag.Diagnostics) {
+func airflowCreateBody(ctx context.Context, plan airflowModel) (hyperfluid.CreateAirflowCrdRequestBody, diag.Diagnostics) {
 	var diags diag.Diagnostics
-	body := console.CreateAirflowCrdRequestBody{
+	body := hyperfluid.CreateAirflowCrdRequestBody{
 		Name:         plan.Name.ValueString(),
 		PostgresRef:  stringPtr(plan.PostgresRef),
 		DagBucketRef: stringPtr(plan.DagBucketRef),
@@ -908,7 +908,7 @@ func airflowCreateBody(ctx context.Context, plan airflowModel) (console.CreateAi
 		Description:  stringPtr(plan.Description),
 	}
 	if airflowKnown(plan.NodeTier) {
-		tier := console.AirflowNodeTier(plan.NodeTier.ValueString())
+		tier := hyperfluid.AirflowNodeTier(plan.NodeTier.ValueString())
 		body.NodeTier = &tier
 	}
 	if !plan.TriggererEnabled.IsNull() && !plan.TriggererEnabled.IsUnknown() {
@@ -927,7 +927,7 @@ func airflowCreateBody(ctx context.Context, plan airflowModel) (console.CreateAi
 		if tags == nil {
 			tags = []string{}
 		}
-		body.Tags = &tags
+		body.Tags = tags
 	}
 	if !plan.Egress.IsNull() && !plan.Egress.IsUnknown() {
 		egress, d := airflowEgressFromObject(ctx, plan.Egress)
@@ -940,7 +940,7 @@ func airflowCreateBody(ctx context.Context, plan airflowModel) (console.CreateAi
 		config, d := airflowConfigFromMap(ctx, plan.Config)
 		diags.Append(d...)
 		if len(config) > 0 {
-			body.Config = &config
+			body.Config = config
 		}
 	}
 	return body, diags
@@ -951,37 +951,37 @@ func airflowCreateBody(ctx context.Context, plan airflowModel) (console.CreateAi
 // `config` and `task_quota_max_pods` — omitted means unchanged, a clearing
 // sentinel means "back to the platform default", and a value means that value —
 // so each of them is translated explicitly instead of being sent unconditionally.
-func airflowPatchBody(ctx context.Context, plan, state airflowModel) (console.PatchAirflowCrdRequestBody, diag.Diagnostics) {
+func airflowPatchBody(ctx context.Context, plan, state airflowModel) (hyperfluid.PatchAirflowCrdRequestBody, diag.Diagnostics) {
 	var diags diag.Diagnostics
-	var body console.PatchAirflowCrdRequestBody
+	var body hyperfluid.PatchAirflowCrdRequestBody
 
 	if !plan.NodeTier.Equal(state.NodeTier) && airflowKnown(plan.NodeTier) {
-		tier := console.AirflowNodeTier(plan.NodeTier.ValueString())
-		body.NodeTier = &tier
+		tier := hyperfluid.AirflowNodeTier(plan.NodeTier.ValueString())
+		body.NodeTier = hyperfluid.NewNullable(tier)
 	}
 	if !plan.TriggererEnabled.Equal(state.TriggererEnabled) && !plan.TriggererEnabled.IsUnknown() {
-		body.TriggererEnabled = boolPtr(plan.TriggererEnabled)
+		body.TriggererEnabled = nullable(boolPtr(plan.TriggererEnabled))
 	}
 	// Unlike create, `false` here is the user asking to wake the environment up
 	// and is sent as such.
 	if !plan.SleepMode.Equal(state.SleepMode) && !plan.SleepMode.IsUnknown() {
-		body.SleepMode = boolPtr(plan.SleepMode)
+		body.SleepMode = nullable(boolPtr(plan.SleepMode))
 	}
 	// An empty string is how the API spells "drop the pin"; a nil pointer would
 	// only mean "leave it alone".
 	if !plan.RuntimeImage.Equal(state.RuntimeImage) {
-		body.RuntimeImage = airflowClearableString(plan.RuntimeImage)
+		body.RuntimeImage = nullable(airflowClearableString(plan.RuntimeImage))
 	}
 	if !plan.Description.Equal(state.Description) {
-		body.Description = airflowClearableString(plan.Description)
+		body.Description = nullable(airflowClearableString(plan.Description))
 	}
 	// Zero clears the quota back to the platform default; the schema refuses it
 	// as an input, so it can only ever get here from a removed attribute.
 	if !plan.TaskQuotaMaxPods.Equal(state.TaskQuotaMaxPods) {
 		if plan.TaskQuotaMaxPods.IsNull() {
-			body.TaskQuotaMaxPods = ptr(int32(0))
+			body.TaskQuotaMaxPods = hyperfluid.NewNullable(int32(0))
 		} else {
-			body.TaskQuotaMaxPods = int32PtrFromInt64(plan.TaskQuotaMaxPods)
+			body.TaskQuotaMaxPods = nullable(int32PtrFromInt64(plan.TaskQuotaMaxPods))
 		}
 	}
 	if !plan.Tags.Equal(state.Tags) && !plan.Tags.IsUnknown() {
@@ -990,20 +990,20 @@ func airflowPatchBody(ctx context.Context, plan, state airflowModel) (console.Pa
 		if tags == nil {
 			tags = []string{}
 		}
-		body.Tags = &tags
+		body.Tags = hyperfluid.NewNullable(tags)
 	}
 	// Replace-not-merge: an object replaces the whole grant set, and an empty
 	// object is what revokes it back to the baseline.
 	if !plan.Egress.Equal(state.Egress) && !plan.Egress.IsUnknown() {
 		if plan.Egress.IsNull() {
-			body.Egress = &console.AirflowEgressRequest{}
+			body.Egress = hyperfluid.NewNullable(hyperfluid.AirflowEgressRequest{})
 		} else {
 			egress, d := airflowEgressFromObject(ctx, plan.Egress)
 			diags.Append(d...)
 			if egress == nil {
-				egress = &console.AirflowEgressRequest{}
+				egress = &hyperfluid.AirflowEgressRequest{}
 			}
-			body.Egress = egress
+			body.Egress = nullable(egress)
 		}
 	}
 	// Same contract for the overrides: an empty map restores every default.
@@ -1013,7 +1013,7 @@ func airflowPatchBody(ctx context.Context, plan, state airflowModel) (console.Pa
 		if config == nil {
 			config = map[string]string{}
 		}
-		body.Config = &config
+		body.Config = hyperfluid.NewNullable(config)
 	}
 	return body, diags
 }
@@ -1034,7 +1034,7 @@ func airflowClearableString(plan types.String) *string {
 
 // ── egress / config conversions ───────────────────────────────────────────
 
-func airflowEgressFromObject(ctx context.Context, obj types.Object) (*console.AirflowEgressRequest, diag.Diagnostics) {
+func airflowEgressFromObject(ctx context.Context, obj types.Object) (*hyperfluid.AirflowEgressRequest, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	if obj.IsNull() || obj.IsUnknown() {
 		return nil, diags
@@ -1045,51 +1045,51 @@ func airflowEgressFromObject(ctx context.Context, obj types.Object) (*console.Ai
 		return nil, diags
 	}
 
-	out := &console.AirflowEgressRequest{}
+	out := &hyperfluid.AirflowEgressRequest{}
 
 	fqdns, d := setToStringSlice(ctx, model.Fqdns)
 	diags.Append(d...)
 	if len(fqdns) > 0 {
-		out.Fqdns = &fqdns
+		out.Fqdns = fqdns
 	}
 
 	allowlists, d := setToStringSlice(ctx, model.Allowlists)
 	diags.Append(d...)
 	if len(allowlists) > 0 {
-		out.Allowlists = &allowlists
+		out.Allowlists = allowlists
 	}
 
 	if !model.InCluster.IsNull() && !model.InCluster.IsUnknown() {
 		var links []airflowInClusterLinkModel
 		diags.Append(model.InCluster.ElementsAs(ctx, &links, false)...)
 		if len(links) > 0 {
-			wire := make([]console.AirflowInClusterLinkRequest, 0, len(links))
+			wire := make([]hyperfluid.AirflowInClusterLinkRequest, 0, len(links))
 			for _, l := range links {
-				wire = append(wire, console.AirflowInClusterLinkRequest{
-					Kind: console.AirflowLinkKind(l.Kind.ValueString()),
+				wire = append(wire, hyperfluid.AirflowInClusterLinkRequest{
+					Kind: hyperfluid.AirflowLinkKind(l.Kind.ValueString()),
 					Name: l.Name.ValueString(),
 				})
 			}
-			out.InCluster = &wire
+			out.InCluster = wire
 		}
 	}
 	return out, diags
 }
 
-func airflowEgressIsEmpty(e *console.AirflowEgressRequest) bool {
+func airflowEgressIsEmpty(e *hyperfluid.AirflowEgressRequest) bool {
 	if e == nil {
 		return true
 	}
-	return (e.Fqdns == nil || len(*e.Fqdns) == 0) &&
-		(e.Allowlists == nil || len(*e.Allowlists) == 0) &&
-		(e.InCluster == nil || len(*e.InCluster) == 0)
+	return len(e.Fqdns) == 0 &&
+		len(e.Allowlists) == 0 &&
+		len(e.InCluster) == 0
 }
 
 // airflowEgressToObject maps the CRD's egress back into state. An absent — or
 // entirely empty — grant set becomes a null object, matching a configuration
 // with no `egress` block; within a present block each empty collection becomes
 // null too, so naming only `fqdns` does not plan a change on the other two.
-func airflowEgressToObject(ctx context.Context, e *console.AirflowEgressRequest) (types.Object, diag.Diagnostics) {
+func airflowEgressToObject(ctx context.Context, e *hyperfluid.AirflowEgressRequest) (types.Object, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	attrTypes := airflowEgressAttrTypes()
 	if airflowEgressIsEmpty(e) {
@@ -1097,21 +1097,21 @@ func airflowEgressToObject(ctx context.Context, e *console.AirflowEgressRequest)
 	}
 
 	fqdns := types.SetNull(types.StringType)
-	if e.Fqdns != nil && len(*e.Fqdns) > 0 {
-		v, d := stringSliceToSet(ctx, *e.Fqdns)
+	if len(e.Fqdns) > 0 {
+		v, d := stringSliceToSet(ctx, e.Fqdns)
 		diags.Append(d...)
 		fqdns = v
 	}
 	allowlists := types.SetNull(types.StringType)
-	if e.Allowlists != nil && len(*e.Allowlists) > 0 {
-		v, d := stringSliceToSet(ctx, *e.Allowlists)
+	if len(e.Allowlists) > 0 {
+		v, d := stringSliceToSet(ctx, e.Allowlists)
 		diags.Append(d...)
 		allowlists = v
 	}
 	inCluster := types.SetNull(airflowInClusterLinkType())
-	if e.InCluster != nil && len(*e.InCluster) > 0 {
-		models := make([]airflowInClusterLinkModel, 0, len(*e.InCluster))
-		for _, l := range *e.InCluster {
+	if len(e.InCluster) > 0 {
+		models := make([]airflowInClusterLinkModel, 0, len(e.InCluster))
+		for _, l := range e.InCluster {
 			models = append(models, airflowInClusterLinkModel{
 				Kind: types.StringValue(string(l.Kind)),
 				Name: types.StringValue(l.Name),
@@ -1141,12 +1141,12 @@ func airflowConfigFromMap(ctx context.Context, m types.Map) (map[string]string, 
 	return out, diags
 }
 
-func airflowConfigToMap(ctx context.Context, config *map[string]string) (types.Map, diag.Diagnostics) {
+func airflowConfigToMap(ctx context.Context, config map[string]string) (types.Map, diag.Diagnostics) {
 	var diags diag.Diagnostics
-	if config == nil || len(*config) == 0 {
+	if len(config) == 0 {
 		return types.MapNull(types.StringType), diags
 	}
-	v, d := types.MapValueFrom(ctx, types.StringType, *config)
+	v, d := types.MapValueFrom(ctx, types.StringType, config)
 	diags.Append(d...)
 	return v, diags
 }

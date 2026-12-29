@@ -6,60 +6,47 @@ package client
 import (
 	"context"
 	"fmt"
-	"net/http"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // API keys are org-scoped LLM-gateway credentials. There is no GET-by-id
 // endpoint, so reads list and match on id. The secret `key` is returned only
 // once, by Create.
 
-func (c *Client) CreateApiKey(ctx context.Context, orgID string, body console.CreateApiKeyRequest) (*console.CreateApiKeyResponse, error) {
+func (c *Client) CreateApiKey(ctx context.Context, orgID string, body hyperfluid.CreateAPIKeyRequest) (*hyperfluid.CreateAPIKeyResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.CreateApiKeyWithResponse(ctx, org, body)
+	out, err := c.api.APIKeys().Create(ctx, org, body)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("create api key", err)
 	}
-	if err := statusErr("create api key", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON201 == nil {
-		return nil, fmt.Errorf("hyperfluid: create api key: empty response")
-	}
-	return resp.JSON201, nil
+	return out, nil
 }
 
-func (c *Client) ListApiKeys(ctx context.Context, orgID string) ([]console.ApiKeyResponse, error) {
+func (c *Client) ListApiKeys(ctx context.Context, orgID string) ([]hyperfluid.APIKeyResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.ListApiKeysWithResponse(ctx, org)
+	out, err := c.api.APIKeys().List(ctx, org)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("list api keys", err)
 	}
-	if err := statusErr("list api keys", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, nil
-	}
-	return *resp.JSON200, nil
+	return out, nil
 }
 
 // GetApiKey returns a key's metadata by id, or ErrNotFound (no GET-by-id route,
 // so it lists and matches).
-func (c *Client) GetApiKey(ctx context.Context, orgID, keyID string) (*console.ApiKeyResponse, error) {
+func (c *Client) GetApiKey(ctx context.Context, orgID, keyID string) (*hyperfluid.APIKeyResponse, error) {
 	keys, err := c.ListApiKeys(ctx, orgID)
 	if err != nil {
 		return nil, err
 	}
 	for i := range keys {
-		if keys[i].Id.String() == keyID {
+		if keys[i].ID.String() == keyID {
 			return &keys[i], nil
 		}
 	}
@@ -69,12 +56,12 @@ func (c *Client) GetApiKey(ctx context.Context, orgID, keyID string) (*console.A
 // FindApiKeyByName resolves a key by name. API key names are not unique
 // (no UNIQUE constraint server-side), so this returns ErrNotFound for no match
 // and an explicit error for more than one — never an arbitrary first match.
-func (c *Client) FindApiKeyByName(ctx context.Context, orgID, name string) (*console.ApiKeyResponse, error) {
+func (c *Client) FindApiKeyByName(ctx context.Context, orgID, name string) (*hyperfluid.APIKeyResponse, error) {
 	keys, err := c.ListApiKeys(ctx, orgID)
 	if err != nil {
 		return nil, err
 	}
-	var matches []*console.ApiKeyResponse
+	var matches []*hyperfluid.APIKeyResponse
 	for i := range keys {
 		if keys[i].Name == name {
 			matches = append(matches, &keys[i])
@@ -99,19 +86,13 @@ func (c *Client) RevokeApiKey(ctx context.Context, orgID, keyID string) error {
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.RevokeApiKeyWithResponse(ctx, org, key)
-	if err != nil {
-		return err
-	}
-	if resp.StatusCode() == http.StatusNotFound {
-		return nil
-	}
-	return statusErr("revoke api key", resp.StatusCode(), resp.Body)
+	err = c.api.APIKeys().Revoke(ctx, org, key)
+	return ignoreNotFound(apiErr("revoke api key", err))
 }
 
 // SetApiKeyRateLimits replaces a key's organization-set rate ceilings. The
-// request is whole, not merged: a nil axis clears that ceiling.
-func (c *Client) SetApiKeyRateLimits(ctx context.Context, orgID, keyID string, body console.SetApiKeyRateLimitsRequest) (*console.ApiKeyResponse, error) {
+// ceilings are set together: a nil one is cleared.
+func (c *Client) SetApiKeyRateLimits(ctx context.Context, orgID, keyID string, maxRpm *int32, maxTpm *int64) (*hyperfluid.APIKeyResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -120,15 +101,20 @@ func (c *Client) SetApiKeyRateLimits(ctx context.Context, orgID, keyID string, b
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.SetApiKeyRateLimitsWithResponse(ctx, org, key, body)
+	out, err := c.api.APIKeys().Update(ctx, org, key, hyperfluid.UpdateAPIKeyRequest{
+		MaxLlmRpm: valueOrNull(maxRpm),
+		MaxLlmTpm: valueOrNull(maxTpm),
+	})
 	if err != nil {
-		return nil, err
+		return nil, apiErr("set api key rate limits", err)
 	}
-	if err := statusErr("set api key rate limits", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
+	return out, nil
+}
+
+// valueOrNull sends a nil value as an explicit null, which clears the field.
+func valueOrNull[T any](v *T) *hyperfluid.Nullable[T] {
+	if v == nil {
+		return hyperfluid.ExplicitNull[T]()
 	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: set api key rate limits: empty response")
-	}
-	return resp.JSON200, nil
+	return hyperfluid.NewNullable(*v)
 }

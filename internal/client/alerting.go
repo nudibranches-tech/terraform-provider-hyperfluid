@@ -10,7 +10,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // Alerting is organization-wide. The API has no GET for a single channel, rule
@@ -18,63 +18,51 @@ import (
 
 // ── Notification channels ─────────────────────────────────────────────────
 
-func (c *Client) ListAlertChannels(ctx context.Context, orgID string) ([]console.NotificationChannelDto, error) {
+func (c *Client) ListAlertChannels(ctx context.Context, orgID string) ([]hyperfluid.NotificationChannelDto, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.ListNotificationChannelsWithResponse(ctx, org)
+	out, err := c.api.AlertingSettings().Channels().List(ctx, org)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("list alert channels", err)
 	}
-	if err := statusErr("list alert channels", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, nil
-	}
-	return *resp.JSON200, nil
+	return out, nil
 }
 
 // GetAlertChannel returns the channel with that id, or ErrNotFound.
-func (c *Client) GetAlertChannel(ctx context.Context, orgID, id string) (*console.NotificationChannelDto, error) {
+func (c *Client) GetAlertChannel(ctx context.Context, orgID, id string) (*hyperfluid.NotificationChannelDto, error) {
 	channels, err := c.ListAlertChannels(ctx, orgID)
 	if err != nil {
 		return nil, err
 	}
-	return find(channels, func(ch *console.NotificationChannelDto) bool { return ch.Id.String() == id })
+	return find(channels, func(ch *hyperfluid.NotificationChannelDto) bool { return ch.ID.String() == id })
 }
 
 // FindAlertChannelByName returns the channel with that name, or ErrNotFound.
-func (c *Client) FindAlertChannelByName(ctx context.Context, orgID, name string) (*console.NotificationChannelDto, error) {
+func (c *Client) FindAlertChannelByName(ctx context.Context, orgID, name string) (*hyperfluid.NotificationChannelDto, error) {
 	channels, err := c.ListAlertChannels(ctx, orgID)
 	if err != nil {
 		return nil, err
 	}
-	return findByName(channels, name, func(ch *console.NotificationChannelDto) string { return ch.Name })
+	return findByName(channels, name, func(ch *hyperfluid.NotificationChannelDto) string { return ch.Name })
 }
 
-func (c *Client) CreateAlertChannel(ctx context.Context, orgID string, body console.ChannelBody) (*console.NotificationChannelDto, error) {
+func (c *Client) CreateAlertChannel(ctx context.Context, orgID string, body hyperfluid.ChannelBody) (*hyperfluid.NotificationChannelDto, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.CreateNotificationChannelWithResponse(ctx, org, body)
+	out, err := c.api.AlertingSettings().Channels().Create(ctx, org, body)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("create alert channel", err)
 	}
-	if err := statusErr("create alert channel", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: create alert channel: empty response")
-	}
-	return resp.JSON200, nil
+	return out, nil
 }
 
 // UpdateAlertChannel replaces the channel. A body without `url` keeps the
 // stored webhook URL.
-func (c *Client) UpdateAlertChannel(ctx context.Context, orgID, id string, body console.ChannelBody) (*console.NotificationChannelDto, error) {
+func (c *Client) UpdateAlertChannel(ctx context.Context, orgID, id string, body hyperfluid.ChannelBody) (*hyperfluid.NotificationChannelDto, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -83,17 +71,11 @@ func (c *Client) UpdateAlertChannel(ctx context.Context, orgID, id string, body 
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.UpdateNotificationChannelWithResponse(ctx, org, cid, body)
+	out, err := c.api.AlertingSettings().Channels().Update(ctx, org, cid, body)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("update alert channel", err)
 	}
-	if err := statusErr("update alert channel", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: update alert channel: empty response")
-	}
-	return resp.JSON200, nil
+	return out, nil
 }
 
 func (c *Client) DeleteAlertChannel(ctx context.Context, orgID, id string) error {
@@ -105,38 +87,26 @@ func (c *Client) DeleteAlertChannel(ctx context.Context, orgID, id string) error
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.DeleteNotificationChannelWithResponse(ctx, org, cid)
-	if err != nil {
-		return err
-	}
-	if resp.StatusCode() == http.StatusNotFound {
-		return nil
-	}
-	return statusErr("delete alert channel", resp.StatusCode(), resp.Body)
+	err = c.api.AlertingSettings().Channels().Delete(ctx, org, cid)
+	return ignoreNotFound(apiErr("delete alert channel", err))
 }
 
 // ── Matrix bots ───────────────────────────────────────────────────────────
 
-func (c *Client) ListAlertMatrixBots(ctx context.Context, orgID string) ([]console.MatrixBotDto, error) {
+func (c *Client) ListAlertMatrixBots(ctx context.Context, orgID string) ([]hyperfluid.MatrixBotDto, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.ListAlertMatrixBotsWithResponse(ctx, org)
+	out, err := c.api.AlertingMatrixBots().ListOrganizationAlertingMatrixBots(ctx, org)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("list alert matrix bots", err)
 	}
-	if err := statusErr("list alert matrix bots", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, nil
-	}
-	return *resp.JSON200, nil
+	return out, nil
 }
 
 // GetAlertMatrixBot returns the bot with that id, or ErrNotFound.
-func (c *Client) GetAlertMatrixBot(ctx context.Context, orgID, id string) (*console.MatrixBotDto, error) {
+func (c *Client) GetAlertMatrixBot(ctx context.Context, orgID, id string) (*hyperfluid.MatrixBotDto, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -145,48 +115,36 @@ func (c *Client) GetAlertMatrixBot(ctx context.Context, orgID, id string) (*cons
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.GetAlertMatrixBotWithResponse(ctx, org, bid)
+	out, err := c.api.AlertingMatrixBots().RetrieveOrganizationAlertingMatrixBot(ctx, org, bid)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("get alert matrix bot", err)
 	}
-	if err := statusErr("get alert matrix bot", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: get alert matrix bot: empty response")
-	}
-	return resp.JSON200, nil
+	return out, nil
 }
 
 // FindAlertMatrixBotByName returns the bot with that name, or ErrNotFound.
-func (c *Client) FindAlertMatrixBotByName(ctx context.Context, orgID, name string) (*console.MatrixBotDto, error) {
+func (c *Client) FindAlertMatrixBotByName(ctx context.Context, orgID, name string) (*hyperfluid.MatrixBotDto, error) {
 	bots, err := c.ListAlertMatrixBots(ctx, orgID)
 	if err != nil {
 		return nil, err
 	}
-	return findByName(bots, name, func(b *console.MatrixBotDto) string { return b.Name })
+	return findByName(bots, name, func(b *hyperfluid.MatrixBotDto) string { return b.Name })
 }
 
-func (c *Client) CreateAlertMatrixBot(ctx context.Context, orgID string, body console.MatrixBotBody) (*console.MatrixBotDto, error) {
+func (c *Client) CreateAlertMatrixBot(ctx context.Context, orgID string, body hyperfluid.MatrixBotBody) (*hyperfluid.MatrixBotDto, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.CreateAlertMatrixBotWithResponse(ctx, org, body)
+	out, err := c.api.AlertingMatrixBots().CreateOrganizationAlertingMatrixBot(ctx, org, body)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("create alert matrix bot", err)
 	}
-	if err := statusErr("create alert matrix bot", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: create alert matrix bot: empty response")
-	}
-	return resp.JSON200, nil
+	return out, nil
 }
 
 // UpdateAlertMatrixBot replaces the bot.
-func (c *Client) UpdateAlertMatrixBot(ctx context.Context, orgID, id string, body console.MatrixBotBody) (*console.MatrixBotDto, error) {
+func (c *Client) UpdateAlertMatrixBot(ctx context.Context, orgID, id string, body hyperfluid.MatrixBotBody) (*hyperfluid.MatrixBotDto, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -195,17 +153,11 @@ func (c *Client) UpdateAlertMatrixBot(ctx context.Context, orgID, id string, bod
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.UpdateAlertMatrixBotWithResponse(ctx, org, bid, body)
+	out, err := c.api.AlertingMatrixBots().UpdateOrganizationAlertingMatrixBot(ctx, org, bid, body)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("update alert matrix bot", err)
 	}
-	if err := statusErr("update alert matrix bot", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: update alert matrix bot: empty response")
-	}
-	return resp.JSON200, nil
+	return out, nil
 }
 
 // ErrMatrixBotInUse is returned when a Matrix bot cannot be deleted because a
@@ -223,67 +175,49 @@ func (c *Client) DeleteAlertMatrixBot(ctx context.Context, orgID, id string) err
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.DeleteAlertMatrixBotWithResponse(ctx, org, bid)
-	if err != nil {
-		return err
+	err = c.api.AlertingMatrixBots().DeleteOrganizationAlertingMatrixBot(ctx, org, bid)
+	if status, body := answer(err); status == http.StatusConflict {
+		return fmt.Errorf("%w: %s", ErrMatrixBotInUse, bytes.TrimSpace(body))
 	}
-	if resp.StatusCode() == http.StatusNotFound {
-		return nil
-	}
-	if resp.StatusCode() == http.StatusConflict {
-		return fmt.Errorf("%w: %s", ErrMatrixBotInUse, bytes.TrimSpace(resp.Body))
-	}
-	return statusErr("delete alert matrix bot", resp.StatusCode(), resp.Body)
+	return ignoreNotFound(apiErr("delete alert matrix bot", err))
 }
 
 // ── Alert rules ───────────────────────────────────────────────────────────
 
-func (c *Client) ListAlertRules(ctx context.Context, orgID string) ([]console.AlertRuleDto, error) {
+func (c *Client) ListAlertRules(ctx context.Context, orgID string) ([]hyperfluid.AlertRuleDto, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.ListAlertRulesWithResponse(ctx, org)
+	out, err := c.api.AlertRules().Rules().List(ctx, org)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("list alert rules", err)
 	}
-	if err := statusErr("list alert rules", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, nil
-	}
-	return *resp.JSON200, nil
+	return out, nil
 }
 
 // GetAlertRule returns the rule with that id, or ErrNotFound.
-func (c *Client) GetAlertRule(ctx context.Context, orgID, id string) (*console.AlertRuleDto, error) {
+func (c *Client) GetAlertRule(ctx context.Context, orgID, id string) (*hyperfluid.AlertRuleDto, error) {
 	rules, err := c.ListAlertRules(ctx, orgID)
 	if err != nil {
 		return nil, err
 	}
-	return find(rules, func(r *console.AlertRuleDto) bool { return r.Id.String() == id })
+	return find(rules, func(r *hyperfluid.AlertRuleDto) bool { return r.ID.String() == id })
 }
 
-func (c *Client) CreateAlertRule(ctx context.Context, orgID string, body console.AlertRuleBody) (*console.AlertRuleDto, error) {
+func (c *Client) CreateAlertRule(ctx context.Context, orgID string, body hyperfluid.AlertRuleBody) (*hyperfluid.AlertRuleDto, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.CreateAlertRuleWithResponse(ctx, org, body)
+	out, err := c.api.AlertRules().Rules().Create(ctx, org, body)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("create alert rule", err)
 	}
-	if err := statusErr("create alert rule", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: create alert rule: empty response")
-	}
-	return resp.JSON200, nil
+	return out, nil
 }
 
-func (c *Client) UpdateAlertRule(ctx context.Context, orgID, id string, body console.AlertRuleBody) (*console.AlertRuleDto, error) {
+func (c *Client) UpdateAlertRule(ctx context.Context, orgID, id string, body hyperfluid.AlertRuleBody) (*hyperfluid.AlertRuleDto, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -292,17 +226,11 @@ func (c *Client) UpdateAlertRule(ctx context.Context, orgID, id string, body con
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.UpdateAlertRuleWithResponse(ctx, org, rid, body)
+	out, err := c.api.AlertRules().Rules().Update(ctx, org, rid, body)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("update alert rule", err)
 	}
-	if err := statusErr("update alert rule", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: update alert rule: empty response")
-	}
-	return resp.JSON200, nil
+	return out, nil
 }
 
 func (c *Client) DeleteAlertRule(ctx context.Context, orgID, id string) error {
@@ -314,56 +242,38 @@ func (c *Client) DeleteAlertRule(ctx context.Context, orgID, id string) error {
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.DeleteAlertRuleWithResponse(ctx, org, rid)
-	if err != nil {
-		return err
-	}
-	if resp.StatusCode() == http.StatusNotFound {
-		return nil
-	}
-	return statusErr("delete alert rule", resp.StatusCode(), resp.Body)
+	err = c.api.AlertRules().Rules().Delete(ctx, org, rid)
+	return ignoreNotFound(apiErr("delete alert rule", err))
 }
 
 // ── Capacity thresholds ───────────────────────────────────────────────────
 
 // GetAlertThresholds returns the effective thresholds of signal, or ErrNotFound
 // when the signal has none that can be overridden.
-func (c *Client) GetAlertThresholds(ctx context.Context, orgID, signal string) (*console.SignalThresholdsDto, error) {
+func (c *Client) GetAlertThresholds(ctx context.Context, orgID, signal string) (*hyperfluid.SignalThresholdsDto, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.ListAlertThresholdsWithResponse(ctx, org)
+	out, err := c.api.AlertingSettings().Thresholds().List(ctx, org)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("list alert thresholds", err)
 	}
-	if err := statusErr("list alert thresholds", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, ErrNotFound
-	}
-	return findByName(*resp.JSON200, signal, func(t *console.SignalThresholdsDto) string { return t.Signal })
+	return findByName(out, signal, func(t *hyperfluid.SignalThresholdsDto) string { return t.Signal })
 }
 
 // SetAlertThresholds overrides both tiers of signal.
-func (c *Client) SetAlertThresholds(ctx context.Context, orgID, signal string, warningPct, criticalPct int32) (*console.SignalThresholdsDto, error) {
+func (c *Client) SetAlertThresholds(ctx context.Context, orgID, signal string, warningPct, criticalPct int32) (*hyperfluid.SignalThresholdsDto, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.SetAlertThresholdsWithResponse(ctx, org, signal,
-		console.SetThresholdsBody{WarningPct: warningPct, CriticalPct: criticalPct})
+	out, err := c.api.AlertingSettings().Thresholds().Update(ctx, org, signal,
+		hyperfluid.SetThresholdsBody{WarningPct: warningPct, CriticalPct: criticalPct})
 	if err != nil {
-		return nil, err
+		return nil, apiErr("set alert thresholds", err)
 	}
-	if err := statusErr("set alert thresholds", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: set alert thresholds: empty response")
-	}
-	return resp.JSON200, nil
+	return out, nil
 }
 
 // ResetAlertThresholds drops the override of signal, which falls back to the
@@ -373,12 +283,6 @@ func (c *Client) ResetAlertThresholds(ctx context.Context, orgID, signal string)
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.ClearAlertThresholdsWithResponse(ctx, org, signal)
-	if err != nil {
-		return err
-	}
-	if resp.StatusCode() == http.StatusNotFound {
-		return nil
-	}
-	return statusErr("reset alert thresholds", resp.StatusCode(), resp.Body)
+	_, err = c.api.AlertingSettings().Thresholds().Delete(ctx, org, signal)
+	return ignoreNotFound(apiErr("reset alert thresholds", err))
 }

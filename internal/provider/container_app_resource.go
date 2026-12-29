@@ -29,8 +29,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 // container_app_resource.go — the CaaS resource. Updates carry the spec's
@@ -150,22 +150,22 @@ var portProtocols = []string{"HTTP", "TCP", "UDP"}
 
 // wireProtocols maps a port kind onto the (L4, L7) pair the API takes.
 var wireProtocols = map[string]struct {
-	protocol    console.PortProtocol
-	appProtocol *console.AppProtocol
+	protocol    hyperfluid.PortProtocol
+	appProtocol *hyperfluid.AppProtocol
 }{
-	"HTTP": {protocol: console.PortProtocolTCP, appProtocol: ptr(console.AppProtocolHttp)},
-	"TCP":  {protocol: console.PortProtocolTCP},
-	"UDP":  {protocol: console.PortProtocolUDP},
+	"HTTP": {protocol: hyperfluid.PortProtocolTCP, appProtocol: ptr(hyperfluid.AppProtocolHTTP)},
+	"TCP":  {protocol: hyperfluid.PortProtocolTCP},
+	"UDP":  {protocol: hyperfluid.PortProtocolUDP},
 }
 
 func ptr[T any](v T) *T { return &v }
 
 // portProtocolOf collapses the API's pair back into the single kind.
-func portProtocolOf(protocol console.PortProtocol, appProtocol *console.AppProtocol) string {
-	if appProtocol != nil && *appProtocol == console.AppProtocolHttp {
+func portProtocolOf(protocol hyperfluid.PortProtocol, appProtocol *hyperfluid.AppProtocol) string {
+	if appProtocol != nil && *appProtocol == hyperfluid.AppProtocolHTTP {
 		return "HTTP"
 	}
-	if protocol == console.PortProtocolUDP {
+	if protocol == hyperfluid.PortProtocolUDP {
 		return "UDP"
 	}
 	return "TCP"
@@ -565,7 +565,7 @@ func (r *containerAppResource) Create(ctx context.Context, req resource.CreateRe
 	}
 
 	env := plan.Env.ValueString()
-	body := console.CreateContainerAppCrdRequestBody{
+	body := hyperfluid.CreateContainerAppCrdRequestBody{
 		Name:             displayName.ValueString(),
 		Slug:             stringPtr(slug),
 		Description:      stringPtr(plan.Description),
@@ -579,30 +579,30 @@ func (r *containerAppResource) Create(ctx context.Context, req resource.CreateRe
 		Replicas:         int32PtrFromInt64(plan.Replicas),
 		HealthCheckPath:  stringPtr(plan.HealthCheckPath),
 		HealthCheckPort:  int32PtrFromInt64(plan.HealthCheckPort),
-		Env:              workload.Env,
-		SecretRefs:       workload.SecretRefs,
-		ImagePullSecrets: workload.ImagePullSecrets,
-		Command:          workload.Command,
-		Args:             workload.Args,
-		InitContainers:   workload.InitContainers,
-		FileMounts:       workload.FileMounts,
+		Env:              listValue(workload.Env),
+		SecretRefs:       listValue(workload.SecretRefs),
+		ImagePullSecrets: listValue(workload.ImagePullSecrets),
+		Command:          listValue(workload.Command),
+		Args:             listValue(workload.Args),
+		InitContainers:   listValue(workload.InitContainers),
+		FileMounts:       listValue(workload.FileMounts),
 		CustomResources:  scaling.CustomResources,
 		ResourceMode:     scaling.ResourceMode,
 		Autoscaling:      scaling.Autoscaling,
 		Metrics:          scaling.Metrics,
-		CustomDomains:    scaling.CustomDomains,
+		CustomDomains:    listValue(scaling.CustomDomains),
 	}
 	if !plan.ResourceTier.IsNull() {
-		tier := console.ResourceTier(plan.ResourceTier.ValueString())
+		tier := hyperfluid.ResourceTier(plan.ResourceTier.ValueString())
 		body.ResourceTier = &tier
 	}
 	// `ports` replaces `port`, so only one of the two is ever sent.
 	if ports != nil {
-		body.Ports = ports
+		body.Ports = listValue(ports)
 		body.Port = nil
 	}
 	if tags != nil {
-		body.Tags = &tags
+		body.Tags = tags
 	}
 	if src != nil {
 		is, err := buildImageSource(*src)
@@ -689,41 +689,41 @@ func (r *containerAppResource) Update(ctx context.Context, req resource.UpdateRe
 
 	appID := state.ID.ValueString()
 	resourceVersion := state.ResourceVersion
-	body := console.PatchContainerAppCrdRequestBody{
-		Enabled:          boolPtr(plan.Enabled),
-		ExposeToInternet: boolPtr(plan.ExposeToInternet),
-		PortForward:      portForwardChange(plan.PortForward, state.PortForward),
-		VolumeBackup:     volumeBackup,
-		Port:             int32PtrFromInt64(plan.Port),
-		Replicas:         int32PtrFromInt64(plan.Replicas),
-		HealthCheckPath:  stringPtr(plan.HealthCheckPath),
-		HealthCheckPort:  int32PtrFromInt64(plan.HealthCheckPort),
-		Env:              workload.Env,
-		SecretRefs:       workload.SecretRefs,
-		ImagePullSecrets: workload.ImagePullSecrets,
-		Command:          workload.Command,
-		Args:             workload.Args,
-		InitContainers:   workload.InitContainers,
-		FileMounts:       workload.FileMounts,
-		CustomResources:  scaling.CustomResources,
-		ResourceMode:     scaling.ResourceMode,
-		Autoscaling:      scaling.Autoscaling,
-		ClearAutoscaling: scaling.ClearAutoscaling,
-		Metrics:          scaling.Metrics,
-		ClearMetrics:     scaling.ClearMetrics,
-		CustomDomains:    scaling.CustomDomains,
+	body := hyperfluid.PatchContainerAppCrdRequestBody{
+		Enabled:          nullable(boolPtr(plan.Enabled)),
+		ExposeToInternet: nullable(boolPtr(plan.ExposeToInternet)),
+		PortForward:      nullable(portForwardChange(plan.PortForward, state.PortForward)),
+		VolumeBackup:     nullable(volumeBackup),
+		Port:             nullable(int32PtrFromInt64(plan.Port)),
+		Replicas:         nullable(int32PtrFromInt64(plan.Replicas)),
+		HealthCheckPath:  nullable(stringPtr(plan.HealthCheckPath)),
+		HealthCheckPort:  nullable(int32PtrFromInt64(plan.HealthCheckPort)),
+		Env:              nullable(workload.Env),
+		SecretRefs:       nullable(workload.SecretRefs),
+		ImagePullSecrets: nullable(workload.ImagePullSecrets),
+		Command:          nullable(workload.Command),
+		Args:             nullable(workload.Args),
+		InitContainers:   nullable(workload.InitContainers),
+		FileMounts:       nullable(workload.FileMounts),
+		CustomResources:  nullable(scaling.CustomResources),
+		ResourceMode:     nullable(scaling.ResourceMode),
+		Autoscaling:      nullable(scaling.Autoscaling),
+		ClearAutoscaling: nullable(scaling.ClearAutoscaling),
+		Metrics:          nullable(scaling.Metrics),
+		ClearMetrics:     nullable(scaling.ClearMetrics),
+		CustomDomains:    nullable(scaling.CustomDomains),
 	}
 	if !plan.ResourceTier.IsNull() {
-		tier := console.ResourceTier(plan.ResourceTier.ValueString())
-		body.ResourceTier = &tier
+		tier := hyperfluid.ResourceTier(plan.ResourceTier.ValueString())
+		body.ResourceTier = hyperfluid.NewNullable(tier)
 	}
 	if ports != nil {
-		body.Ports = ports
+		body.Ports = nullable(ports)
 		body.Port = nil
 	}
 	// An omitted path leaves the health check alone, so removing one is explicit.
 	if plan.HealthCheckPath.IsNull() && !state.HealthCheckPath.IsNull() {
-		body.ClearHealthCheck = ptr(true)
+		body.ClearHealthCheck = hyperfluid.NewNullable(true)
 		body.HealthCheckPort = nil
 	}
 
@@ -744,12 +744,12 @@ func (r *containerAppResource) Update(ctx context.Context, req resource.UpdateRe
 				resp.Diagnostics.AddAttributeError(path.Root("image_source"), "Invalid image source", err.Error())
 				return
 			}
-			body.ImageSource = &is
-			body.AlertOnSyncFailure = boolPtr(srcPlan.AlertOnSyncFailure)
+			body.ImageSource = hyperfluid.NewNullable(is)
+			body.AlertOnSyncFailure = nullable(boolPtr(srcPlan.AlertOnSyncFailure))
 			if srcPlan.AlertOnSyncFailure.IsNull() && srcState != nil && !srcState.AlertOnSyncFailure.IsNull() {
 				// Dropping the setting hands the choice back to the platform, which
 				// raises the alert.
-				body.AlertOnSyncFailure = ptr(true)
+				body.AlertOnSyncFailure = hyperfluid.NewNullable(true)
 			}
 		}
 	case srcState != nil:
@@ -765,13 +765,13 @@ func (r *containerAppResource) Update(ctx context.Context, req resource.UpdateRe
 			return
 		}
 		resourceVersion = types.StringValue(detached.ResourceVersion)
-		body.ImageRepository = stringPtr(plan.ImageRepository)
-		body.ImageTag = stringPtr(plan.ImageTag)
+		body.ImageRepository = nullable(stringPtr(plan.ImageRepository))
+		body.ImageTag = nullable(stringPtr(plan.ImageTag))
 	default:
-		body.ImageRepository = stringPtr(plan.ImageRepository)
-		body.ImageTag = stringPtr(plan.ImageTag)
+		body.ImageRepository = nullable(stringPtr(plan.ImageRepository))
+		body.ImageTag = nullable(stringPtr(plan.ImageTag))
 	}
-	body.ResourceVersion = stringPtr(resourceVersion) // H4 optimistic concurrency
+	body.ResourceVersion = nullable(stringPtr(resourceVersion)) // H4 optimistic concurrency
 
 	if err := r.p.API.PatchContainerApp(ctx, r.p.OrgID, appID, body); err != nil {
 		addWriteError(&resp.Diagnostics, "Failed to update container app", workload, err)
@@ -808,15 +808,15 @@ func (r *containerAppResource) Update(ctx context.Context, req resource.UpdateRe
 
 // metadataPatch holds the display name, description and tags that differ from
 // state. A removed description is sent blank, which the API takes as clearing it.
-func metadataPatch(ctx context.Context, plan, state containerAppModel) (console.PatchContainerAppRequestBody, bool, diag.Diagnostics) {
-	var body console.PatchContainerAppRequestBody
+func metadataPatch(ctx context.Context, plan, state containerAppModel) (hyperfluid.PatchContainerAppRequestBody, bool, diag.Diagnostics) {
+	var body hyperfluid.PatchContainerAppRequestBody
 	changed := false
 	if !plan.DisplayName.IsUnknown() && !plan.DisplayName.Equal(state.DisplayName) {
-		body.Name = stringPtr(plan.DisplayName)
+		body.Name = nullable(stringPtr(plan.DisplayName))
 		changed = true
 	}
 	if !plan.Description.Equal(state.Description) {
-		body.Description = ptr(plan.Description.ValueString())
+		body.Description = hyperfluid.NewNullable(plan.Description.ValueString())
 		changed = true
 	}
 	if !plan.Tags.IsUnknown() && !plan.Tags.Equal(state.Tags) {
@@ -827,7 +827,7 @@ func metadataPatch(ctx context.Context, plan, state containerAppModel) (console.
 		if tags == nil {
 			tags = []string{}
 		}
-		body.Tags = &tags
+		body.Tags = hyperfluid.NewNullable(tags)
 		changed = true
 	}
 	return body, changed, nil
@@ -875,7 +875,7 @@ func (r *containerAppResource) ImportState(ctx context.Context, req resource.Imp
 // doesn't return prematurely on the transient desired=0 the status reports
 // before the operator scales the workload up.
 func (r *containerAppResource) waitReady(ctx context.Context, appID string) error {
-	_, err := waitForReady(ctx, containerAppWaitTimeout, func() (*console.ContainerAppResponse, bool, error) {
+	_, err := waitForReady(ctx, containerAppWaitTimeout, func() (*hyperfluid.ContainerAppResponse, bool, error) {
 		spec, err := r.p.API.GetContainerAppSpec(ctx, r.p.OrgID, appID)
 		if err != nil {
 			return nil, false, err
@@ -916,7 +916,7 @@ func (r *containerAppResource) waitDeployed(ctx context.Context, appID string, g
 	if !gitSourced {
 		return r.waitReady(ctx, appID)
 	}
-	spec, err := waitForReady(ctx, containerAppWaitTimeout, func() (*console.ContainerAppCrdSpecResponse, bool, error) {
+	spec, err := waitForReady(ctx, containerAppWaitTimeout, func() (*hyperfluid.ContainerAppCrdSpecResponse, bool, error) {
 		spec, err := r.p.API.GetContainerAppSpec(ctx, r.p.OrgID, appID)
 		if err != nil {
 			return nil, false, err
@@ -957,7 +957,7 @@ func (r *containerAppResource) readState(ctx context.Context, appID string, prio
 	return m, nil
 }
 
-func containerAppPorts(ctx context.Context, ports []console.ContainerAppPortResponse) (types.List, diag.Diagnostics) {
+func containerAppPorts(ctx context.Context, ports []hyperfluid.ContainerAppPortResponse) (types.List, diag.Diagnostics) {
 	out := make([]containerAppPortModel, 0, len(ports))
 	for _, p := range ports {
 		out = append(out, containerAppPortModel{
@@ -974,7 +974,7 @@ func containerAppPorts(ctx context.Context, ports []console.ContainerAppPortResp
 // the config leaves it out, which the caller sends as an absent field, and a
 // pointer to an empty slice for `ports = []`, which is sent as `[]`: the API
 // reads that as an app listening on no port.
-func portInputs(ctx context.Context, list types.List) (*[]console.ContainerAppPortInput, diag.Diagnostics) {
+func portInputs(ctx context.Context, list types.List) (*[]hyperfluid.ContainerAppPortInput, diag.Diagnostics) {
 	if list.IsNull() || list.IsUnknown() {
 		return nil, nil
 	}
@@ -983,9 +983,9 @@ func portInputs(ctx context.Context, list types.List) (*[]console.ContainerAppPo
 	if d.HasError() {
 		return nil, d
 	}
-	out := make([]console.ContainerAppPortInput, 0, len(models))
+	out := make([]hyperfluid.ContainerAppPortInput, 0, len(models))
 	for _, m := range models {
-		in := console.ContainerAppPortInput{
+		in := hyperfluid.ContainerAppPortInput{
 			Name:          m.Name.ValueString(),
 			ContainerPort: int32(m.Port.ValueInt64()),
 		}
@@ -1009,7 +1009,7 @@ func portInputs(ctx context.Context, list types.List) (*[]console.ContainerAppPo
 // primaryPort reads the single port this schema exposes. The API's `port` is
 // deprecated in favour of `ports`, and is null for an app whose ports were set
 // through the newer field, so fall back to the entry flagged primary.
-func primaryPort(spec *console.ContainerAppCrdSpecResponse) types.Int64 {
+func primaryPort(spec *hyperfluid.ContainerAppCrdSpecResponse) types.Int64 {
 	// The API folds a legacy single port into `ports`, so an empty list is an app
 	// listening on no port, whatever stale legacy `port` its spec still carries.
 	if len(spec.Ports) == 0 {
@@ -1117,7 +1117,7 @@ func (r *containerAppResource) readInto(ctx context.Context, appID string, prior
 	if priorTier.IsUnknown() {
 		priorTier = types.StringNull()
 	}
-	volumeBackup, err := volumeBackupObject(ctx, r.p.API, r.p.OrgID, status.HarborId.String(),
+	volumeBackup, err := volumeBackupObject(ctx, r.p.API, r.p.OrgID, status.HarborID.String(),
 		spec.VolumeBackupEnabled, spec.VolumeBackupTarget, prior.VolumeBackup)
 	if err != nil {
 		return containerAppModel{}, err
@@ -1125,7 +1125,7 @@ func (r *containerAppResource) readInto(ctx context.Context, appID string, prior
 
 	m := containerAppModel{
 		ID:                   types.StringValue(appID),
-		Env:                  types.StringValue(status.HarborId.String()),
+		Env:                  types.StringValue(status.HarborID.String()),
 		Name:                 types.StringValue(status.Slug),
 		Slug:                 types.StringValue(status.Slug),
 		DisplayName:          types.StringValue(status.Name),
@@ -1144,8 +1144,8 @@ func (r *containerAppResource) readInto(ctx context.Context, appID string, prior
 		HealthCheckPath:      optString(spec.HealthCheckPath),
 		HealthCheckPort:      optInt64FromInt32(spec.HealthCheckPort),
 		ResourceVersion:      types.StringValue(spec.ResourceVersion),
-		CPURequest:           optString(spec.CpuRequest),
-		CPULimit:             optString(spec.CpuLimit),
+		CPURequest:           optString(spec.CPURequest),
+		CPULimit:             optString(spec.CPULimit),
 		MemoryRequest:        optString(spec.MemoryRequest),
 		MemoryLimit:          optString(spec.MemoryLimit),
 		Phase:                optString(status.Phase),

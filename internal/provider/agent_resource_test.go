@@ -11,7 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // fakeAgent serves one agent, created by the first POST. Like the API, it
@@ -19,7 +19,7 @@ import (
 // Provisioning once before the agent runs.
 type fakeAgent struct {
 	*fakeAPI
-	agent console.AiAgentResponse
+	agent hyperfluid.AiAgentResponse
 	polls int
 	phase string
 	gone  bool
@@ -29,14 +29,14 @@ func newFakeAgent(t *testing.T) (*fakeAgent, *agentResource) {
 	f, pd := newFakeAPI(t)
 	fa := &fakeAgent{fakeAPI: f, phase: "Running"}
 	f.on("POST", `/ai-agents`, func(_ string, raw []byte) (int, any) {
-		req := decodeInto[console.CreateAiAgentRequest](t, raw)
-		fa.agent = console.AiAgentResponse{
-			Id: uuid.New(), HarborId: req.HarborId, OrganizationId: f.org, Name: *req.Name, Slug: *req.Name,
+		req := decodeInto[hyperfluid.CreateAiAgentRequest](t, raw)
+		fa.agent = hyperfluid.AiAgentResponse{
+			ID: uuid.New(), HarborID: req.HarborID, OrganizationID: f.org, Name: *req.Name, Slug: *req.Name,
 			Description: req.Description, SystemPrompt: "You answer platform questions.", Speciality: req.Speciality,
-			QuestionSet: derefStrings(req.QuestionSet), Tools: []string{"ask_sender"}, Inference: req.Inference,
-			DataSources: []console.AiAgentDataSourceDto{}, DesiredState: console.AiAgentDesiredStateDtoRunning,
-			Interfaces: []string{"web"}, ServiceAccountId: req.ServiceAccountId,
-			Status: console.AiAgentStatusResponse{Phase: "Provisioning"}, CreatedAt: time.Now(), UpdatedAt: time.Now(),
+			QuestionSet: derefStrings(listPtr(req.QuestionSet)), Tools: []string{"ask_sender"}, Inference: req.Inference,
+			DataSources: []hyperfluid.AiAgentDataSourceDto{}, DesiredState: hyperfluid.AiAgentDesiredStateDtoRunning,
+			Interfaces: []string{"web"}, ServiceAccountID: req.ServiceAccountID,
+			Status: hyperfluid.AiAgentStatusResponse{Phase: "Provisioning"}, CreatedAt: time.Now(), UpdatedAt: time.Now(),
 		}
 		if req.SystemPrompt != nil {
 			fa.agent.SystemPrompt = *req.SystemPrompt
@@ -57,19 +57,19 @@ func newFakeAgent(t *testing.T) (*fakeAgent, *agentResource) {
 		return 200, fa.agent
 	})
 	f.on("PATCH", `/ai-agents/[^/]+`, func(_ string, raw []byte) (int, any) {
-		req := decodeInto[console.UpdateAiAgentRequest](t, raw)
+		req := decodeInto[hyperfluid.UpdateAiAgentRequest](t, raw)
 		if req.Description != nil {
-			fa.agent.Description = req.Description
+			fa.agent.Description = nullablePtr(req.Description)
 		}
 		if req.Budgets != nil {
-			fa.agent.Budgets = *req.Budgets
+			fa.agent.Budgets = nullableValue(req.Budgets)
 		}
-		if req.DetachServiceAccount != nil && *req.DetachServiceAccount {
-			fa.agent.ServiceAccountId = nil
+		if req.DetachServiceAccount != nil && nullableValue(req.DetachServiceAccount) {
+			fa.agent.ServiceAccountID = nil
 		}
 		if req.DesiredState != nil {
-			fa.agent.DesiredState = *req.DesiredState
-			fa.phase = string(*req.DesiredState)
+			fa.agent.DesiredState = nullableValue(req.DesiredState)
+			fa.phase = string(nullableValue(req.DesiredState))
 		}
 		return 200, fa.agent
 	})

@@ -18,8 +18,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 // alert_threshold_resource.go — the organization's override of a capacity
@@ -108,7 +108,7 @@ func (r *alertThresholdResource) Configure(_ context.Context, req resource.Confi
 	r.p = pd
 }
 
-func (r *alertThresholdResource) set(ctx context.Context, plan alertThresholdModel) (*console.SignalThresholdsDto, error) {
+func (r *alertThresholdResource) set(ctx context.Context, plan alertThresholdModel) (*hyperfluid.SignalThresholdsDto, error) {
 	return r.p.API.SetAlertThresholds(ctx, r.p.OrgID, plan.Signal.ValueString(),
 		int32(plan.WarningPct.ValueInt64()), int32(plan.CriticalPct.ValueInt64()))
 }
@@ -177,7 +177,7 @@ func (r *alertThresholdResource) ImportState(ctx context.Context, req resource.I
 	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
 }
 
-func alertThresholdFrom(t *console.SignalThresholdsDto) alertThresholdModel {
+func alertThresholdFrom(t *hyperfluid.SignalThresholdsDto) alertThresholdModel {
 	return alertThresholdModel{
 		ID:          types.StringValue(t.Signal),
 		Signal:      types.StringValue(t.Signal),

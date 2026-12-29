@@ -110,9 +110,9 @@ func (d *alertChannelDataSource) Read(ctx context.Context, req datasource.ReadRe
 	matrix := types.ObjectNull(alertChannelDataSourceMatrixAttrTypes())
 	if ch.Matrix != nil {
 		matrix, diags = types.ObjectValueFrom(ctx, alertChannelDataSourceMatrixAttrTypes(), alertChannelDataSourceMatrixModel{
-			BotID:     types.StringValue(ch.Matrix.BotId.String()),
+			BotID:     types.StringValue(ch.Matrix.BotID.String()),
 			BotName:   optString(ch.Matrix.BotName),
-			RoomID:    types.StringValue(ch.Matrix.RoomId),
+			RoomID:    types.StringValue(ch.Matrix.RoomID),
 			RoomLabel: optString(ch.Matrix.RoomLabel),
 		})
 		resp.Diagnostics.Append(diags...)

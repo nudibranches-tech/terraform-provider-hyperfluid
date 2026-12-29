@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
@@ -21,8 +22,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 var (
@@ -153,7 +154,7 @@ func (r *pipelineResource) Create(ctx context.Context, req resource.CreateReques
 		resp.Diagnostics.AddError("Failed to create pipeline", err.Error())
 		return
 	}
-	id := created.Id.String()
+	id := created.ID.String()
 	state, err := r.readInto(ctx, id, plan)
 	if err != nil {
 		resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), id)...)
@@ -195,9 +196,9 @@ func (r *pipelineResource) Update(ctx context.Context, req resource.UpdateReques
 	}
 	// Both fields state the value to end up with, so both are always sent.
 	if !suspended.Equal(state.Suspended) || !plan.MaxDurationMinutes.Equal(state.MaxDurationMinutes) {
-		err := r.p.API.UpdatePipeline(ctx, r.p.OrgID, id, console.UpdatePipelineRequest{
+		err := r.p.API.UpdatePipeline(ctx, r.p.OrgID, id, hyperfluid.UpdatePipelineRequest{
 			Suspend:            suspended.ValueBool(),
-			MaxDurationMinutes: int32PtrFromInt64(plan.MaxDurationMinutes),
+			MaxDurationMinutes: nullable(int32PtrFromInt64(plan.MaxDurationMinutes)),
 		})
 		if err != nil {
 			resp.Diagnostics.AddError("Failed to update pipeline", err.Error())
@@ -244,7 +245,7 @@ func (r *pipelineResource) readInto(ctx context.Context, id string, keep pipelin
 	}
 	return pipelineModel{
 		ID:                 types.StringValue(id),
-		Env:                types.StringValue(p.HarborId.String()),
+		Env:                types.StringValue(p.HarborID.String()),
 		Name:               types.StringValue(p.Name),
 		Type:               keep.Type,
 		Spec:               keep.Spec,
@@ -330,6 +331,12 @@ func (pipelineSpecValidator) ValidateString(_ context.Context, req validator.Str
 		if _, ok := body[key]; ok {
 			resp.Diagnostics.AddAttributeError(req.Path, "Invalid spec",
 				fmt.Sprintf("spec must not set %q: the resource sets it from its own attributes.", key))
+		}
+	}
+	for key := range body {
+		if strings.Contains(key, ".") {
+			resp.Diagnostics.AddAttributeError(req.Path, "Invalid spec",
+				fmt.Sprintf("spec sets %q, which is not a property of a pipeline: write nested properties as nested objects.", key))
 		}
 	}
 }

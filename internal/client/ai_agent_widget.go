@@ -10,9 +10,9 @@ import (
 	"fmt"
 	"net/http"
 
-	openapi_types "github.com/oapi-codegen/runtime/types"
+	"github.com/google/uuid"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // ── Sapience AI agent: public web widget ──────────────────────────────────
@@ -34,9 +34,10 @@ func (e *RefusedError) Error() string {
 
 // refusedOr turns a 400 into a RefusedError and leaves every other status to
 // statusErr.
-func refusedOr(op string, status int, body []byte) error {
+func refusedOr(op string, err error) error {
+	status, body := answer(err)
 	if status != http.StatusBadRequest {
-		return statusErr(op, status, body)
+		return apiErr(op, err)
 	}
 	var parsed struct {
 		Message string `json:"message"`
@@ -48,7 +49,7 @@ func refusedOr(op string, status int, body []byte) error {
 	return &RefusedError{Op: op, Message: msg}
 }
 
-func agentIDs(orgID, agentID string) (openapi_types.UUID, openapi_types.UUID, error) {
+func agentIDs(orgID, agentID string) (uuid.UUID, uuid.UUID, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return org, org, err
@@ -59,63 +60,45 @@ func agentIDs(orgID, agentID string) (openapi_types.UUID, openapi_types.UUID, er
 
 // GetAiAgentWidget reads an agent's widget. A widget never enabled answers 200
 // with phase NotConfigured; ErrNotFound means the agent itself is gone.
-func (c *Client) GetAiAgentWidget(ctx context.Context, orgID, agentID string) (*console.AiAgentWidgetResponse, error) {
+func (c *Client) GetAiAgentWidget(ctx context.Context, orgID, agentID string) (*hyperfluid.AiAgentWidgetResponse, error) {
 	org, id, err := agentIDs(orgID, agentID)
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.GetAiAgentWidgetWithResponse(ctx, org, id)
+	out, err := c.api.AiAgents().Widget().Retrieve(ctx, org, id)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("get agent widget", err)
 	}
-	if err := statusErr("get agent widget", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: get agent widget: empty response")
-	}
-	return resp.JSON200, nil
+	return out, nil
 }
 
 // EnableAiAgentWidget enables the widget with this configuration, or replaces
 // the configuration of an enabled one. The widget id is minted on the first
 // enable and kept after, through disable and enable again.
-func (c *Client) EnableAiAgentWidget(ctx context.Context, orgID, agentID string, body console.AiAgentWidgetConfig) (*console.AiAgentWidgetResponse, error) {
+func (c *Client) EnableAiAgentWidget(ctx context.Context, orgID, agentID string, body hyperfluid.AiAgentWidgetConfig) (*hyperfluid.AiAgentWidgetResponse, error) {
 	org, id, err := agentIDs(orgID, agentID)
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.EnableAiAgentWidgetWithResponse(ctx, org, id, body)
+	out, err := c.api.AiAgents().Widget().Enable(ctx, org, id, body)
 	if err != nil {
-		return nil, err
+		return nil, refusedOr("enable agent widget", err)
 	}
-	if err := refusedOr("enable agent widget", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: enable agent widget: empty response")
-	}
-	return resp.JSON200, nil
+	return out, nil
 }
 
 // RotateAiAgentWidget gives the widget a new id; every copy of the old tag
 // gets 404 from then on.
-func (c *Client) RotateAiAgentWidget(ctx context.Context, orgID, agentID string) (*console.AiAgentWidgetResponse, error) {
+func (c *Client) RotateAiAgentWidget(ctx context.Context, orgID, agentID string) (*hyperfluid.AiAgentWidgetResponse, error) {
 	org, id, err := agentIDs(orgID, agentID)
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.RotateAiAgentWidgetWithResponse(ctx, org, id)
+	out, err := c.api.AiAgents().Widget().Rotate(ctx, org, id)
 	if err != nil {
-		return nil, err
+		return nil, refusedOr("rotate agent widget", err)
 	}
-	if err := refusedOr("rotate agent widget", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: rotate agent widget: empty response")
-	}
-	return resp.JSON200, nil
+	return out, nil
 }
 
 // DisableAiAgentWidget is the kill switch: every copy of the tag gets 404. The
@@ -126,12 +109,6 @@ func (c *Client) DisableAiAgentWidget(ctx context.Context, orgID, agentID string
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.DisableAiAgentWidgetWithResponse(ctx, org, id)
-	if err != nil {
-		return err
-	}
-	if resp.StatusCode() == http.StatusNotFound {
-		return nil
-	}
-	return refusedOr("disable agent widget", resp.StatusCode(), resp.Body)
+	_, err = c.api.AiAgents().Widget().Disable(ctx, org, id)
+	return ignoreNotFound(refusedOr("disable agent widget", err))
 }

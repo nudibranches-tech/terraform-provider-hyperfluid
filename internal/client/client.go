@@ -13,9 +13,8 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
-	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // ErrNotFound is returned when the API responds 404. Resources use it for drift
@@ -29,11 +28,11 @@ var ErrNotFound = errors.New("hyperfluid: resource not found")
 // is denied rather than answered with a 404.
 var ErrForbidden = errors.New("hyperfluid: forbidden")
 
-// Client is a thin, stable wrapper over the generated Console API client
-// (internal/console). Resources depend on this surface, not on the generated
-// code directly, so regenerating the client never churns the resource layer.
+// Client is a thin, stable wrapper over the Hyperfluid Go SDK. Resources depend
+// on this surface for the calls they make, the errors they get and the lookups
+// the API has no route for.
 type Client struct {
-	api     *console.ClientWithResponses
+	api     *hyperfluid.Client
 	baseURL string
 }
 
@@ -41,13 +40,14 @@ type Client struct {
 // httpClient (which carries the authentication).
 func New(endpoint string, httpClient *http.Client) (*Client, error) {
 	base := strings.TrimRight(endpoint, "/")
-	api, err := console.NewClientWithResponses(
-		base,
-		console.WithHTTPClient(withErrorBodyShim(httpClient)),
-	)
-	if err != nil {
-		return nil, fmt.Errorf("build console client: %w", err)
-	}
+	api := hyperfluid.New("", &hyperfluid.Options{
+		ServerURL:  base,
+		HTTPClient: httpClient,
+		// Resources poll and report failures themselves, and some calls wait on
+		// the platform for longer than the SDK's own limit.
+		Timeout:    -1,
+		MaxRetries: -1,
+	})
 	return &Client{api: api, baseURL: base}, nil
 }
 
@@ -58,10 +58,10 @@ func (c *Client) BaseURL() string {
 	return c.baseURL
 }
 
-func parseUUID(field, s string) (openapi_types.UUID, error) {
+func parseUUID(field, s string) (uuid.UUID, error) {
 	u, err := uuid.Parse(s)
 	if err != nil {
-		return openapi_types.UUID{}, fmt.Errorf("invalid %s %q: expected a UUID: %w", field, s, err)
+		return uuid.UUID{}, fmt.Errorf("invalid %s %q: expected a UUID: %w", field, s, err)
 	}
 	return u, nil
 }
@@ -137,33 +137,27 @@ func statusErr(op string, status int, body []byte) error {
 
 // ── Harbor (data source) ──────────────────────────────────────────────────
 
-func (c *Client) ListHarbors(ctx context.Context, orgID string) ([]console.Harbor, error) {
+func (c *Client) ListHarbors(ctx context.Context, orgID string) ([]hyperfluid.Harbor, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.ListHarborsWithResponse(ctx, org, nil)
+	out, err := c.api.Harbors().List(ctx, org, nil)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("list environments", err)
 	}
-	if err := statusErr("list environments", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: list environments: empty response")
-	}
-	return *resp.JSON200, nil
+	return out, nil
 }
 
 // FindEnv resolves an environment by slug or display name, or ErrNotFound. Envs
 // are ambient (created out-of-band), so this is the lookup the env data source
 // uses to turn a human-known name into the id resources scope against.
-func (c *Client) FindEnv(ctx context.Context, orgID, name string) (*console.Harbor, error) {
+func (c *Client) FindEnv(ctx context.Context, orgID, name string) (*hyperfluid.Harbor, error) {
 	envs, err := c.ListHarbors(ctx, orgID)
 	if err != nil {
 		return nil, err
 	}
-	return find(envs, func(h *console.Harbor) bool {
+	return find(envs, func(h *hyperfluid.Harbor) bool {
 		return h.Slug == name || h.Name == name
 	})
 }
@@ -172,22 +166,16 @@ func (c *Client) FindEnv(ctx context.Context, orgID, name string) (*console.Harb
 
 // GetBucket reads the single-bucket detail view (HFBucketDetail) — the only
 // shape that carries quota_gb/freeze_writes, per the read-mapping note.
-func (c *Client) GetBucket(ctx context.Context, harborID, name string) (*console.HFBucketDetail, error) {
+func (c *Client) GetBucket(ctx context.Context, harborID, name string) (*hyperfluid.HfBucketDetail, error) {
 	harbor, err := parseUUID("environment", harborID)
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.GetHarborBucketWithResponse(ctx, harbor, name)
+	out, err := c.api.Buckets().Retrieve(ctx, harbor, name)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("get bucket", err)
 	}
-	if err := statusErr("get bucket", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: get bucket %q: empty response", name)
-	}
-	return resp.JSON200, nil
+	return out, nil
 }
 
 // CreateBucket places the bucket in zoneID, or the org's primary zone when
@@ -197,27 +185,21 @@ func (c *Client) CreateBucket(ctx context.Context, harborID, name, zoneID string
 	if err != nil {
 		return err
 	}
-	body := console.CreateHFBucketRequest{Name: name}
+	body := hyperfluid.CreateHfBucketRequest{Name: name}
 	if zoneID != "" {
-		body.ZoneId = &zoneID
+		body.ZoneID = &zoneID
 	}
-	resp, err := c.api.CreateHarborBucketWithResponse(ctx, harbor, body)
-	if err != nil {
-		return err
-	}
-	return statusErr("create bucket", resp.StatusCode(), resp.Body)
+	_, err = c.api.Buckets().Create(ctx, harbor, body)
+	return apiErr("create bucket", err)
 }
 
-func (c *Client) PatchBucket(ctx context.Context, harborID, name string, body console.PatchHFBucketRequest) error {
+func (c *Client) PatchBucket(ctx context.Context, harborID, name string, body hyperfluid.PatchHfBucketRequest) error {
 	harbor, err := parseUUID("environment", harborID)
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.PatchHarborBucketWithResponse(ctx, harbor, name, body)
-	if err != nil {
-		return err
-	}
-	return statusErr("patch bucket", resp.StatusCode(), resp.Body)
+	_, err = c.api.Buckets().Update(ctx, harbor, name, body)
+	return apiErr("patch bucket", err)
 }
 
 func (c *Client) DeleteBucket(ctx context.Context, harborID, name string) error {
@@ -225,11 +207,8 @@ func (c *Client) DeleteBucket(ctx context.Context, harborID, name string) error 
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.DeleteHarborBucketWithResponse(ctx, harbor, name)
-	if err != nil {
-		return err
-	}
-	return statusErr("delete bucket", resp.StatusCode(), resp.Body)
+	err = c.api.Buckets().Delete(ctx, harbor, name)
+	return apiErr("delete bucket", err)
 }
 
 // ── Bucket credentials (data source) ──────────────────────────────────────
@@ -238,20 +217,14 @@ func (c *Client) DeleteBucket(ctx context.Context, harborID, name string) error 
 // key, endpoint) for a bucket. The console mints these from the environment's
 // object-storage owner; they are sensitive, so the data source that surfaces
 // them keeps the secret out of logs and callers must treat state as secret.
-func (c *Client) GetBucketCredentials(ctx context.Context, harborID, bucketName string) (*console.BucketCredentials, error) {
+func (c *Client) GetBucketCredentials(ctx context.Context, harborID, bucketName string) (*hyperfluid.BucketCredentials, error) {
 	harbor, err := parseUUID("environment", harborID)
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.GetBucketCredentialsWithResponse(ctx, harbor, bucketName)
+	out, err := c.api.Buckets().ListCredentials(ctx, harbor, bucketName)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("get bucket credentials", err)
 	}
-	if err := statusErr("get bucket credentials", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: get bucket credentials %q: empty response", bucketName)
-	}
-	return resp.JSON200, nil
+	return out, nil
 }

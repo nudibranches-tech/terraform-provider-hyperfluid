@@ -21,7 +21,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // container_app_scaling.go — how the app is sized, scaled, reached and
@@ -252,13 +252,13 @@ func scalingAttributes() map[string]schema.Attribute {
 // scalingInputs holds the fields of this file a create or patch sends; nil is
 // left out.
 type scalingInputs struct {
-	CustomResources  *console.CustomResourceInput
-	ResourceMode     *console.ResourceMode
-	Autoscaling      *console.AutoscalingSpec
+	CustomResources  *hyperfluid.CustomResourceInput
+	ResourceMode     *hyperfluid.ResourceMode
+	Autoscaling      *hyperfluid.AutoscalingSpec
 	ClearAutoscaling *bool
-	Metrics          *console.ContainerAppMetrics
+	Metrics          *hyperfluid.ContainerAppMetrics
 	ClearMetrics     *bool
-	CustomDomains    *[]console.CustomDomainInput
+	CustomDomains    *[]hyperfluid.CustomDomainInput
 }
 
 // scalingInputsFor mirrors workloadInputsFor. A removed autoscaling or metrics
@@ -274,10 +274,10 @@ func scalingInputsFor(ctx context.Context, plan containerAppModel, prior *contai
 	if known(plan.CustomResources) {
 		var m containerAppCustomResourcesModel
 		diags.Append(plan.CustomResources.As(ctx, &m, objectAsOptions)...)
-		in.CustomResources = &console.CustomResourceInput{CpuMillis: m.CPUMillis.ValueInt64(), MemoryMib: m.MemoryMiB.ValueInt64()}
+		in.CustomResources = &hyperfluid.CustomResourceInput{CPUMillis: m.CPUMillis.ValueInt64(), MemoryMib: m.MemoryMiB.ValueInt64()}
 	}
 	if known(plan.ResourceMode) && (prior == nil || !plan.ResourceMode.Equal(prior.ResourceMode)) {
-		in.ResourceMode = ptr(console.ResourceMode(plan.ResourceMode.ValueString()))
+		in.ResourceMode = ptr(hyperfluid.ResourceMode(plan.ResourceMode.ValueString()))
 	}
 
 	var priorAutoscaling, priorMetrics types.Object
@@ -289,12 +289,12 @@ func scalingInputsFor(ctx context.Context, plan containerAppModel, prior *contai
 	case known(plan.Autoscaling) && changed(plan.Autoscaling, priorAutoscaling):
 		var m containerAppAutoscalingModel
 		diags.Append(plan.Autoscaling.As(ctx, &m, objectAsOptions)...)
-		in.Autoscaling = &console.AutoscalingSpec{
+		in.Autoscaling = &hyperfluid.AutoscalingSpec{
 			MaxReplicas:             int32(m.MaxReplicas.ValueInt64()),
 			MinReplicas:             int32PtrFromInt64(m.MinReplicas),
-			TargetCpuUtilization:    int32PtrFromInt64(m.TargetCPUUtilization),
+			TargetCPUUtilization:    int32PtrFromInt64(m.TargetCPUUtilization),
 			TargetMemoryUtilization: int32PtrFromInt64(m.TargetMemoryUtilization),
-			TargetHttpConcurrency:   int32PtrFromInt64(m.TargetHTTPConcurrency),
+			TargetHTTPConcurrency:   int32PtrFromInt64(m.TargetHTTPConcurrency),
 			ScaleToZeroAfterSeconds: int32PtrFromInt64(m.ScaleToZeroAfterSeconds),
 		}
 	case prior != nil && plan.Autoscaling.IsNull() && !priorAutoscaling.IsNull():
@@ -304,19 +304,19 @@ func scalingInputsFor(ctx context.Context, plan containerAppModel, prior *contai
 	case known(plan.Metrics) && changed(plan.Metrics, priorMetrics):
 		var m containerAppMetricsModel
 		diags.Append(plan.Metrics.As(ctx, &m, objectAsOptions)...)
-		in.Metrics = &console.ContainerAppMetrics{Port: m.Port.ValueString(), Path: stringPtr(m.Path)}
+		in.Metrics = &hyperfluid.ContainerAppMetrics{Port: m.Port.ValueString(), Path: stringPtr(m.Path)}
 	case prior != nil && plan.Metrics.IsNull() && !priorMetrics.IsNull():
 		in.ClearMetrics = ptr(true)
 	}
 	if known(plan.CustomDomains) && changed(plan.CustomDomains, priorDomains) {
 		var models []containerAppCustomDomainModel
 		diags.Append(plan.CustomDomains.ElementsAs(ctx, &models, false)...)
-		domains := make([]console.CustomDomainInput, 0, len(models))
+		domains := make([]hyperfluid.CustomDomainInput, 0, len(models))
 		for _, m := range models {
-			domains = append(domains, console.CustomDomainInput{
+			domains = append(domains, hyperfluid.CustomDomainInput{
 				Fqdn:          m.FQDN.ValueString(),
-				TlsMode:       console.CustomDomainTlsModeInput(m.TLSMode.ValueString()),
-				TlsSecretName: stringPtr(m.TLSSecretName),
+				TLSMode:       hyperfluid.CustomDomainTLSModeInput(m.TLSMode.ValueString()),
+				TLSSecretName: stringPtr(m.TLSSecretName),
 			})
 		}
 		in.CustomDomains = &domains
@@ -336,16 +336,16 @@ type scalingState struct {
 // scalingFrom maps the spec onto this file's attributes. The size the app
 // sells is reported as custom_resources only when priorCustom is set: a tier
 // app sells a size too, which would otherwise read as custom.
-func scalingFrom(ctx context.Context, spec *console.ContainerAppCrdSpecResponse, priorCustom types.Object) (scalingState, diag.Diagnostics) {
+func scalingFrom(ctx context.Context, spec *hyperfluid.ContainerAppCrdSpecResponse, priorCustom types.Object) (scalingState, diag.Diagnostics) {
 	var (
 		s     scalingState
 		diags diag.Diagnostics
 		d     diag.Diagnostics
 	)
 	s.CustomResources = priorCustom
-	if !priorCustom.IsNull() && spec.EntitlementCpuMillis != nil && spec.MemoryRequestBytes != nil {
+	if !priorCustom.IsNull() && spec.EntitlementCPUMillis != nil && spec.MemoryRequestBytes != nil {
 		s.CustomResources, d = types.ObjectValue(containerAppCustomResourcesTypes(), map[string]attr.Value{
-			"cpu_millis": types.Int64Value(*spec.EntitlementCpuMillis),
+			"cpu_millis": types.Int64Value(*spec.EntitlementCPUMillis),
 			"memory_mib": types.Int64Value(*spec.MemoryRequestBytes / (1024 * 1024)),
 		})
 		diags.Append(d...)
@@ -362,9 +362,9 @@ func scalingFrom(ctx context.Context, spec *console.ContainerAppCrdSpecResponse,
 		s.Autoscaling, d = types.ObjectValueFrom(ctx, containerAppAutoscalingTypes(), containerAppAutoscalingModel{
 			MaxReplicas:             types.Int64Value(int64(a.MaxReplicas)),
 			MinReplicas:             optInt64FromInt32(a.MinReplicas),
-			TargetCPUUtilization:    optInt64FromInt32(a.TargetCpuUtilization),
+			TargetCPUUtilization:    optInt64FromInt32(a.TargetCPUUtilization),
 			TargetMemoryUtilization: optInt64FromInt32(a.TargetMemoryUtilization),
-			TargetHTTPConcurrency:   optInt64FromInt32(a.TargetHttpConcurrency),
+			TargetHTTPConcurrency:   optInt64FromInt32(a.TargetHTTPConcurrency),
 			ScaleToZeroAfterSeconds: optInt64FromInt32(a.ScaleToZeroAfterSeconds),
 		})
 		diags.Append(d...)
@@ -381,11 +381,11 @@ func scalingFrom(ctx context.Context, spec *console.ContainerAppCrdSpecResponse,
 	statuses := make([]containerAppCustomDomainStatusModel, 0, len(spec.CustomDomains))
 	for _, cd := range spec.CustomDomains {
 		domains = append(domains, containerAppCustomDomainModel{
-			FQDN: types.StringValue(cd.Fqdn), TLSMode: types.StringValue(cd.TlsMode), TLSSecretName: optString(cd.TlsSecretName),
+			FQDN: types.StringValue(cd.Fqdn), TLSMode: types.StringValue(cd.TLSMode), TLSSecretName: optString(cd.TLSSecretName),
 		})
 		statuses = append(statuses, containerAppCustomDomainStatusModel{
 			FQDN: types.StringValue(cd.Fqdn), State: optString(cd.State), Message: optString(cd.Message),
-			Target: optString(cd.Target), ObservedAddresses: stringsList(ctx, deref(cd.ObservedAddresses), &diags),
+			Target: optString(cd.Target), ObservedAddresses: stringsList(ctx, deref(listPtr(cd.ObservedAddresses)), &diags),
 			CertificateSecretName: optString(cd.CertificateSecretName),
 		})
 	}

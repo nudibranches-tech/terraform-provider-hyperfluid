@@ -10,29 +10,29 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // fakeTargetList is the environment's backup targets, as a fake console
 // lists them: a write names one by id, a read reports it by slug.
-type fakeTargetList []console.BackupTargetResponse
+type fakeTargetList []hyperfluid.BackupTargetResponse
 
 func (b *fakeTargetList) serve(f *fakeAPI) {
 	f.on("GET", `/harbors/[^/]+/backup-targets`, func(string, []byte) (int, any) {
-		return 200, append([]console.BackupTargetResponse{}, *b...)
+		return 200, append([]hyperfluid.BackupTargetResponse{}, *b...)
 	})
 }
 
 // add declares a ready target, slug `offsite`, and returns its id.
 func (b *fakeTargetList) add() string {
 	id := uuid.New()
-	*b = append(*b, console.BackupTargetResponse{Id: id, Name: "Offsite", Slug: "offsite", Phase: "Ready", Tags: []string{}})
+	*b = append(*b, hyperfluid.BackupTargetResponse{ID: id, Name: "Offsite", Slug: "offsite", Phase: "Ready", Tags: []string{}})
 	return id.String()
 }
 
 func (b fakeTargetList) slugOf(id *uuid.UUID) *string {
 	for _, target := range b {
-		if id != nil && target.Id == *id {
+		if id != nil && target.ID == *id {
 			return &target.Slug
 		}
 	}
@@ -337,7 +337,7 @@ func TestVirtualMachineReplacedByRootDiskBackend(t *testing.T) {
 func TestContainerAppPortForwardAndVolumeBackup(t *testing.T) {
 	h := newHarness(t)
 	id := uuid.New()
-	h.f.backupTargets = []console.BackupTargetResponse{{Id: id, Name: "Offsite", Slug: "offsite", Phase: "Ready", Tags: []string{}}}
+	h.f.backupTargets = []hyperfluid.BackupTargetResponse{{ID: id, Name: "Offsite", Slug: "offsite", Phase: "Ready", Tags: []string{}}}
 
 	plan := literalApp(h.f)
 	plan.VolumeBackup = types.ObjectUnknown(volumeBackupType.AttrTypes)

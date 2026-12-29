@@ -23,8 +23,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 // airflow_connection_resource.go — a managed Airflow connection: the platform
@@ -72,8 +72,8 @@ const (
 // the S3 verbs of a scoped object-store identity for a bucket one. A Trino
 // connection has no answer at all — see permission_level's ConflictsWith.
 var airflowPermissionLevels = []string{
-	string(console.PermissionLevelViewer),
-	string(console.PermissionLevelEditor),
+	string(hyperfluid.PermissionLevelViewer),
+	string(hyperfluid.PermissionLevelEditor),
 }
 
 // The catalog rules, mirrored from the CRD's own CEL validations
@@ -374,8 +374,8 @@ func (r *airflowConnectionResource) Create(ctx context.Context, req resource.Cre
 		return
 	}
 
-	body := console.CreateAirflowConnectionRequest{
-		ConnId:               connID,
+	body := hyperfluid.CreateAirflowConnectionRequest{
+		ConnID:               connID,
 		ManagedPostgresqlRef: stringPtr(plan.ManagedPostgresqlRef),
 		BucketRef:            stringPtr(plan.BucketRef),
 		TrinoRef:             stringPtr(plan.TrinoRef),
@@ -386,7 +386,7 @@ func (r *airflowConnectionResource) Create(ctx context.Context, req resource.Cre
 	// why it goes through a converter that keeps null null rather than through a
 	// zero value.
 	if level := stringPtr(plan.PermissionLevel); level != nil {
-		body.PermissionLevel = ptr(console.PermissionLevel(*level))
+		body.PermissionLevel = ptr(hyperfluid.PermissionLevel(*level))
 	}
 
 	created, err := r.p.API.CreateAirflowConnection(ctx, r.p.OrgID, airflowID, body)
@@ -401,9 +401,9 @@ func (r *airflowConnectionResource) Create(ctx context.Context, req resource.Cre
 	// forces replacement the next plan would destroy the suffixed connection
 	// and re-create it into the same collision, for good. Hand the credential
 	// back and stop instead.
-	if created.ConnId != connID {
+	if created.ConnID != connID {
 		removalErr := r.removeConnection(ctx, airflowID, created.Name)
-		summary, detail := airflowConnectionRenamedDiagnostic(connID, created.ConnId, created.Name, removalErr)
+		summary, detail := airflowConnectionRenamedDiagnostic(connID, created.ConnID, created.Name, removalErr)
 		resp.Diagnostics.AddError(summary, detail)
 		return
 	}
@@ -480,7 +480,7 @@ func (r *airflowConnectionResource) Update(ctx context.Context, req resource.Upd
 		return
 	}
 
-	var body console.PatchAirflowConnectionRequest
+	var body hyperfluid.PatchAirflowConnectionRequest
 	// A retarget replaces the whole payload, so the new reference is sent on its
 	// own and the abandoned one is simply absent — a body carrying two of them is
 	// the one shape the platform refuses outright. `catalog` is part of a Trino
@@ -489,10 +489,10 @@ func (r *airflowConnectionResource) Update(ctx context.Context, req resource.Upd
 	// Sending the whole payload whenever any part of it moved is what makes that
 	// true.
 	if airflowConnectionTargetChanged(plan, state) {
-		body.ManagedPostgresqlRef = stringPtr(plan.ManagedPostgresqlRef)
-		body.BucketRef = stringPtr(plan.BucketRef)
-		body.TrinoRef = stringPtr(plan.TrinoRef)
-		body.Catalog = stringPtr(plan.Catalog)
+		body.ManagedPostgresqlRef = nullable(stringPtr(plan.ManagedPostgresqlRef))
+		body.BucketRef = nullable(stringPtr(plan.BucketRef))
+		body.TrinoRef = nullable(stringPtr(plan.TrinoRef))
+		body.Catalog = nullable(stringPtr(plan.Catalog))
 	}
 	// Only a present level is read by the API, which is why removing the pin
 	// forces replacement (see the schema) and never reaches this path. A plan
@@ -500,7 +500,7 @@ func (r *airflowConnectionResource) Update(ctx context.Context, req resource.Upd
 	// the configuration — so this stays absent rather than having to be cleared.
 	if !plan.PermissionLevel.Equal(state.PermissionLevel) {
 		if level := stringPtr(plan.PermissionLevel); level != nil {
-			body.PermissionLevel = ptr(console.PermissionLevel(*level))
+			body.PermissionLevel = hyperfluid.NewNullable(hyperfluid.PermissionLevel(*level))
 		}
 	}
 
@@ -613,9 +613,9 @@ func (r *airflowConnectionResource) ImportState(ctx context.Context, req resourc
 // waitApplied blocks until the connection settles on a projection the platform
 // has actually observed; airflowConnectionSettled below is what each poll
 // means by "settled", and why.
-func (r *airflowConnectionResource) waitApplied(ctx context.Context, airflowID, name string) (*console.AirflowConnectionResponse, error) {
-	var last *console.AirflowConnectionResponse
-	settled, err := waitForReady(ctx, airflowConnectionWaitTimeout, func() (*console.AirflowConnectionResponse, bool, error) {
+func (r *airflowConnectionResource) waitApplied(ctx context.Context, airflowID, name string) (*hyperfluid.AirflowConnectionResponse, error) {
+	var last *hyperfluid.AirflowConnectionResponse
+	settled, err := waitForReady(ctx, airflowConnectionWaitTimeout, func() (*hyperfluid.AirflowConnectionResponse, bool, error) {
 		conn, err := r.p.API.GetAirflowConnection(ctx, r.p.OrgID, airflowID, name)
 		if err != nil {
 			return nil, false, err
@@ -661,7 +661,7 @@ func (r *airflowConnectionResource) waitApplied(ctx context.Context, airflowID, 
 // and waiting for it would be a guaranteed timeout — and `Collision` and
 // `Failed`, once observed, still abort at once, both being states a retry
 // cannot leave and both carrying the reason the user needs.
-func airflowConnectionSettled(conn *console.AirflowConnectionResponse) (bool, error) {
+func airflowConnectionSettled(conn *hyperfluid.AirflowConnectionResponse) (bool, error) {
 	if !conn.SpecObserved {
 		return false, nil
 	}
@@ -673,7 +673,7 @@ func airflowConnectionSettled(conn *console.AirflowConnectionResponse) (bool, er
 			"the conn_id %q is already owned by an Airflow connection row the platform does not "+
 				"manage%s, so this one was not applied; resolve the collision from the console or "+
 				"with hfctl, which can authorize an explicit takeover",
-			conn.ConnId, airflowConnectionCollisionSuffix(conn))
+			conn.ConnID, airflowConnectionCollisionSuffix(conn))
 	case airflowConnectionPhaseFailed:
 		return false, fmt.Errorf("the connection reported phase Failed: %s", airflowConnectionDetail(conn))
 	default:
@@ -685,7 +685,7 @@ func airflowConnectionSettled(conn *console.AirflowConnectionResponse) (bool, er
 // a managed connection in this environment. Creating a second declaration of it
 // does not fail server-side — the platform would allocate a suffixed id — so
 // the honest answer is that this connection already exists and wants adopting.
-func airflowConnectionExistsDiagnostic(connID, airflowID string, existing *console.AirflowConnectionResponse) (summary, detail string) {
+func airflowConnectionExistsDiagnostic(connID, airflowID string, existing *hyperfluid.AirflowConnectionResponse) (summary, detail string) {
 	kind := ""
 	if existing != nil && existing.ConnectionType != "" {
 		kind = " (a " + existing.ConnectionType + " connection, object " + existing.Name + ")"
@@ -733,7 +733,7 @@ func airflowConnectionRenamedDiagnostic(requested, allocated, name string, remov
 			requested, allocated, outcome, requested)
 }
 
-func airflowConnectionCollisionSuffix(conn *console.AirflowConnectionResponse) string {
+func airflowConnectionCollisionSuffix(conn *hyperfluid.AirflowConnectionResponse) string {
 	if conn.CollisionExistingConnectionType == nil || *conn.CollisionExistingConnectionType == "" {
 		return ""
 	}
@@ -743,7 +743,7 @@ func airflowConnectionCollisionSuffix(conn *console.AirflowConnectionResponse) s
 // airflowConnectionDetail summarises why a connection is not applied: the first
 // condition that is not satisfied, which is where the controller writes the
 // reason. Falls back to a statement of what is known rather than to silence.
-func airflowConnectionDetail(conn *console.AirflowConnectionResponse) string {
+func airflowConnectionDetail(conn *hyperfluid.AirflowConnectionResponse) string {
 	for _, c := range conn.Conditions {
 		if c.Status == "True" {
 			continue
@@ -773,7 +773,7 @@ func airflowConnectionDetail(conn *console.AirflowConnectionResponse) string {
 // absent when the user pinned nothing — so an unpinned connection stays
 // unpinned in state and a value someone pinned elsewhere shows up as drift.
 // What is actually in force is `resolved_permission_level` beside it.
-func airflowConnectionToModel(ctx context.Context, airflowID string, conn *console.AirflowConnectionResponse) (airflowConnectionModel, diag.Diagnostics) {
+func airflowConnectionToModel(ctx context.Context, airflowID string, conn *hyperfluid.AirflowConnectionResponse) (airflowConnectionModel, diag.Diagnostics) {
 	var diags diag.Diagnostics
 
 	models := make([]airflowConnectionConditionModel, 0, len(conn.Conditions))
@@ -793,9 +793,9 @@ func airflowConnectionToModel(ctx context.Context, airflowID string, conn *conso
 		// import` takes, and a user reaching for an import id reaches for the
 		// `id` Terraform printed. The object name stays available as `name`,
 		// which is the field the API addresses a connection by.
-		ID:                              types.StringValue(airflowID + "/" + conn.ConnId),
+		ID:                              types.StringValue(airflowID + "/" + conn.ConnID),
 		Airflow:                         types.StringValue(airflowID),
-		ConnID:                          types.StringValue(conn.ConnId),
+		ConnID:                          types.StringValue(conn.ConnID),
 		ManagedPostgresqlRef:            optString(conn.ManagedPostgresqlRef),
 		BucketRef:                       optString(conn.BucketRef),
 		TrinoRef:                        optString(conn.TrinoRef),

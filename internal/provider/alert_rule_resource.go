@@ -21,8 +21,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 // alert_rule_resource.go — an alert on one Monitoring panel of one resource,
@@ -37,10 +37,10 @@ var (
 )
 
 var alertRuleResourceKinds = []string{
-	string(console.ResourceKindPostgres), string(console.ResourceKindModel), string(console.ResourceKindContainerApp),
-	string(console.ResourceKindTrino), string(console.ResourceKindKafka), string(console.ResourceKindHfKeyValueCache),
-	string(console.ResourceKindDevWorkstation), string(console.ResourceKindGithubRunnerPool),
-	string(console.ResourceKindScheduledQuery),
+	string(hyperfluid.ResourceKindPostgres), string(hyperfluid.ResourceKindModel), string(hyperfluid.ResourceKindContainerApp),
+	string(hyperfluid.ResourceKindTrino), string(hyperfluid.ResourceKindKafka), string(hyperfluid.ResourceKindHfKeyValueCache),
+	string(hyperfluid.ResourceKindDevWorkstation), string(hyperfluid.ResourceKindGithubRunnerPool),
+	string(hyperfluid.ResourceKindScheduledQuery),
 }
 
 func NewAlertRuleResource() resource.Resource {
@@ -100,9 +100,9 @@ func (r *alertRuleResource) Schema(_ context.Context, _ resource.SchemaRequest, 
 			},
 			"comparator": schema.StringAttribute{
 				Optional: true, Computed: true,
-				Default:             stringdefault.StaticString(string(console.ComparatorGt)),
+				Default:             stringdefault.StaticString(string(hyperfluid.ComparatorGt)),
 				MarkdownDescription: "`gt` fires above the thresholds, `lt` below them.",
-				Validators:          []validator.String{stringvalidator.OneOf(string(console.ComparatorGt), string(console.ComparatorLt))},
+				Validators:          []validator.String{stringvalidator.OneOf(string(hyperfluid.ComparatorGt), string(hyperfluid.ComparatorLt))},
 			},
 			"warning_value": schema.Float64Attribute{
 				Optional:            true,
@@ -139,7 +139,7 @@ func (r *alertRuleResource) ValidateConfig(ctx context.Context, req resource.Val
 	var kind, name types.String
 	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("resource_kind"), &kind)...)
 	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("resource_name"), &name)...)
-	if kind.ValueString() == string(console.ResourceKindScheduledQuery) && !name.IsNull() {
+	if kind.ValueString() == string(hyperfluid.ResourceKindScheduledQuery) && !name.IsNull() {
 		resp.Diagnostics.AddAttributeError(path.Root("resource_name"), "resource_name on a scheduled query",
 			"The platform names a scheduled query's rule itself; remove `resource_name`.")
 	}
@@ -157,18 +157,18 @@ func (r *alertRuleResource) Configure(_ context.Context, req resource.ConfigureR
 	r.p = pd
 }
 
-func alertRuleBody(plan alertRuleModel) console.AlertRuleBody {
+func alertRuleBody(plan alertRuleModel) hyperfluid.AlertRuleBody {
 	name := plan.ResourceRef.ValueString()
 	if n := stringPtr(plan.ResourceName); n != nil {
 		name = *n
 	}
 	forSeconds := int32(plan.ForSeconds.ValueInt64())
-	return console.AlertRuleBody{
-		ResourceKind:  console.ResourceKind(plan.ResourceKind.ValueString()),
+	return hyperfluid.AlertRuleBody{
+		ResourceKind:  hyperfluid.ResourceKind(plan.ResourceKind.ValueString()),
 		ResourceRef:   plan.ResourceRef.ValueString(),
 		ResourceName:  name,
-		PanelId:       plan.PanelID.ValueString(),
-		Comparator:    console.Comparator(plan.Comparator.ValueString()),
+		PanelID:       plan.PanelID.ValueString(),
+		Comparator:    hyperfluid.Comparator(plan.Comparator.ValueString()),
 		WarningValue:  plan.WarningValue.ValueFloat64Pointer(),
 		CriticalValue: plan.CriticalValue.ValueFloat64Pointer(),
 		ForSeconds:    &forSeconds,
@@ -238,13 +238,13 @@ func (r *alertRuleResource) ImportState(ctx context.Context, req resource.Import
 	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
 }
 
-func alertRuleFrom(rule *console.AlertRuleDto) alertRuleModel {
+func alertRuleFrom(rule *hyperfluid.AlertRuleDto) alertRuleModel {
 	return alertRuleModel{
-		ID:            types.StringValue(rule.Id.String()),
+		ID:            types.StringValue(rule.ID.String()),
 		ResourceKind:  types.StringValue(string(rule.ResourceKind)),
 		ResourceRef:   types.StringValue(rule.ResourceRef),
 		ResourceName:  types.StringValue(rule.ResourceName),
-		PanelID:       types.StringValue(rule.PanelId),
+		PanelID:       types.StringValue(rule.PanelID),
 		Comparator:    types.StringValue(string(rule.Comparator)),
 		WarningValue:  types.Float64PointerValue(rule.WarningValue),
 		CriticalValue: types.Float64PointerValue(rule.CriticalValue),

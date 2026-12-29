@@ -5,15 +5,13 @@ package client
 
 import (
 	"context"
-	"fmt"
-	"net/http"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // ── Compute Dock (Slurm cluster) ───────────────────────────────────────────
 
-func (c *Client) CreateComputeDock(ctx context.Context, orgID, harborID string, body console.CreateComputeDockCrdRequestBody) (*console.ComputeDockResponse, error) {
+func (c *Client) CreateComputeDock(ctx context.Context, orgID, harborID string, body hyperfluid.CreateComputeDockCrdRequestBody) (*hyperfluid.ComputeDockResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -22,22 +20,16 @@ func (c *Client) CreateComputeDock(ctx context.Context, orgID, harborID string, 
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.CreateComputeDockCrdWithResponse(ctx, org, harbor, body)
+	out, err := c.api.ComputeDocks().CreateCrd(ctx, org, harbor, body)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("create compute dock", err)
 	}
-	if err := statusErr("create compute dock", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON201 == nil {
-		return nil, fmt.Errorf("hyperfluid: create compute dock: empty response")
-	}
-	return resp.JSON201, nil
+	return out, nil
 }
 
 // GetComputeDock reads the DB projection: identity, tags, endpoints and the
 // phase and node counts the operator mirrors.
-func (c *Client) GetComputeDock(ctx context.Context, orgID, dockID string) (*console.ComputeDockResponse, error) {
+func (c *Client) GetComputeDock(ctx context.Context, orgID, dockID string) (*hyperfluid.ComputeDockResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -46,21 +38,15 @@ func (c *Client) GetComputeDock(ctx context.Context, orgID, dockID string) (*con
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.GetComputeDockWithResponse(ctx, org, id)
+	out, err := c.api.ComputeDocks().Retrieve(ctx, org, id)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("get compute dock", err)
 	}
-	if err := statusErr("get compute dock", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: get compute dock: empty response")
-	}
-	return resp.JSON200, nil
+	return out, nil
 }
 
 // GetComputeDockSpec reads the live CRD spec.
-func (c *Client) GetComputeDockSpec(ctx context.Context, orgID, dockID string) (*console.ComputeDockCrdSpecResponse, error) {
+func (c *Client) GetComputeDockSpec(ctx context.Context, orgID, dockID string) (*hyperfluid.ComputeDockCrdSpecResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -69,17 +55,11 @@ func (c *Client) GetComputeDockSpec(ctx context.Context, orgID, dockID string) (
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.GetComputeDockCrdWithResponse(ctx, org, id)
+	out, err := c.api.ComputeDocks().RetrieveCrd(ctx, org, id)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("get compute dock spec", err)
 	}
-	if err := statusErr("get compute dock spec", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: get compute dock spec: empty response")
-	}
-	return resp.JSON200, nil
+	return out, nil
 }
 
 // FindComputeDock resolves a dock's id by name within an environment, or
@@ -93,26 +73,20 @@ func (c *Client) FindComputeDock(ctx context.Context, orgID, harborID, name stri
 	if err != nil {
 		return "", err
 	}
-	resp, err := c.api.ListComputeDocksWithResponse(ctx, org, harbor)
+	out, err := c.api.ComputeDocks().List(ctx, org, harbor)
+	if err != nil {
+		return "", apiErr("list compute docks", err)
+	}
+	d, err := findByName(out, name, func(x *hyperfluid.ComputeDockResponse) string { return x.Name })
 	if err != nil {
 		return "", err
 	}
-	if err := statusErr("list compute docks", resp.StatusCode(), resp.Body); err != nil {
-		return "", err
-	}
-	if resp.JSON200 == nil {
-		return "", ErrNotFound
-	}
-	d, err := findByName(*resp.JSON200, name, func(x *console.ComputeDockResponse) string { return x.Name })
-	if err != nil {
-		return "", err
-	}
-	return d.Id.String(), nil
+	return d.ID.String(), nil
 }
 
 // PatchComputeDock returns the partitions the patch dropped from the spec;
 // their nodes keep running until the operator prunes them.
-func (c *Client) PatchComputeDock(ctx context.Context, orgID, dockID string, body console.PatchComputeDockCrdRequestBody) ([]string, error) {
+func (c *Client) PatchComputeDock(ctx context.Context, orgID, dockID string, body hyperfluid.PatchComputeDockCrdRequestBody) ([]string, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -121,17 +95,11 @@ func (c *Client) PatchComputeDock(ctx context.Context, orgID, dockID string, bod
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.PatchComputeDockCrdWithResponse(ctx, org, id, body)
+	out, err := c.api.ComputeDocks().UpdateCrd(ctx, org, id, body)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("patch compute dock", err)
 	}
-	if err := statusErr("patch compute dock", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, nil
-	}
-	return resp.JSON200.OrphanedPartitions, nil
+	return out.OrphanedPartitions, nil
 }
 
 func (c *Client) DeleteComputeDock(ctx context.Context, orgID, dockID string) error {
@@ -143,12 +111,6 @@ func (c *Client) DeleteComputeDock(ctx context.Context, orgID, dockID string) er
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.DeleteComputeDockCrdWithResponse(ctx, org, id)
-	if err != nil {
-		return err
-	}
-	if resp.StatusCode() == http.StatusNotFound {
-		return nil
-	}
-	return statusErr("delete compute dock", resp.StatusCode(), resp.Body)
+	err = c.api.ComputeDocks().DeleteCrd(ctx, org, id)
+	return ignoreNotFound(apiErr("delete compute dock", err))
 }

@@ -10,7 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 func TestGatedTypesAreRegistered(t *testing.T) {
@@ -36,7 +36,7 @@ func TestNextflowDataSource(t *testing.T) {
 	f, r := newFakeNextflow(t)
 	created, d := newLifecycle[nextflowModel](t, r).create(nextflowPlan(f.fakeAPI))
 	mustSucceed(t, d)
-	f.on("GET", `/harbors/[^/]+/nextflows`, func(string, []byte) (int, any) { return 200, []console.NextflowResponse{f.nf} })
+	f.on("GET", `/harbors/[^/]+/nextflows`, func(string, []byte) (int, any) { return 200, []hyperfluid.NextflowResponse{f.nf} })
 
 	got, d := readDataSource(t, &nextflowDataSource{p: r.p}, nextflowDataSourceModel{
 		Env: types.StringValue(f.env.String()), Name: types.StringValue("genomics"),
@@ -58,7 +58,7 @@ func TestComputeDockDataSource(t *testing.T) {
 	f, r := newFakeComputeDock(t)
 	created, d := newLifecycle[computeDockModel](t, r).create(computeDockPlan(f.fakeAPI))
 	mustSucceed(t, d)
-	f.on("GET", `/harbors/[^/]+/compute-docks`, func(string, []byte) (int, any) { return 200, []console.ComputeDockResponse{f.dock} })
+	f.on("GET", `/harbors/[^/]+/compute-docks`, func(string, []byte) (int, any) { return 200, []hyperfluid.ComputeDockResponse{f.dock} })
 
 	got, d := readDataSource(t, &computeDockDataSource{p: r.p}, computeDockDataSourceModel{
 		Env: types.StringValue(f.env.String()), Name: types.StringValue("hpc"), Tags: types.ListNull(types.StringType),
@@ -74,7 +74,7 @@ func TestAgentDataSource(t *testing.T) {
 	f, r := newFakeAgent(t)
 	created, d := newLifecycle[agentModel](t, r).create(agentPlan(f.fakeAPI))
 	mustSucceed(t, d)
-	f.on("GET", `/ai-agents`, func(string, []byte) (int, any) { return 200, []console.AiAgentResponse{f.agent} })
+	f.on("GET", `/ai-agents`, func(string, []byte) (int, any) { return 200, []hyperfluid.AiAgentResponse{f.agent} })
 
 	got, d := readDataSource(t, &agentDataSource{p: r.p}, agentDataSourceModel{
 		Env: types.StringValue(f.env.String()), Name: types.StringValue("ops"), Interfaces: types.SetNull(types.StringType),

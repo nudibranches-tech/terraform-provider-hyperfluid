@@ -23,8 +23,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 // volume_resource.go — a block volume of an environment, attached to virtual
@@ -162,7 +162,7 @@ func (r *volumeResource) Create(ctx context.Context, req resource.CreateRequest,
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	body := console.CreateVolumeCrdRequestBody{
+	body := hyperfluid.CreateVolumeCrdRequestBody{
 		Name:          plan.Name.ValueString(),
 		Description:   stringPtr(plan.Description),
 		SizeGib:       int32(plan.SizeGib.ValueInt64()),
@@ -179,7 +179,7 @@ func (r *volumeResource) Create(ctx context.Context, req resource.CreateRequest,
 		addGatedError(&resp.Diagnostics, "Failed to create volume", featureVMs, err)
 		return
 	}
-	id := created.Id.String()
+	id := created.ID.String()
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), id)...)
 	v, err := r.waitReady(ctx, id)
 	if err != nil {
@@ -224,20 +224,20 @@ func (r *volumeResource) Update(ctx context.Context, req resource.UpdateRequest,
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	var body console.PatchVolumeCrdRequestBody
+	var body hyperfluid.PatchVolumeCrdRequestBody
 	if !plan.Description.Equal(state.Description) {
 		// An empty string clears the description.
-		body.Description = orElse(stringPtr(plan.Description), ptr(""))
+		body.Description = nullable(orElse(stringPtr(plan.Description), ptr("")))
 	}
 	if !plan.SizeGib.Equal(state.SizeGib) {
-		body.SizeGib = int32PtrFromInt64(plan.SizeGib)
+		body.SizeGib = nullable(int32PtrFromInt64(plan.SizeGib))
 	}
-	var d diag.Diagnostics
-	body.VolumeBackup, d = volumeBackupChange(ctx, plan.VolumeBackup, state.VolumeBackup)
+	backup, d := volumeBackupChange(ctx, plan.VolumeBackup, state.VolumeBackup)
 	resp.Diagnostics.Append(d...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	body.VolumeBackup = nullable(backup)
 	id := state.ID.ValueString()
 	if err := r.p.API.PatchVolume(ctx, r.p.OrgID, id, body); err != nil {
 		addGatedError(&resp.Diagnostics, "Failed to update volume", featureVMs, err)
@@ -289,37 +289,37 @@ func (r *volumeResource) deniedBecauseGone(ctx context.Context, prior volumeMode
 	if errors.Is(findErr, client.ErrNotFound) {
 		return true
 	}
-	return findErr == nil && v.Id.String() != prior.ID.ValueString()
+	return findErr == nil && v.ID.String() != prior.ID.ValueString()
 }
 
 // waitReady waits for `Available`, or `Attached` for a volume a machine holds.
-func (r *volumeResource) waitReady(ctx context.Context, id string) (*console.VolumeResponse, error) {
-	return waitForReadyEvery(ctx, volumeWaitTimeout, orDefaultInterval(r.interval), func() (*console.VolumeResponse, bool, error) {
+func (r *volumeResource) waitReady(ctx context.Context, id string) (*hyperfluid.VolumeResponse, error) {
+	return waitForReadyEvery(ctx, volumeWaitTimeout, orDefaultInterval(r.interval), func() (*hyperfluid.VolumeResponse, bool, error) {
 		v, err := r.p.API.GetVolume(ctx, r.p.OrgID, id)
 		if err != nil {
 			return nil, false, err
 		}
 		switch v.Phase {
-		case console.HfVolumePhaseFailed, console.HfVolumePhaseLost:
+		case hyperfluid.HfVolumePhaseFailed, hyperfluid.HfVolumePhaseLost:
 			if msg := falseConditionMessage(v.Conditions); msg != "" {
 				return nil, false, fmt.Errorf("the volume is %s: %s", v.Phase, msg)
 			}
 			return nil, false, fmt.Errorf("the volume entered the %s phase", v.Phase)
-		case console.HfVolumePhaseDeleting:
+		case hyperfluid.HfVolumePhaseDeleting:
 			return nil, false, errors.New("the volume is being deleted")
 		}
-		return v, v.Phase == console.HfVolumePhaseAvailable || v.Phase == console.HfVolumePhaseAttached, nil
+		return v, v.Phase == hyperfluid.HfVolumePhaseAvailable || v.Phase == hyperfluid.HfVolumePhaseAttached, nil
 	})
 }
 
-func (r *volumeResource) modelFrom(ctx context.Context, v *console.VolumeResponse, priorBackup types.Object) (volumeModel, error) {
-	backup, err := volumeBackupObject(ctx, r.p.API, r.p.OrgID, v.HarborId.String(), v.VolumeBackupEnabled, v.VolumeBackupTarget, priorBackup)
+func (r *volumeResource) modelFrom(ctx context.Context, v *hyperfluid.VolumeResponse, priorBackup types.Object) (volumeModel, error) {
+	backup, err := volumeBackupObject(ctx, r.p.API, r.p.OrgID, v.HarborID.String(), v.VolumeBackupEnabled, v.VolumeBackupTarget, priorBackup)
 	if err != nil {
 		return volumeModel{}, err
 	}
 	m := volumeModel{
-		ID:            types.StringValue(v.Id.String()),
-		Env:           types.StringValue(v.HarborId.String()),
+		ID:            types.StringValue(v.ID.String()),
+		Env:           types.StringValue(v.HarborID.String()),
 		Name:          types.StringValue(v.Name),
 		Description:   optNonEmpty(v.Description),
 		SizeGib:       types.Int64Value(int64(v.SizeGib)),
@@ -331,7 +331,7 @@ func (r *volumeResource) modelFrom(ctx context.Context, v *console.VolumeRespons
 		AttachedTo:    types.StringNull(),
 	}
 	if v.EffectiveVolumeBackend != nil {
-		m.VolumeBackend = types.StringValue(v.EffectiveVolumeBackend.Id)
+		m.VolumeBackend = types.StringValue(v.EffectiveVolumeBackend.ID)
 	}
 	if v.Attachment != nil {
 		m.AttachedTo = types.StringValue(v.Attachment.VirtualMachineName)
@@ -404,7 +404,7 @@ func (d *volumeDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 		return
 	}
 	// The list does not carry the backup choice; the single read does.
-	v, err = d.p.API.GetVolume(ctx, d.p.OrgID, v.Id.String())
+	v, err = d.p.API.GetVolume(ctx, d.p.OrgID, v.ID.String())
 	if err != nil {
 		addGatedError(&resp.Diagnostics, "Failed to read volume", featureVMs, err)
 		return

@@ -5,15 +5,13 @@ package client
 
 import (
 	"context"
-	"fmt"
-	"net/http"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // ── Airflow environment ────────────────────────────────────────────────────
 
-func (c *Client) CreateAirflow(ctx context.Context, orgID, harborID string, body console.CreateAirflowCrdRequestBody) (*console.AirflowResponse, error) {
+func (c *Client) CreateAirflow(ctx context.Context, orgID, harborID string, body hyperfluid.CreateAirflowCrdRequestBody) (*hyperfluid.AirflowResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -22,24 +20,18 @@ func (c *Client) CreateAirflow(ctx context.Context, orgID, harborID string, body
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.CreateAirflowCrdWithResponse(ctx, org, harbor, body)
+	out, err := c.api.Airflows().CreateCrd(ctx, org, harbor, body)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("create airflow", err)
 	}
-	if err := statusErr("create airflow", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON201 == nil {
-		return nil, fmt.Errorf("hyperfluid: create airflow: empty response")
-	}
-	return resp.JSON201, nil
+	return out, nil
 }
 
 // GetAirflow reads the DB projection: identity, tags, the resolved metadata
 // cluster and the cached status. The fields the console does not cache
 // (sleep_mode, egress, config, task quota, the live CR status) are on
 // GetAirflowCrd, so a full read needs both.
-func (c *Client) GetAirflow(ctx context.Context, orgID, instanceID string) (*console.AirflowResponse, error) {
+func (c *Client) GetAirflow(ctx context.Context, orgID, instanceID string) (*hyperfluid.AirflowResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -48,24 +40,18 @@ func (c *Client) GetAirflow(ctx context.Context, orgID, instanceID string) (*con
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.GetAirflowWithResponse(ctx, org, inst)
+	out, err := c.api.Airflows().Retrieve(ctx, org, inst)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("get airflow", err)
 	}
-	if err := statusErr("get airflow", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: get airflow: empty response")
-	}
-	return resp.JSON200, nil
+	return out, nil
 }
 
 // GetAirflowCrd reads the live CRD spec plus the operator-owned status. It is
 // the only view carrying sleep_mode, the egress grants, the airflow.cfg
 // overrides, the task-pod quota and the task namespace / network mode /
 // unresolved allow-lists — none of which the DB projection echoes.
-func (c *Client) GetAirflowCrd(ctx context.Context, orgID, instanceID string) (*console.AirflowCrdSpecResponse, error) {
+func (c *Client) GetAirflowCrd(ctx context.Context, orgID, instanceID string) (*hyperfluid.AirflowCrdSpecResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -74,17 +60,11 @@ func (c *Client) GetAirflowCrd(ctx context.Context, orgID, instanceID string) (*
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.GetAirflowCrdWithResponse(ctx, org, inst)
+	out, err := c.api.Airflows().RetrieveCrd(ctx, org, inst)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("get airflow crd", err)
 	}
-	if err := statusErr("get airflow crd", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: get airflow crd: empty response")
-	}
-	return resp.JSON200, nil
+	return out, nil
 }
 
 // FindAirflow resolves an environment's id by name within an environment's
@@ -98,29 +78,23 @@ func (c *Client) FindAirflow(ctx context.Context, orgID, harborID, name string) 
 	if err != nil {
 		return "", err
 	}
-	resp, err := c.api.ListAirflowsWithResponse(ctx, org, harbor)
+	out, err := c.api.Airflows().List(ctx, org, harbor)
 	if err != nil {
-		return "", err
+		return "", apiErr("list airflows", err)
 	}
-	if err := statusErr("list airflows", resp.StatusCode(), resp.Body); err != nil {
-		return "", err
-	}
-	if resp.JSON200 == nil {
-		return "", ErrNotFound
-	}
-	m, err := findByName(*resp.JSON200, name, func(x *console.AirflowResponse) string {
+	m, err := findByName(out, name, func(x *hyperfluid.AirflowResponse) string {
 		return x.Name
 	})
 	if err != nil {
 		return "", err
 	}
-	return m.Id.String(), nil
+	return m.ID.String(), nil
 }
 
 // PatchAirflow applies a partial update. The body's replace-not-merge fields
 // (egress, config) and its clearing sentinels are the caller's concern; see
 // airflowResource.Update.
-func (c *Client) PatchAirflow(ctx context.Context, orgID, instanceID string, body console.PatchAirflowCrdRequestBody) error {
+func (c *Client) PatchAirflow(ctx context.Context, orgID, instanceID string, body hyperfluid.PatchAirflowCrdRequestBody) error {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return err
@@ -129,11 +103,8 @@ func (c *Client) PatchAirflow(ctx context.Context, orgID, instanceID string, bod
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.PatchAirflowCrdWithResponse(ctx, org, inst, body)
-	if err != nil {
-		return err
-	}
-	return statusErr("patch airflow", resp.StatusCode(), resp.Body)
+	err = c.api.Airflows().UpdateCrd(ctx, org, inst, body)
+	return apiErr("patch airflow", err)
 }
 
 func (c *Client) DeleteAirflow(ctx context.Context, orgID, instanceID string) error {
@@ -145,12 +116,6 @@ func (c *Client) DeleteAirflow(ctx context.Context, orgID, instanceID string) er
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.DeleteAirflowCrdWithResponse(ctx, org, inst)
-	if err != nil {
-		return err
-	}
-	if resp.StatusCode() == http.StatusNotFound {
-		return nil
-	}
-	return statusErr("delete airflow", resp.StatusCode(), resp.Body)
+	err = c.api.Airflows().DeleteCrd(ctx, org, inst)
+	return ignoreNotFound(apiErr("delete airflow", err))
 }

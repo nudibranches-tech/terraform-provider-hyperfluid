@@ -81,20 +81,20 @@ func (d *groupDataSource) Read(ctx context.Context, req datasource.ReadRequest, 
 		resp.Diagnostics.AddError("Failed to look up group", err.Error())
 		return
 	}
-	members, err := d.p.API.ListGroupMembers(ctx, d.p.OrgID, g.Id.String())
+	members, err := d.p.API.ListGroupMembers(ctx, d.p.OrgID, g.ID.String())
 	if err != nil {
 		resp.Diagnostics.AddError("Failed to read group members", err.Error())
 		return
 	}
 	ms := make([]member, 0, len(members))
 	for _, m := range members {
-		ms = append(ms, member{Type: m.PrincipalType, ID: m.PrincipalId.String()})
+		ms = append(ms, member{Type: m.PrincipalType, ID: m.PrincipalID.String()})
 	}
 	set, diags := membersToSet(ms)
 	resp.Diagnostics.Append(diags...)
 	resp.Diagnostics.Append(resp.State.Set(ctx, groupDataSourceModel{
 		Name:        types.StringValue(g.Name),
-		ID:          types.StringValue(g.Id.String()),
+		ID:          types.StringValue(g.ID.String()),
 		Description: optString(g.Description),
 		MemberCount: types.Int64Value(g.MemberCount),
 		Members:     set,

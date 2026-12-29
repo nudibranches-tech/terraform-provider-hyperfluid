@@ -16,7 +16,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 const teamsURL = "https://prod-42.westeurope.logic.azure.com:443/workflows/a/triggers/manual/paths/invoke?sig=supersecret"
@@ -141,7 +141,7 @@ func TestAlertChannelMatrixAliasHasNoDiff(t *testing.T) {
 	}
 
 	// Repointed outside Terraform: the read follows the API.
-	f.channels[created.ID.ValueString()].Matrix = &console.MatrixChannelDto{BotId: uuid.MustParse(bot), RoomId: "!other:x.org"}
+	f.channels[created.ID.ValueString()].Matrix = &hyperfluid.MatrixChannelDto{BotID: uuid.MustParse(bot), RoomID: "!other:x.org"}
 	drifted, _, d := l.read(created)
 	mustSucceed(t, d)
 	if got := matrixOf(t, drifted); got.Room.ValueString() != "!other:x.org" || got.RoomID.ValueString() != "!other:x.org" {
@@ -285,7 +285,7 @@ func TestAlertChannelMatrixValidateConfig(t *testing.T) {
 func TestAlertChannelMatrixDataSource(t *testing.T) {
 	f, pd := newFakeAlerting(t)
 	bot := uuid.New()
-	f.bots[bot.String()] = &console.MatrixBotDto{Id: bot, Name: "tchap-bot"}
+	f.bots[bot.String()] = &hyperfluid.MatrixBotDto{ID: bot, Name: "tchap-bot"}
 	l := newLifecycle[alertChannelModel](t, &alertChannelResource{p: pd})
 	_, d := l.create(matrixChannelPlan(t, bot.String(), "#ops:x.org"))
 	mustSucceed(t, d)
@@ -335,8 +335,8 @@ func TestAlertMatrixBotLifecycle(t *testing.T) {
 		t.Errorf("created = %+v", created)
 	}
 
-	f.bots[created.ID.ValueString()].Status = console.MatrixBotStatusDto{Phase: console.MatrixBotPhaseNeedsLogin,
-		DeviceId: ptr("DEV1"), Message: ptr("re-login needed"), ReloginRequired: true}
+	f.bots[created.ID.ValueString()].Status = hyperfluid.MatrixBotStatusDto{Phase: hyperfluid.MatrixBotPhaseNeedsLogin,
+		DeviceID: ptr("DEV1"), Message: ptr("re-login needed"), ReloginRequired: true}
 	read, removed, d := l.read(created)
 	mustSucceed(t, d)
 	if removed || read.Phase.ValueString() != "needs_login" || read.DeviceID.ValueString() != "DEV1" || !read.ReloginRequired.ValueBool() {

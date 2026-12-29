@@ -93,7 +93,7 @@ func (d *bucketDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 	}
 
 	cfg.ID = types.StringValue(env + "/" + b.Name)
-	cfg.StorageZoneID = types.StringValue(b.ZoneId)
+	cfg.StorageZoneID = types.StringValue(b.ZoneID)
 	cfg.FreezeWrites = types.BoolValue(b.FreezeWrites)
 	cfg.Ready = types.BoolValue(b.Ready)
 	if b.QuotaGb != nil {

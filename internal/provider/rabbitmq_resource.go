@@ -27,8 +27,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 // The resource carries what the console's broker form offers. `replicas` and
@@ -47,10 +47,10 @@ const rabbitMQWaitTimeout = 15 * time.Minute
 
 // rabbitMQPlugins is the platform's plugin allowlist (`RabbitMqPlugin`).
 var rabbitMQPlugins = []string{
-	string(console.RabbitMqPluginStream),
-	string(console.RabbitMqPluginShovel),
-	string(console.RabbitMqPluginFederation),
-	string(console.RabbitMqPluginMqtt),
+	string(hyperfluid.RabbitMqPluginStream),
+	string(hyperfluid.RabbitMqPluginShovel),
+	string(hyperfluid.RabbitMqPluginFederation),
+	string(hyperfluid.RabbitMqPluginMqtt),
 }
 
 // Mirrors the platform's name and storage validation.
@@ -209,15 +209,15 @@ func (r *rabbitMQResource) Create(ctx context.Context, req resource.CreateReques
 		return
 	}
 
-	body := console.CreateHfRabbitMqCrdRequestBody{
+	body := hyperfluid.CreateHfRabbitMqCrdRequestBody{
 		Name:        plan.Name.ValueString(),
 		Replicas:    int32PtrFromInt64(plan.Replicas),
 		Storage:     stringPtr(plan.Storage),
-		Plugins:     plugins,
+		Plugins:     listValue(plugins),
 		Description: stringPtr(plan.Description),
 	}
 	if tags != nil {
-		body.Tags = &tags
+		body.Tags = tags
 	}
 
 	created, err := r.p.API.CreateRabbitMQ(ctx, r.p.OrgID, plan.Env.ValueString(), body)
@@ -225,7 +225,7 @@ func (r *rabbitMQResource) Create(ctx context.Context, req resource.CreateReques
 		resp.Diagnostics.AddError("Failed to create RabbitMQ broker", err.Error())
 		return
 	}
-	id := created.Id.String()
+	id := created.ID.String()
 
 	if err := r.waitReady(ctx, id); err != nil {
 		resp.Diagnostics.AddError("Broker did not become ready", err.Error())
@@ -292,22 +292,22 @@ func (r *rabbitMQResource) Update(ctx context.Context, req resource.UpdateReques
 	// Sizes come from the configuration, not the plan: the plan carries state
 	// values for omitted ones, and sending those would pin them. An omitted
 	// size keeps the broker's current value, as the API cannot unpin one.
-	body := console.PatchHfRabbitMqCrdRequestBody{
-		Replicas:    int32PtrFromInt64(config.Replicas),
-		Storage:     stringPtr(config.Storage),
-		Plugins:     plugins,
-		Description: stringPtr(plan.Description),
+	body := hyperfluid.PatchHfRabbitMqCrdRequestBody{
+		Replicas:    nullable(int32PtrFromInt64(config.Replicas)),
+		Storage:     nullable(stringPtr(config.Storage)),
+		Plugins:     nullable(plugins),
+		Description: nullable(stringPtr(plan.Description)),
 	}
 	// The API clears the description on an empty string; a left-out one is kept.
 	if plan.Description.IsNull() && !state.Description.IsNull() {
 		empty := ""
-		body.Description = &empty
+		body.Description = hyperfluid.NewNullable(empty)
 	}
 	if tags == nil && !plan.Tags.IsNull() && !plan.Tags.IsUnknown() {
 		tags = []string{}
 	}
 	if tags != nil {
-		body.Tags = &tags
+		body.Tags = hyperfluid.NewNullable(tags)
 	}
 
 	id := state.ID.ValueString()
@@ -363,7 +363,7 @@ func (r *rabbitMQResource) ImportState(ctx context.Context, req resource.ImportS
 }
 
 func (r *rabbitMQResource) waitReady(ctx context.Context, id string) error {
-	_, err := waitForReady(ctx, rabbitMQWaitTimeout, func() (*console.HfRabbitMqResponse, bool, error) {
+	_, err := waitForReady(ctx, rabbitMQWaitTimeout, func() (*hyperfluid.HfRabbitMqResponse, bool, error) {
 		b, err := r.p.API.GetRabbitMQ(ctx, r.p.OrgID, id)
 		if err != nil {
 			return nil, false, err
@@ -376,7 +376,7 @@ func (r *rabbitMQResource) waitReady(ctx context.Context, id string) error {
 
 // rabbitMQReady reports whether a broker is ready, and turns a `Failed` phase
 // into an error so the apply ends at once instead of burning the timeout.
-func rabbitMQReady(b *console.HfRabbitMqResponse) (bool, error) {
+func rabbitMQReady(b *hyperfluid.HfRabbitMqResponse) (bool, error) {
 	phase := ""
 	if b.Phase != nil {
 		phase = *b.Phase
@@ -390,7 +390,7 @@ func rabbitMQReady(b *console.HfRabbitMqResponse) (bool, error) {
 		return false, errors.New(msg)
 	case strings.EqualFold(phase, "Ready"):
 		// connection info populated == provisioned and reachable.
-		return b.Host != nil && b.AmqpPort != nil, nil
+		return b.Host != nil && b.AMQPPort != nil, nil
 	default:
 		return false, nil
 	}
@@ -404,7 +404,7 @@ func (r *rabbitMQResource) readInto(ctx context.Context, id string, prior *rabbi
 	if err != nil {
 		return rabbitMQModel{}, err
 	}
-	envID := b.HarborId.String()
+	envID := b.HarborID.String()
 	var secrets rabbitMQSecrets
 	if prior != nil && prior.Env.ValueString() == envID && prior.Slug.ValueString() == b.Slug &&
 		prior.UsernameSecretName.ValueString() != "" {
@@ -441,7 +441,7 @@ func (r *rabbitMQResource) readInto(ctx context.Context, id string, prior *rabbi
 		Description:             optString(b.Description),
 		Tags:                    tags,
 		Host:                    optString(b.Host),
-		AmqpPort:                optInt64FromInt32(b.AmqpPort),
+		AmqpPort:                optInt64FromInt32(b.AMQPPort),
 		ManagementPort:          optInt64FromInt32(b.ManagementPort),
 		Phase:                   optString(b.Phase),
 		Slug:                    types.StringValue(b.Slug),
@@ -470,7 +470,7 @@ func rabbitMQSecretNames(envSlug, brokerSlug string) rabbitMQSecrets {
 
 // rabbitMQPluginsFrom turns the plugins set into the request field. A known set
 // is always sent, empty included, so removing every plugin disables them.
-func rabbitMQPluginsFrom(ctx context.Context, s types.Set) (*[]console.RabbitMqPlugin, diag.Diagnostics) {
+func rabbitMQPluginsFrom(ctx context.Context, s types.Set) (*[]hyperfluid.RabbitMqPlugin, diag.Diagnostics) {
 	if s.IsNull() || s.IsUnknown() {
 		return nil, nil
 	}
@@ -478,14 +478,14 @@ func rabbitMQPluginsFrom(ctx context.Context, s types.Set) (*[]console.RabbitMqP
 	if d.HasError() {
 		return nil, d
 	}
-	out := make([]console.RabbitMqPlugin, 0, len(names))
+	out := make([]hyperfluid.RabbitMqPlugin, 0, len(names))
 	for _, n := range names {
-		out = append(out, console.RabbitMqPlugin(n))
+		out = append(out, hyperfluid.RabbitMqPlugin(n))
 	}
 	return &out, d
 }
 
-func rabbitMQPluginsToSet(ctx context.Context, plugins []console.RabbitMqPlugin) (types.Set, diag.Diagnostics) {
+func rabbitMQPluginsToSet(ctx context.Context, plugins []hyperfluid.RabbitMqPlugin) (types.Set, diag.Diagnostics) {
 	names := make([]string, 0, len(plugins))
 	for _, p := range plugins {
 		names = append(names, string(p))

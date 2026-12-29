@@ -21,8 +21,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 // ai_api_key_resource.go — an LLM-gateway API key. The secret `key` is returned
@@ -175,14 +175,14 @@ func (r *aiApiKeyResource) Create(ctx context.Context, req resource.CreateReques
 		return
 	}
 
-	body := console.CreateApiKeyRequest{
+	body := hyperfluid.CreateAPIKeyRequest{
 		Name:          plan.Name.ValueString(),
 		ExpiresInDays: int32PtrFromInt64(plan.ExpiresInDays),
 		MaxLlmRpm:     int32PtrFromInt64(plan.MaxLlmRpm),
 		MaxLlmTpm:     int64Ptr(plan.MaxLlmTpm),
 	}
 	if scopes != nil {
-		body.Scopes = &scopes
+		body.Scopes = scopes
 	}
 
 	created, err := r.p.API.CreateApiKey(ctx, r.p.OrgID, body)
@@ -197,7 +197,7 @@ func (r *aiApiKeyResource) Create(ctx context.Context, req resource.CreateReques
 		return
 	}
 	state := aiApiKeyModel{
-		ID:            types.StringValue(created.Id.String()),
+		ID:            types.StringValue(created.ID.String()),
 		Name:          types.StringValue(created.Name),
 		Scopes:        scopeSet,
 		ExpiresInDays: plan.ExpiresInDays, // not echoed by the API
@@ -219,7 +219,7 @@ func (r *aiApiKeyResource) Create(ctx context.Context, req resource.CreateReques
 
 // withCeilings fills the rate ceilings from the key's listing, or nulls them
 // when there is none to read.
-func withCeilings(m aiApiKeyModel, k *console.ApiKeyResponse) aiApiKeyModel {
+func withCeilings(m aiApiKeyModel, k *hyperfluid.APIKeyResponse) aiApiKeyModel {
 	if k == nil {
 		m.MaxLlmRpm, m.MaxLlmTpm = types.Int64Null(), types.Int64Null()
 		m.PlatformMaxLlmRpm, m.PlatformMaxLlmTpm = types.Int64Null(), types.Int64Null()
@@ -288,16 +288,13 @@ func (r *aiApiKeyResource) Update(ctx context.Context, req resource.UpdateReques
 
 	id := prior.ID.ValueString()
 	var (
-		k   *console.ApiKeyResponse
+		k   *hyperfluid.APIKeyResponse
 		err error
 	)
 	if plan.MaxLlmRpm.Equal(prior.MaxLlmRpm) && plan.MaxLlmTpm.Equal(prior.MaxLlmTpm) {
 		k, err = r.p.API.GetApiKey(ctx, r.p.OrgID, id)
 	} else {
-		k, err = r.p.API.SetApiKeyRateLimits(ctx, r.p.OrgID, id, console.SetApiKeyRateLimitsRequest{
-			MaxLlmRpm: int32PtrFromInt64(plan.MaxLlmRpm),
-			MaxLlmTpm: int64Ptr(plan.MaxLlmTpm),
-		})
+		k, err = r.p.API.SetApiKeyRateLimits(ctx, r.p.OrgID, id, int32PtrFromInt64(plan.MaxLlmRpm), int64Ptr(plan.MaxLlmTpm))
 	}
 	if err != nil {
 		resp.Diagnostics.AddError("Failed to update API key rate ceilings", err.Error())
@@ -338,10 +335,10 @@ func (r *aiApiKeyResource) ImportState(ctx context.Context, req resource.ImportS
 
 // toModel maps the (secret-free) list/read view; the caller restores key and
 // expires_in_days, which the API never echoes.
-func (r *aiApiKeyResource) toModel(ctx context.Context, k *console.ApiKeyResponse) (aiApiKeyModel, diag.Diagnostics) {
+func (r *aiApiKeyResource) toModel(ctx context.Context, k *hyperfluid.APIKeyResponse) (aiApiKeyModel, diag.Diagnostics) {
 	scopes, d := stringSliceToSet(ctx, k.Scopes)
 	return withCeilings(aiApiKeyModel{
-		ID:         types.StringValue(k.Id.String()),
+		ID:         types.StringValue(k.ID.String()),
 		Name:       types.StringValue(k.Name),
 		Scopes:     scopes,
 		KeyPrefix:  types.StringValue(k.KeyPrefix),

@@ -7,16 +7,14 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"net/http"
 	"slices"
 	"strings"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // BuildSecretValue builds the `value` the platform stores for a given
-// secret_type. The request body's value is an untyped `interface{}`, so we
-// construct it directly.
+// secret_type.
 //
 // Every type is sent as the bare value the platform stores and serves back:
 // a JSON string for plaintext, the parsed document for json, the credential
@@ -25,21 +23,25 @@ import (
 // a plaintext secret made that way could not be read back, and a json secret
 // handed its consumers the envelope. The oci_registry_config type is not
 // supported yet.
-func BuildSecretValue(secretType, valueStr string) (interface{}, error) {
+func BuildSecretValue(secretType, valueStr string) (json.RawMessage, error) {
+	var value any
 	switch secretType {
 	case "plaintext":
-		return valueStr, nil
+		value = valueStr
 	case "json":
-		var v interface{}
-		if err := json.Unmarshal([]byte(valueStr), &v); err != nil {
+		if err := json.Unmarshal([]byte(valueStr), &value); err != nil {
 			return nil, fmt.Errorf("secret_type=json requires `value` to be valid JSON: %w", err)
 		}
-		return v, nil
 	case "scm_credential":
-		return buildScmCredentialValue(valueStr)
+		credential, err := buildScmCredentialValue(valueStr)
+		if err != nil {
+			return nil, err
+		}
+		value = credential
 	default:
 		return nil, fmt.Errorf("secret_type %q is not supported yet (use plaintext, json or scm_credential)", secretType)
 	}
+	return json.Marshal(value)
 }
 
 // scmProviders are the Git hosts a credential can belong to.
@@ -112,25 +114,19 @@ func buildScmCredentialValue(valueStr string) (map[string]interface{}, error) {
 	return out, nil
 }
 
-func (c *Client) CreateSecret(ctx context.Context, orgID string, body console.CreateSecretRequestBody) (*console.SecretMetadataResponse, error) {
+func (c *Client) CreateSecret(ctx context.Context, orgID string, body hyperfluid.CreateSecretRequestBody) (*hyperfluid.SecretMetadataResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.CreateSecretWithResponse(ctx, org, body)
+	out, err := c.api.Secrets().Create(ctx, org, body)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("create secret", err)
 	}
-	if err := statusErr("create secret", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON201 == nil {
-		return nil, fmt.Errorf("hyperfluid: create secret: empty response")
-	}
-	return resp.JSON201, nil
+	return out, nil
 }
 
-func (c *Client) GetSecret(ctx context.Context, orgID, id string) (*console.SecretMetadataResponse, error) {
+func (c *Client) GetSecret(ctx context.Context, orgID, id string) (*hyperfluid.SecretMetadataResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -139,20 +135,14 @@ func (c *Client) GetSecret(ctx context.Context, orgID, id string) (*console.Secr
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.GetSecretWithResponse(ctx, org, sid)
+	out, err := c.api.Secrets().Retrieve(ctx, org, sid)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("get secret", err)
 	}
-	if err := statusErr("get secret", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: get secret: empty response")
-	}
-	return resp.JSON200, nil
+	return out, nil
 }
 
-func (c *Client) UpdateSecret(ctx context.Context, orgID, id string, body console.UpdateSecretRequestBody) error {
+func (c *Client) UpdateSecret(ctx context.Context, orgID, id string, body hyperfluid.UpdateSecretRequestBody) error {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return err
@@ -161,11 +151,8 @@ func (c *Client) UpdateSecret(ctx context.Context, orgID, id string, body consol
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.UpdateSecretWithResponse(ctx, org, sid, body)
-	if err != nil {
-		return err
-	}
-	return statusErr("update secret", resp.StatusCode(), resp.Body)
+	_, err = c.api.Secrets().Update(ctx, org, sid, body)
+	return apiErr("update secret", err)
 }
 
 func (c *Client) DeleteSecret(ctx context.Context, orgID, id string) error {
@@ -177,34 +164,22 @@ func (c *Client) DeleteSecret(ctx context.Context, orgID, id string) error {
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.DeleteSecretWithResponse(ctx, org, sid)
-	if err != nil {
-		return err
-	}
-	if resp.StatusCode() == http.StatusNotFound {
-		return nil
-	}
-	return statusErr("delete secret", resp.StatusCode(), resp.Body)
+	err = c.api.Secrets().Delete(ctx, org, sid)
+	return ignoreNotFound(apiErr("delete secret", err))
 }
 
 // FindSecretByName returns the metadata of the secret with the given name, or
 // ErrNotFound. Used by the data source.
-func (c *Client) FindSecretByName(ctx context.Context, orgID, name string) (*console.SecretMetadataResponse, error) {
+func (c *Client) FindSecretByName(ctx context.Context, orgID, name string) (*hyperfluid.SecretMetadataResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.ListSecretsWithResponse(ctx, org, &console.ListSecretsParams{Name: &name})
+	out, err := c.api.Secrets().List(ctx, org, &hyperfluid.SecretsListOptions{Name: &name})
 	if err != nil {
-		return nil, err
+		return nil, apiErr("list secrets", err)
 	}
-	if err := statusErr("list secrets", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, ErrNotFound
-	}
-	return findByName(resp.JSON200.Secrets, name, func(s *console.SecretMetadataResponse) string {
+	return findByName(out.Secrets, name, func(s *hyperfluid.SecretMetadataResponse) string {
 		return s.Name
 	})
 }

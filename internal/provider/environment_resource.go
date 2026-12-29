@@ -21,8 +21,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 // environment_resource.go — an environment (a Harbor in the API). There is no
@@ -172,7 +172,7 @@ func (r *environmentResource) Read(ctx context.Context, req resource.ReadRequest
 		return
 	}
 	// The slug was freed and taken again outside Terraform: this is another environment.
-	if !prior.ID.IsNull() && !prior.ID.IsUnknown() && prior.ID.ValueString() != h.Id.String() {
+	if !prior.ID.IsNull() && !prior.ID.IsUnknown() && prior.ID.ValueString() != h.ID.String() {
 		resp.State.RemoveResource(ctx)
 		return
 	}
@@ -222,7 +222,7 @@ func (r *environmentResource) Delete(ctx context.Context, req resource.DeleteReq
 	id := state.ID.ValueString()
 	if err := pollGoneOn404(ctx, environmentDeleteTimeout, func() error {
 		h, err := r.p.API.GetEnvironmentBySlug(ctx, r.p.OrgID, slug)
-		if err == nil && h.Id.String() != id {
+		if err == nil && h.ID.String() != id {
 			return client.ErrNotFound
 		}
 		return err
@@ -236,17 +236,17 @@ func (r *environmentResource) ImportState(ctx context.Context, req resource.Impo
 	resource.ImportStatePassthroughID(ctx, path.Root("slug"), req, resp)
 }
 
-func environmentFrom(h *console.Harbor, protection types.Bool) environmentModel {
+func environmentFrom(h *hyperfluid.Harbor, protection types.Bool) environmentModel {
 	m := environmentModel{
-		ID:                 types.StringValue(h.Id.String()),
+		ID:                 types.StringValue(h.ID.String()),
 		Name:               types.StringValue(h.Name),
 		Slug:               types.StringValue(h.Slug),
 		Namespace:          types.StringValue(h.Namespace),
 		OwnerID:            types.StringNull(),
 		DeletionProtection: protection,
 	}
-	if h.OwnerId != nil {
-		m.OwnerID = types.StringValue(h.OwnerId.String())
+	if h.OwnerID != nil {
+		m.OwnerID = types.StringValue(h.OwnerID.String())
 	}
 	return m
 }

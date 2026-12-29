@@ -116,7 +116,7 @@ func (d *virtualMachineDataSource) Read(ctx context.Context, req datasource.Read
 		return
 	}
 	// The list the lookup reads does not carry the backup choice; the single read does.
-	vm, err = d.p.API.GetVirtualMachine(ctx, d.p.OrgID, vm.Id.String())
+	vm, err = d.p.API.GetVirtualMachine(ctx, d.p.OrgID, vm.ID.String())
 	if err != nil {
 		addGatedError(&resp.Diagnostics, "Failed to read virtual machine", featureVMs, err)
 		return

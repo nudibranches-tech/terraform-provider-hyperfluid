@@ -82,7 +82,7 @@ func (d *secretDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 	}
 	tags, diags := stringSliceToList(ctx, meta.Tags)
 	resp.Diagnostics.Append(diags...)
-	cfg.ID = types.StringValue(meta.Id.String())
+	cfg.ID = types.StringValue(meta.ID.String())
 	cfg.SecretType = types.StringValue(string(meta.SecretType))
 	cfg.SecretPath = types.StringValue(meta.SecretPath)
 	cfg.Description = optString(meta.Description)

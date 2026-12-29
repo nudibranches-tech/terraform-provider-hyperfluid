@@ -5,33 +5,25 @@ package client
 
 import (
 	"context"
-	"fmt"
-	"net/http"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // ── Sapience AI agent ──────────────────────────────────────────────────────
 
-func (c *Client) CreateAiAgent(ctx context.Context, orgID string, body console.CreateAiAgentRequest) (*console.AiAgentResponse, error) {
+func (c *Client) CreateAiAgent(ctx context.Context, orgID string, body hyperfluid.CreateAiAgentRequest) (*hyperfluid.AiAgentResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.CreateAiAgentWithResponse(ctx, org, body)
+	out, err := c.api.AiAgents().Create(ctx, org, body)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("create agent", err)
 	}
-	if err := statusErr("create agent", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON201 == nil {
-		return nil, fmt.Errorf("hyperfluid: create agent: empty response")
-	}
-	return resp.JSON201, nil
+	return out, nil
 }
 
-func (c *Client) GetAiAgent(ctx context.Context, orgID, agentID string) (*console.AiAgentResponse, error) {
+func (c *Client) GetAiAgent(ctx context.Context, orgID, agentID string) (*hyperfluid.AiAgentResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -40,22 +32,16 @@ func (c *Client) GetAiAgent(ctx context.Context, orgID, agentID string) (*consol
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.GetAiAgentWithResponse(ctx, org, id)
+	out, err := c.api.AiAgents().Retrieve(ctx, org, id)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("get agent", err)
 	}
-	if err := statusErr("get agent", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: get agent: empty response")
-	}
-	return resp.JSON200, nil
+	return out, nil
 }
 
 // FindAiAgent resolves an agent by name within an environment, or
 // ErrNotFound. Agents are listed organization-wide.
-func (c *Client) FindAiAgent(ctx context.Context, orgID, harborID, name string) (*console.AiAgentResponse, error) {
+func (c *Client) FindAiAgent(ctx context.Context, orgID, harborID, name string) (*hyperfluid.AiAgentResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -64,22 +50,16 @@ func (c *Client) FindAiAgent(ctx context.Context, orgID, harborID, name string) 
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.ListAiAgentsWithResponse(ctx, org)
+	out, err := c.api.AiAgents().List(ctx, org)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("list agents", err)
 	}
-	if err := statusErr("list agents", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, ErrNotFound
-	}
-	return find(*resp.JSON200, func(a *console.AiAgentResponse) bool {
-		return a.HarborId == harbor && a.Name == name
+	return find(out, func(a *hyperfluid.AiAgentResponse) bool {
+		return a.HarborID == harbor && a.Name == name
 	})
 }
 
-func (c *Client) UpdateAiAgent(ctx context.Context, orgID, agentID string, body console.UpdateAiAgentRequest) (*console.AiAgentResponse, error) {
+func (c *Client) UpdateAiAgent(ctx context.Context, orgID, agentID string, body hyperfluid.UpdateAiAgentRequest) (*hyperfluid.AiAgentResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -88,14 +68,11 @@ func (c *Client) UpdateAiAgent(ctx context.Context, orgID, agentID string, body 
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.UpdateAiAgentWithResponse(ctx, org, id, body)
+	out, err := c.api.AiAgents().Update(ctx, org, id, body)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("update agent", err)
 	}
-	if err := statusErr("update agent", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	return resp.JSON200, nil
+	return out, nil
 }
 
 func (c *Client) DeleteAiAgent(ctx context.Context, orgID, agentID string) error {
@@ -107,12 +84,6 @@ func (c *Client) DeleteAiAgent(ctx context.Context, orgID, agentID string) error
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.DeleteAiAgentWithResponse(ctx, org, id)
-	if err != nil {
-		return err
-	}
-	if resp.StatusCode() == http.StatusNotFound {
-		return nil
-	}
-	return statusErr("delete agent", resp.StatusCode(), resp.Body)
+	err = c.api.AiAgents().Delete(ctx, org, id)
+	return ignoreNotFound(apiErr("delete agent", err))
 }

@@ -5,61 +5,44 @@ package client
 
 import (
 	"context"
-	"fmt"
-	"net/http"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // Model servings are org-scoped and addressed by their CRD resource name (the
 // server derives it from display_name on create and returns it in the response).
 
-func (c *Client) CreateModelServing(ctx context.Context, orgID string, body console.CreateModelServingRequest) (*console.ModelServingResponse, error) {
+func (c *Client) CreateModelServing(ctx context.Context, orgID string, body hyperfluid.CreateModelServingRequest) (*hyperfluid.ModelServingResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.CreateModelServingWithResponse(ctx, org, body)
+	out, err := c.api.ModelServing().Create(ctx, org, body)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("create model serving", err)
 	}
-	if err := statusErr("create model serving", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON201 == nil {
-		return nil, fmt.Errorf("hyperfluid: create model serving: empty response")
-	}
-	return resp.JSON201, nil
+	return out, nil
 }
 
-func (c *Client) GetModelServing(ctx context.Context, orgID, name string) (*console.ModelServingResponse, error) {
+func (c *Client) GetModelServing(ctx context.Context, orgID, name string) (*hyperfluid.ModelServingResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.GetModelServingWithResponse(ctx, org, name)
+	out, err := c.api.ModelServing().Retrieve(ctx, org, name)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("get model serving", err)
 	}
-	if err := statusErr("get model serving", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: get model serving: empty response")
-	}
-	return resp.JSON200, nil
+	return out, nil
 }
 
-func (c *Client) PatchModelServing(ctx context.Context, orgID, name string, body console.PatchModelServingRequest) error {
+func (c *Client) PatchModelServing(ctx context.Context, orgID, name string, body hyperfluid.PatchModelServingRequest) error {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.PatchModelServingWithResponse(ctx, org, name, body)
-	if err != nil {
-		return err
-	}
-	return statusErr("patch model serving", resp.StatusCode(), resp.Body)
+	_, err = c.api.ModelServing().Update(ctx, org, name, body)
+	return apiErr("patch model serving", err)
 }
 
 func (c *Client) DeleteModelServing(ctx context.Context, orgID, name string) error {
@@ -67,12 +50,6 @@ func (c *Client) DeleteModelServing(ctx context.Context, orgID, name string) err
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.DeleteModelServingWithResponse(ctx, org, name)
-	if err != nil {
-		return err
-	}
-	if resp.StatusCode() == http.StatusNotFound {
-		return nil
-	}
-	return statusErr("delete model serving", resp.StatusCode(), resp.Body)
+	err = c.api.ModelServing().Delete(ctx, org, name)
+	return ignoreNotFound(apiErr("delete model serving", err))
 }

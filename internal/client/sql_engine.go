@@ -5,75 +5,58 @@ package client
 
 import (
 	"context"
-	"fmt"
-	"net/http"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // ── SQL engine cluster (the API's data dock) ───────────────────────────────
 
-func (c *Client) CreateDataDock(ctx context.Context, body console.CreateDataDockRequestBody) (*console.DataDockExternalResponseData, error) {
-	resp, err := c.api.CreateDataDockCrdWithResponse(ctx, body)
+func (c *Client) CreateDataDock(ctx context.Context, body hyperfluid.CreateDataDockRequestBody) (*hyperfluid.DataDockExternalResponseData, error) {
+	out, err := c.api.DataDocks().CreateCrd(ctx, body)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("create sql engine cluster", err)
 	}
-	if err := statusErr("create sql engine cluster", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON201 == nil {
-		return nil, fmt.Errorf("hyperfluid: create sql engine cluster: empty response")
-	}
-	return resp.JSON201, nil
+	return out, nil
 }
 
 // GetDataDock finds a cluster by id in the organization's list, or ErrNotFound:
 // the external API has no read by id.
-func (c *Client) GetDataDock(ctx context.Context, orgID, id string) (*console.DataDock, error) {
+func (c *Client) GetDataDock(ctx context.Context, orgID, id string) (*hyperfluid.DataDock, error) {
 	docks, err := c.listDataDocks(ctx, orgID, nil)
 	if err != nil {
 		return nil, err
 	}
-	return find(docks, func(d *console.DataDock) bool { return d.Id.String() == id })
+	return find(docks, func(d *hyperfluid.DataDock) bool { return d.ID.String() == id })
 }
 
 // FindDataDock resolves a cluster by its name within an environment, or ErrNotFound.
-func (c *Client) FindDataDock(ctx context.Context, orgID, harborID, name string) (*console.DataDock, error) {
+func (c *Client) FindDataDock(ctx context.Context, orgID, harborID, name string) (*hyperfluid.DataDock, error) {
 	docks, err := c.listDataDocks(ctx, orgID, &name)
 	if err != nil {
 		return nil, err
 	}
-	return find(docks, func(d *console.DataDock) bool { return d.HarborId.String() == harborID && d.Slug == name })
+	return find(docks, func(d *hyperfluid.DataDock) bool { return d.HarborID.String() == harborID && d.Slug == name })
 }
 
-func (c *Client) listDataDocks(ctx context.Context, orgID string, slug *string) ([]console.DataDock, error) {
+func (c *Client) listDataDocks(ctx context.Context, orgID string, slug *string) ([]hyperfluid.DataDock, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.ListDataDocksWithResponse(ctx, org, &console.ListDataDocksParams{Slug: slug})
+	out, err := c.api.Orgs().DataDocks().List(ctx, org, &hyperfluid.OrgsDataDocksListOptions{Slug: slug})
 	if err != nil {
-		return nil, err
+		return nil, apiErr("list sql engine clusters", err)
 	}
-	if err := statusErr("list sql engine clusters", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: list sql engine clusters: empty response")
-	}
-	return *resp.JSON200, nil
+	return out, nil
 }
 
-func (c *Client) UpdateDataDock(ctx context.Context, id string, body console.UpdateDataDockRequest) error {
+func (c *Client) UpdateDataDock(ctx context.Context, id string, body hyperfluid.UpdateDataDockRequest) error {
 	dock, err := parseUUID("id", id)
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.UpdateDataDockWithResponse(ctx, dock, body)
-	if err != nil {
-		return err
-	}
-	return statusErr("update sql engine cluster", resp.StatusCode(), resp.Body)
+	_, err = c.api.DataDocks().Update(ctx, dock, body)
+	return apiErr("update sql engine cluster", err)
 }
 
 func (c *Client) DeleteDataDock(ctx context.Context, id string) error {
@@ -81,14 +64,8 @@ func (c *Client) DeleteDataDock(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.DeleteDataDockCrdWithResponse(ctx, dock)
-	if err != nil {
-		return err
-	}
-	if resp.StatusCode() == http.StatusNotFound {
-		return nil
-	}
-	return statusErr("delete sql engine cluster", resp.StatusCode(), resp.Body)
+	err = c.api.DataDocks().DeleteCrd(ctx, dock)
+	return ignoreNotFound(apiErr("delete sql engine cluster", err))
 }
 
 // GetDataDockExposure returns the exposure as written in the spec: nil when it
@@ -98,17 +75,11 @@ func (c *Client) GetDataDockExposure(ctx context.Context, id string) (*bool, err
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.GetDataDockInternetExposureWithResponse(ctx, dock)
+	out, err := c.api.SuperInternetExposureHandlers().RetrieveDataDockInternetExposure(ctx, dock)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("get sql engine cluster exposure", err)
 	}
-	if err := statusErr("get sql engine cluster exposure", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: get sql engine cluster exposure: empty response")
-	}
-	return resp.JSON200.ExposeToInternet, nil
+	return out.ExposeToInternet, nil
 }
 
 func (c *Client) SetDataDockExposure(ctx context.Context, id string, exposed bool) error {
@@ -116,46 +87,34 @@ func (c *Client) SetDataDockExposure(ctx context.Context, id string, exposed boo
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.SetDataDockInternetExposureWithResponse(ctx, dock,
-		console.UpdateDataDockInternetExposureRequestBody{ExposeToInternet: exposed})
-	if err != nil {
-		return err
-	}
-	return statusErr("set sql engine cluster exposure", resp.StatusCode(), resp.Body)
+	err = c.api.SuperInternetExposureHandlers().UpdateDataDockInternetExposure(ctx, dock,
+		hyperfluid.UpdateDataDockInternetExposureRequestBody{ExposeToInternet: exposed})
+	return apiErr("set sql engine cluster exposure", err)
 }
 
 // ── SQL engine catalog ─────────────────────────────────────────────────────
 
-func (c *Client) CreateDataDockCatalog(ctx context.Context, dockID string, body console.CreateDataDockCatalogRequest) error {
+func (c *Client) CreateDataDockCatalog(ctx context.Context, dockID string, body hyperfluid.CreateDataDockCatalogRequest) error {
 	dock, err := parseUUID("cluster_id", dockID)
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.CreateDataDockCatalogWithResponse(ctx, dock, body)
-	if err != nil {
-		return err
-	}
-	return statusErr("create sql engine catalog", resp.StatusCode(), resp.Body)
+	_, err = c.api.SuperCatalogHandlers().CreateDataDockCatalog(ctx, dock, body)
+	return apiErr("create sql engine catalog", err)
 }
 
 // GetDataDockCatalog finds a catalog by name in its cluster's list, or
 // ErrNotFound (also when the cluster itself is gone).
-func (c *Client) GetDataDockCatalog(ctx context.Context, dockID, name string) (*console.DataDockCatalogInfo, error) {
+func (c *Client) GetDataDockCatalog(ctx context.Context, dockID, name string) (*hyperfluid.DataDockCatalogInfo, error) {
 	dock, err := parseUUID("cluster_id", dockID)
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.ListDataDockCatalogsWithResponse(ctx, dock)
+	out, err := c.api.SuperCatalogHandlers().ListDataDockCatalogs(ctx, dock)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("list sql engine catalogs", err)
 	}
-	if err := statusErr("list sql engine catalogs", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, ErrNotFound
-	}
-	return findByName(*resp.JSON200, name, func(i *console.DataDockCatalogInfo) string { return i.Name })
+	return findByName(out, name, func(i *hyperfluid.DataDockCatalogInfo) string { return i.Name })
 }
 
 func (c *Client) DeleteDataDockCatalog(ctx context.Context, dockID, name string) error {
@@ -163,12 +122,6 @@ func (c *Client) DeleteDataDockCatalog(ctx context.Context, dockID, name string)
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.DeleteDataDockCatalogWithResponse(ctx, dock, name)
-	if err != nil {
-		return err
-	}
-	if resp.StatusCode() == http.StatusNotFound {
-		return nil
-	}
-	return statusErr("delete sql engine catalog", resp.StatusCode(), resp.Body)
+	err = c.api.SuperCatalogHandlers().DeleteDataDockCatalog(ctx, dock, name)
+	return ignoreNotFound(apiErr("delete sql engine catalog", err))
 }

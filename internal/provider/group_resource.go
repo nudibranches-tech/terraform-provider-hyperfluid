@@ -19,8 +19,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 // group_resource.go — an organization group with its members, roles and
@@ -110,7 +110,7 @@ func (r *groupResource) Create(ctx context.Context, req resource.CreateRequest, 
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	g, err := r.p.API.CreateGroup(ctx, r.p.OrgID, console.CreateGroupRequestBody{
+	g, err := r.p.API.CreateGroup(ctx, r.p.OrgID, hyperfluid.CreateGroupRequestBody{
 		Name:        plan.Name.ValueString(),
 		Description: stringPtr(plan.Description),
 	})
@@ -156,7 +156,7 @@ func (r *groupResource) Update(ctx context.Context, req resource.UpdateRequest, 
 	if !plan.Name.Equal(state.Name) || !plan.Description.Equal(state.Description) {
 		// The update replaces both fields, so a description removed from the
 		// configuration is cleared by sending none.
-		g, err := r.p.API.UpdateGroup(ctx, r.p.OrgID, state.ID.ValueString(), console.UpdateGroupRequestBody{
+		g, err := r.p.API.UpdateGroup(ctx, r.p.OrgID, state.ID.ValueString(), hyperfluid.UpdateGroupRequestBody{
 			Name:        plan.Name.ValueString(),
 			Description: stringPtr(plan.Description),
 		})
@@ -174,8 +174,8 @@ func (r *groupResource) Update(ctx context.Context, req resource.UpdateRequest, 
 	}
 }
 
-func groupBase(g *console.Group) groupModel {
-	return groupModel{ID: types.StringValue(g.Id.String()), Name: types.StringValue(g.Name), Description: optString(g.Description)}
+func groupBase(g *hyperfluid.Group) groupModel {
+	return groupModel{ID: types.StringValue(g.ID.String()), Name: types.StringValue(g.Name), Description: optString(g.Description)}
 }
 
 // write applies the managed lists of plan to the group base names, then
@@ -210,7 +210,7 @@ func (r *groupResource) write(ctx context.Context, base, plan groupModel, manage
 	diags.Append(d...)
 	ms := make([]member, 0, len(members))
 	for _, gm := range members {
-		ms = append(ms, member{Type: gm.PrincipalType, ID: gm.PrincipalId.String()})
+		ms = append(ms, member{Type: gm.PrincipalType, ID: gm.PrincipalID.String()})
 	}
 	m.Members, d = membersToSet(ms)
 	diags.Append(d...)
@@ -229,7 +229,7 @@ func (r *groupResource) syncMembers(ctx context.Context, groupID string, desired
 	}
 	have := map[member]bool{}
 	for _, gm := range current {
-		have[member{Type: gm.PrincipalType, ID: gm.PrincipalId.String()}] = true
+		have[member{Type: gm.PrincipalType, ID: gm.PrincipalID.String()}] = true
 	}
 	for _, m := range desired {
 		if !have[m] {

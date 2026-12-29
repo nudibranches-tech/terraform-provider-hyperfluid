@@ -15,7 +15,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // fakeExtensions is the console's extensions view of the one fake database:
@@ -23,7 +23,7 @@ import (
 // declaration at once unless the name is listed in failing.
 type fakeExtensions struct {
 	mu       sync.Mutex
-	declared []console.ExtensionRequestItem
+	declared []hyperfluid.ExtensionRequestItem
 	failing  map[string]string
 	refused  map[string]string // the console answers 400 for a list naming one
 	missing  bool              // the console predates the endpoint: 404
@@ -58,7 +58,7 @@ func fakeExtensionsOn(f *fakeAPI) {
 		return 200, x.view()
 	})
 	f.on("PUT", `/managed-postgresqls/[^/]+/extensions`, func(_ string, raw []byte) (int, any) {
-		body := decodeInto[console.SetManagedPostgresqlExtensionsRequestBody](f.t, raw)
+		body := decodeInto[hyperfluid.SetManagedPostgresqlExtensionsRequestBody](f.t, raw)
 		x.mu.Lock()
 		defer x.mu.Unlock()
 		for _, e := range body.Extensions {
@@ -71,31 +71,31 @@ func fakeExtensionsOn(f *fakeAPI) {
 	})
 }
 
-func (x *fakeExtensions) declare(items ...console.ExtensionRequestItem) {
+func (x *fakeExtensions) declare(items ...hyperfluid.ExtensionRequestItem) {
 	x.mu.Lock()
 	defer x.mu.Unlock()
 	x.declared = items
 }
 
-func (x *fakeExtensions) view() console.ManagedPostgresqlExtensionsResponse {
-	out := console.ManagedPostgresqlExtensionsResponse{Engine: "postgresql", Extensions: []console.ExtensionCatalogItem{}, Uncatalogued: []console.ExtensionStatus{}}
+func (x *fakeExtensions) view() hyperfluid.ManagedPostgresqlExtensionsResponse {
+	out := hyperfluid.ManagedPostgresqlExtensionsResponse{Engine: "postgresql", Extensions: []hyperfluid.ExtensionCatalogItem{}, Uncatalogued: []hyperfluid.ExtensionStatus{}}
 	for _, name := range fakeExtensionCatalog {
-		item := console.ExtensionCatalogItem{Name: name, Category: "utilities", Available: true, DependsOn: []string{}}
+		item := hyperfluid.ExtensionCatalogItem{Name: name, Category: "utilities", Available: true, DependsOn: []string{}}
 		for _, d := range x.declared {
 			if d.Name != name {
 				continue
 			}
-			ensure := console.ExtensionEnsurePresent
+			ensure := hyperfluid.ExtensionEnsurePresent
 			if d.Ensure != nil {
 				ensure = *d.Ensure
 			}
-			item.Declared = &console.DeclaredExtension{Ensure: ensure, Version: d.Version}
-			status := console.ExtensionStatus{Name: name, Phase: console.ExtensionPhaseInstalled}
+			item.Declared = &hyperfluid.DeclaredExtension{Ensure: ensure, Version: d.Version}
+			status := hyperfluid.ExtensionStatus{Name: name, Phase: hyperfluid.ExtensionPhaseInstalled}
 			switch msg, failing := x.failing[name]; {
 			case failing:
-				status.Phase, status.Message = console.ExtensionPhaseFailed, &msg
-			case ensure == console.ExtensionEnsureAbsent:
-				status.Phase = console.ExtensionPhaseAbsent
+				status.Phase, status.Message = hyperfluid.ExtensionPhaseFailed, &msg
+			case ensure == hyperfluid.ExtensionEnsureAbsent:
+				status.Phase = hyperfluid.ExtensionPhaseAbsent
 			default:
 				v := "1.0"
 				if d.Version != nil {
@@ -139,7 +139,7 @@ func extVersion(name, version string) extensionModel {
 func requestNames(t *testing.T, body map[string]any) []string {
 	t.Helper()
 	raw, _ := json.Marshal(body["extensions"])
-	var items []console.ExtensionRequestItem
+	var items []hyperfluid.ExtensionRequestItem
 	if err := json.Unmarshal(raw, &items); err != nil {
 		t.Fatalf("extensions in %v: %v", body, err)
 	}
@@ -188,7 +188,7 @@ func TestManagedPostgresqlWithoutExtensions(t *testing.T) {
 	}
 
 	// Declared elsewhere (the console): still not managed here.
-	extensionsOf(f).declare(console.ExtensionRequestItem{Name: "citext"})
+	extensionsOf(f).declare(hyperfluid.ExtensionRequestItem{Name: "citext"})
 	read, _, d := l.read(got)
 	mustSucceed(t, d)
 	if !read.Extensions.IsNull() {
@@ -207,7 +207,7 @@ func TestManagedPostgresqlCreateWithExtensionNames(t *testing.T) {
 	plan.Extensions = extensionSet(t, ext("postgres_fdw"), ext("citext"))
 
 	// The fake's create declares nothing itself: stand in for the console.
-	extensionsOf(f).declare(console.ExtensionRequestItem{Name: "citext"}, console.ExtensionRequestItem{Name: "postgres_fdw"})
+	extensionsOf(f).declare(hyperfluid.ExtensionRequestItem{Name: "citext"}, hyperfluid.ExtensionRequestItem{Name: "postgres_fdw"})
 	created, d := l.create(plan)
 	mustSucceed(t, d)
 	body := f.calls("POST", `/crd`)[0].body
@@ -358,12 +358,12 @@ func TestManagedPostgresqlExtensionDrift(t *testing.T) {
 	l := newLifecycle[managedPostgresqlModel](t, r)
 	plan := databasePlan(f)
 	plan.Extensions = extensionSet(t, ext("citext"))
-	extensionsOf(f).declare(console.ExtensionRequestItem{Name: "citext"})
+	extensionsOf(f).declare(hyperfluid.ExtensionRequestItem{Name: "citext"})
 	created, d := l.create(plan)
 	mustSucceed(t, d)
 
 	v := "1.6"
-	extensionsOf(f).declare(console.ExtensionRequestItem{Name: "citext", Version: &v}, console.ExtensionRequestItem{Name: "postgis"})
+	extensionsOf(f).declare(hyperfluid.ExtensionRequestItem{Name: "citext", Version: &v}, hyperfluid.ExtensionRequestItem{Name: "postgis"})
 	read, _, d := l.read(created)
 	mustSucceed(t, d)
 	want := extensionSet(t, extVersion("citext", "1.6"), ext("postgis"))

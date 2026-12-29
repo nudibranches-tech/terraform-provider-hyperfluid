@@ -5,9 +5,8 @@ package client
 
 import (
 	"context"
-	"fmt"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // ── Bifrost (data source) ─────────────────────────────────────────────────
@@ -17,31 +16,19 @@ import (
 // source reads them without any lookup key.
 
 // GetBifrostInfo returns Bifrost's connection endpoints (REST / pgwire / GraphQL).
-func (c *Client) GetBifrostInfo(ctx context.Context) (*console.BifrostInfoResponse, error) {
-	resp, err := c.api.GetBifrostInfoWithResponse(ctx)
+func (c *Client) GetBifrostInfo(ctx context.Context) (*hyperfluid.BifrostInfoResponse, error) {
+	out, err := c.api.Bifrost().RetrieveInfo(ctx)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("get bifrost info", err)
 	}
-	if err := statusErr("get bifrost info", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: get bifrost info: empty response")
-	}
-	return resp.JSON200, nil
+	return out, nil
 }
 
 // GetBifrostFeatures returns Bifrost's current feature configuration.
-func (c *Client) GetBifrostFeatures(ctx context.Context) (*console.BifrostFeatureStatusResponse, error) {
-	resp, err := c.api.GetBifrostFeaturesWithResponse(ctx)
+func (c *Client) GetBifrostFeatures(ctx context.Context) (*hyperfluid.BifrostFeatureStatusResponse, error) {
+	out, err := c.api.Bifrost().ListFeatures(ctx)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("get bifrost features", err)
 	}
-	if err := statusErr("get bifrost features", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: get bifrost features: empty response")
-	}
-	return resp.JSON200, nil
+	return out, nil
 }

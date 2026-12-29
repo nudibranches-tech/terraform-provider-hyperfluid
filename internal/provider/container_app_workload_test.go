@@ -16,7 +16,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 func strList(values ...string) types.List {
@@ -174,10 +174,10 @@ func TestContainerAppUpdateKeepsAnUnmanagedList(t *testing.T) {
 	noErrors(t, d)
 
 	cmd := []string{"/bin/sh", "-c"}
-	h.f.spec.InitContainers = &[]console.InitContainerResponse{{
+	h.f.spec.InitContainers = []hyperfluid.InitContainerResponse{{
 		Name: "bootstrap-oidc", Command: cmd, Args: []string{"echo bootstrap"}, InheritEnv: true, MountPersistence: true,
 	}}
-	h.f.spec.SecretRefs = []console.SecretRefSpecResponse{{EnvVarName: "OIDC_SECRET", SecretName: "production/oidc"}}
+	h.f.spec.SecretRefs = []hyperfluid.SecretRefSpecResponse{{EnvVarName: "OIDC_SECRET", SecretName: "production/oidc"}}
 	refreshed, err := h.r.readState(t.Context(), created.ID.ValueString(), importedApp())
 	if err != nil {
 		t.Fatalf("readState: %v", err)

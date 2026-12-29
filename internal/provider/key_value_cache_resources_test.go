@@ -11,7 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // fakeCaches serves one ready cache, created by the first POST, whose spec
@@ -20,26 +20,26 @@ import (
 func fakeCaches(t *testing.T) (*fakeAPI, *keyValueCacheResource) {
 	f, pd := newFakeAPI(t)
 	host, port := "sessions.ns.svc", int32(6379)
-	var c console.HfKeyValueCacheResponse
-	var spec console.HfKeyValueCacheCrdSpecResponse
+	var c hyperfluid.HfKeyValueCacheResponse
+	var spec hyperfluid.HfKeyValueCacheCrdSpecResponse
 	f.on("POST", `/hf-key-value-caches/crd`, func(_ string, raw []byte) (int, any) {
-		req := decodeInto[console.CreateHfKeyValueCacheCrdRequestBody](t, raw)
-		c = console.HfKeyValueCacheResponse{
-			Id: uuid.New(), HarborId: f.env, OrganizationId: f.org, Name: req.Name, Slug: req.Name, Image: "valkey:8",
+		req := decodeInto[hyperfluid.CreateHfKeyValueCacheCrdRequestBody](t, raw)
+		c = hyperfluid.HfKeyValueCacheResponse{
+			ID: uuid.New(), HarborID: f.env, OrganizationID: f.org, Name: req.Name, Slug: req.Name, Image: "valkey:8",
 			Host: &host, Port: &port, Tags: []string{}, CreatedAt: time.Now(), UpdatedAt: time.Now(),
 		}
-		spec = console.HfKeyValueCacheCrdSpecResponse{Image: "valkey:8", Resources: req.Resources, PortForward: req.PortForward}
+		spec = hyperfluid.HfKeyValueCacheCrdSpecResponse{Image: "valkey:8", Resources: req.Resources, PortForward: req.PortForward}
 		return 201, c
 	})
 	f.on("GET", `/hf-key-value-caches/[^/]+/crd`, func(string, []byte) (int, any) { return 200, spec })
 	f.on("GET", `/hf-key-value-caches/[^/]+`, func(string, []byte) (int, any) { return 200, c })
 	f.on("PATCH", `/hf-key-value-caches/[^/]+/crd`, func(_ string, raw []byte) (int, any) {
-		req := decodeInto[console.PatchHfKeyValueCacheCrdRequestBody](t, raw)
+		req := decodeInto[hyperfluid.PatchHfKeyValueCacheCrdRequestBody](t, raw)
 		if req.Resources != nil {
-			spec.Resources = req.Resources
+			spec.Resources = nullablePtr(req.Resources)
 		}
 		if req.PortForward != nil {
-			spec.PortForward = req.PortForward
+			spec.PortForward = nullablePtr(req.PortForward)
 		}
 		return 200, nil
 	})

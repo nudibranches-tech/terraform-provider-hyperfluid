@@ -21,7 +21,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // fakeOpenDataPipelines serves the connector catalogue, the ingestion endpoint
@@ -32,24 +32,21 @@ import (
 // and the pipelines the fake serves.
 type openDataFake struct {
 	lastCreate []byte
-	pipelines  map[string]*console.PipelineDetailResponse
+	pipelines  map[string]*hyperfluid.PipelineDetailResponse
 }
 
 // connectorIngestGroup is the detail group the console renders for a
 // ConnectorIngest step: its labels are what import recovers from.
-func connectorIngestGroup(t *testing.T, slug, params string, container uuid.UUID, catalog, schema, table string) console.PipelineDetailGroup {
+func connectorIngestGroup(t *testing.T, slug, params string, container uuid.UUID, catalog, schema, table string) hyperfluid.PipelineDetailGroup {
 	t.Helper()
-	var ref console.PipelineFieldReference
-	if err := ref.FromPipelineFieldReference2(console.PipelineFieldReference2{
-		Kind: console.PipelineFieldReference2KindTable, DataContainerId: container, Schema: schema, Table: table,
-	}); err != nil {
-		t.Fatal(err)
-	}
+	ref := hyperfluid.NewPipelineFieldReferenceTable(hyperfluid.PipelineFieldReferenceTableVariant{
+		DataContainerID: container, Schema: schema, Table: table,
+	})
 	stepType := "hyperfluid.builtins.connector_ingest"
 	desc := "Ingest " + slug + " into Iceberg via opendata connector"
-	return console.PipelineDetailGroup{
+	return hyperfluid.PipelineDetailGroup{
 		Title: "ConnectorIngest", StepType: &stepType, Description: &desc,
-		Fields: []console.PipelineDetailField{
+		Fields: []hyperfluid.PipelineDetailField{
 			{Label: "Destination table", Value: catalog + "." + schema + "." + table, Copyable: true, Reference: &ref},
 			{Label: "Connector slug", Value: slug, Copyable: true},
 			{Label: "Params json", Value: params, Copyable: true},
@@ -59,20 +56,20 @@ func connectorIngestGroup(t *testing.T, slug, params string, container uuid.UUID
 
 func fakeOpenDataPipelines(t *testing.T) (*fakeAPI, *openDataPipelineResource, *openDataFake) {
 	f, pd := newFakeAPI(t)
-	fk := &openDataFake{pipelines: map[string]*console.PipelineDetailResponse{}}
+	fk := &openDataFake{pipelines: map[string]*hyperfluid.PipelineDetailResponse{}}
 	pipelines := fk.pipelines
 	f.on("GET", `/api/v1/organizations/[^/]+`, func(string, []byte) (int, any) {
-		return 200, console.Org{Id: f.org, Name: "Acme", Slug: "acme"}
+		return 200, hyperfluid.Org{ID: f.org, Name: "Acme", Slug: "acme"}
 	})
 	f.on("GET", `/api/v1/opendata/connectors`, func(string, []byte) (int, any) {
-		return 200, console.ListConnectorsResponse{Connectors: []console.ConnectorDescriptorResponse{
-			{Slug: "world_bank", ParamsSchema: map[string]any{"type": "object"}},
-			{Slug: "cat_opidor", ParamsSchema: map[string]any{"type": "object"}},
+		return 200, hyperfluid.ListConnectorsResponse{Connectors: []hyperfluid.ConnectorDescriptorResponse{
+			{Slug: "world_bank", ParamsSchema: map[string]json.RawMessage{"type": json.RawMessage(`"object"`)}},
+			{Slug: "cat_opidor", ParamsSchema: map[string]json.RawMessage{"type": json.RawMessage(`"object"`)}},
 		}}
 	})
 	f.on("POST", `/api/v1/opendata/ingestions`, func(_ string, raw []byte) (int, any) {
 		fk.lastCreate = append([]byte(nil), raw...)
-		body := decodeInto[console.CreateConnectorIngestRequest](t, raw)
+		body := decodeInto[hyperfluid.CreateConnectorIngestRequest](t, raw)
 		// The console stores params as serde_json writes them: compact, keys sorted.
 		var wire struct {
 			Params json.RawMessage `json:"params"`
@@ -87,15 +84,15 @@ func fakeOpenDataPipelines(t *testing.T) (*fakeAPI, *openDataPipelineResource, *
 		if body.Pipeline.Schedule != nil {
 			schedule = *body.Pipeline.Schedule
 		}
-		p := &console.PipelineDetailResponse{
-			Id: uuid.New(), Name: strings.ToLower(body.Pipeline.Name), HarborId: body.Pipeline.HarborId,
+		p := &hyperfluid.PipelineDetailResponse{
+			ID: uuid.New(), Name: strings.ToLower(body.Pipeline.Name), HarborID: body.Pipeline.HarborID,
 			Schedule: schedule, Suspended: body.Pipeline.Enabled != nil && !*body.Pipeline.Enabled,
-			Type: "OpenData", CreatedAt: time.Now(), Groups: []console.PipelineDetailGroup{
-				connectorIngestGroup(t, body.ConnectorSlug, string(paramsJSON), body.DataContainerId, "rag", body.SchemaName, body.TableName),
+			Type: "OpenData", CreatedAt: time.Now(), Groups: []hyperfluid.PipelineDetailGroup{
+				connectorIngestGroup(t, body.ConnectorSlug, string(paramsJSON), body.DataContainerID, "rag", body.SchemaName, body.TableName),
 			},
 		}
-		pipelines[p.Id.String()] = p
-		return 201, console.PipelineResponseData{Id: p.Id, Name: p.Name, HarborId: p.HarborId, OrgId: f.org}
+		pipelines[p.ID.String()] = p
+		return 201, hyperfluid.PipelineResponseData{ID: p.ID, Name: p.Name, HarborID: p.HarborID, OrgID: f.org}
 	})
 	f.on("GET", `/pipelines/[^/]+`, func(p string, _ []byte) (int, any) {
 		if x, ok := pipelines[p[strings.LastIndex(p, "/")+1:]]; ok {
@@ -104,7 +101,7 @@ func fakeOpenDataPipelines(t *testing.T) (*fakeAPI, *openDataPipelineResource, *
 		return 404, map[string]string{"message": "not found"}
 	})
 	f.on("PATCH", `/pipelines/[^/]+`, func(p string, raw []byte) (int, any) {
-		req := decodeInto[console.UpdatePipelineRequest](t, raw)
+		req := decodeInto[hyperfluid.UpdatePipelineRequest](t, raw)
 		pipelines[p[strings.LastIndex(p, "/")+1:]].Suspended = req.Suspend
 		return 200, nil
 	})
@@ -337,16 +334,16 @@ func TestOpenDataPipelineImportPlans(t *testing.T) {
 func TestOpenDataPipelineImportRefusesOtherPipelines(t *testing.T) {
 	f, r, fk := fakeOpenDataPipelines(t)
 	d := newDriver(t, r.p, "hyperfluid_open_data_pipeline")
-	markitdown := &console.PipelineDetailResponse{Id: uuid.New(), Name: "invoices", HarborId: f.env,
-		Schedule: "*/10 * * * *", Type: "Markitdown", CreatedAt: time.Now(), Groups: []console.PipelineDetailGroup{}}
-	dataset := &console.PipelineDetailResponse{Id: uuid.New(), Name: "rnic", HarborId: f.env,
+	markitdown := &hyperfluid.PipelineDetailResponse{ID: uuid.New(), Name: "invoices", HarborID: f.env,
+		Schedule: "*/10 * * * *", Type: "Markitdown", CreatedAt: time.Now(), Groups: []hyperfluid.PipelineDetailGroup{}}
+	dataset := &hyperfluid.PipelineDetailResponse{ID: uuid.New(), Name: "rnic", HarborID: f.env,
 		Schedule: "one_off", Type: "OpenData", CreatedAt: time.Now(),
-		Groups: []console.PipelineDetailGroup{{Title: "OpenDataIngest", Fields: []console.PipelineDetailField{}}}}
-	fk.pipelines[markitdown.Id.String()] = markitdown
-	fk.pipelines[dataset.Id.String()] = dataset
+		Groups: []hyperfluid.PipelineDetailGroup{{Title: "OpenDataIngest", Fields: []hyperfluid.PipelineDetailField{}}}}
+	fk.pipelines[markitdown.ID.String()] = markitdown
+	fk.pipelines[dataset.ID.String()] = dataset
 
-	wantErr(t, d.importErr(markitdown.Id.String()), "is a Markitdown pipeline, not an open data connector pipeline")
-	wantErr(t, d.importErr(dataset.Id.String()), "without a connector ingest step")
+	wantErr(t, d.importErr(markitdown.ID.String()), "is a Markitdown pipeline, not an open data connector pipeline")
+	wantErr(t, d.importErr(dataset.ID.String()), "without a connector ingest step")
 }
 
 func TestOpenDataPipelineValidation(t *testing.T) {

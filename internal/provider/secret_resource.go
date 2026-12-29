@@ -18,8 +18,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 // secret_resource.go — managed secret. `value` is a write-only argument: it is
@@ -164,14 +164,14 @@ func (r *secretResource) Create(ctx context.Context, req resource.CreateRequest,
 		return
 	}
 
-	body := console.CreateSecretRequestBody{
+	body := hyperfluid.CreateSecretRequestBody{
 		Name:        plan.Name.ValueString(),
-		SecretType:  console.SecretType(plan.SecretType.ValueString()),
+		SecretType:  hyperfluid.SecretType(plan.SecretType.ValueString()),
 		Value:       val,
 		Description: stringPtr(plan.Description),
 	}
 	if tags != nil {
-		body.Tags = &tags
+		body.Tags = tags
 	}
 
 	created, err := r.p.API.CreateSecret(ctx, r.p.OrgID, body)
@@ -221,11 +221,11 @@ func (r *secretResource) Update(ctx context.Context, req resource.UpdateRequest,
 		return
 	}
 
-	body := console.UpdateSecretRequestBody{
+	body := hyperfluid.UpdateSecretRequestBody{
 		Description: stringPtr(plan.Description),
 	}
 	if tags != nil {
-		body.Tags = &tags
+		body.Tags = tags
 	}
 
 	// Rotate the value only when value_wo_version changed.
@@ -288,10 +288,10 @@ func (r *secretResource) ImportState(ctx context.Context, req resource.ImportSta
 
 // toModel maps metadata into state. value is always null (write-only); the
 // caller sets value_wo_version (the API does not echo it).
-func (r *secretResource) toModel(ctx context.Context, meta *console.SecretMetadataResponse) (secretModel, diag.Diagnostics) {
+func (r *secretResource) toModel(ctx context.Context, meta *hyperfluid.SecretMetadataResponse) (secretModel, diag.Diagnostics) {
 	tags, d := stringSliceToList(ctx, meta.Tags)
 	return secretModel{
-		ID:          types.StringValue(meta.Id.String()),
+		ID:          types.StringValue(meta.ID.String()),
 		Name:        types.StringValue(meta.Name),
 		SecretType:  types.StringValue(string(meta.SecretType)),
 		Value:       types.StringNull(),

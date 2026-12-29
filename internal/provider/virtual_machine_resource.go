@@ -23,8 +23,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 var (
@@ -229,11 +229,11 @@ func (r *virtualMachineResource) Create(ctx context.Context, req resource.Create
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	body := console.CreateVirtualMachineCrdRequestBody{
+	body := hyperfluid.CreateVirtualMachineCrdRequestBody{
 		Name:               plan.Name.ValueString(),
 		Description:        stringPtr(plan.Description),
-		Tags:               strListPtr(ctx, plan.Tags, &resp.Diagnostics),
-		Cpu:                plan.CPU.ValueString(),
+		Tags:               listValue(strListPtr(ctx, plan.Tags, &resp.Diagnostics)),
+		CPU:                plan.CPU.ValueString(),
 		Memory:             plan.Memory.ValueString(),
 		Disk:               plan.Disk.ValueString(),
 		ImageSourceRef:     plan.ImageSourceRef.ValueString(),
@@ -255,7 +255,7 @@ func (r *virtualMachineResource) Create(ctx context.Context, req resource.Create
 		addGatedError(&resp.Diagnostics, "Failed to create virtual machine", featureVMs, err)
 		return
 	}
-	id := created.Id.String()
+	id := created.ID.String()
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), id)...)
 	vm, err := r.waitReady(ctx, id, created.Running)
 	if err != nil {
@@ -363,16 +363,16 @@ func (r *virtualMachineResource) deniedBecauseGone(ctx context.Context, prior vi
 	if errors.Is(findErr, client.ErrNotFound) {
 		return true
 	}
-	return findErr == nil && vm.Id.String() != prior.ID.ValueString()
+	return findErr == nil && vm.ID.String() != prior.ID.ValueString()
 }
 
 // waitReady waits for `Running`, or `Stopped` when the machine is meant to be off.
-func (r *virtualMachineResource) waitReady(ctx context.Context, id string, running bool) (*console.VirtualMachineResponse, error) {
+func (r *virtualMachineResource) waitReady(ctx context.Context, id string, running bool) (*hyperfluid.VirtualMachineResponse, error) {
 	want := "Stopped"
 	if running {
 		want = "Running"
 	}
-	return waitForReadyEvery(ctx, virtualMachineWaitTimeout, orDefaultInterval(r.interval), func() (*console.VirtualMachineResponse, bool, error) {
+	return waitForReadyEvery(ctx, virtualMachineWaitTimeout, orDefaultInterval(r.interval), func() (*hyperfluid.VirtualMachineResponse, bool, error) {
 		vm, err := r.p.API.GetVirtualMachine(ctx, r.p.OrgID, id)
 		if err != nil {
 			return nil, false, err
@@ -397,9 +397,9 @@ func (r *virtualMachineResource) waitReady(ctx context.Context, id string, runni
 // modelFrom is virtualMachineFrom with what needs the API or the prior value:
 // `volume_backup`, whose backup target is reported by slug and looked up, and
 // the root disk's volume backend.
-func (r *virtualMachineResource) modelFrom(ctx context.Context, vm *console.VirtualMachineResponse, keep virtualMachineKeep) (virtualMachineModel, diag.Diagnostics) {
+func (r *virtualMachineResource) modelFrom(ctx context.Context, vm *hyperfluid.VirtualMachineResponse, keep virtualMachineKeep) (virtualMachineModel, diag.Diagnostics) {
 	m, diags := virtualMachineFrom(ctx, vm)
-	backup, err := volumeBackupObject(ctx, r.p.API, r.p.OrgID, vm.HarborId.String(),
+	backup, err := volumeBackupObject(ctx, r.p.API, r.p.OrgID, vm.HarborID.String(),
 		vm.VolumeBackupEnabled, vm.VolumeBackupTarget, keep.VolumeBackup)
 	if err != nil {
 		diags.AddError("Failed to read the virtual machine's volume backup", err.Error())
@@ -419,29 +419,29 @@ func (m *virtualMachineModel) settle(plan virtualMachineModel) {
 	}
 }
 
-func virtualMachineFrom(ctx context.Context, vm *console.VirtualMachineResponse) (virtualMachineModel, diag.Diagnostics) {
+func virtualMachineFrom(ctx context.Context, vm *hyperfluid.VirtualMachineResponse) (virtualMachineModel, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	installMedia := types.StringNull()
 	if vm.InstallMedia != nil {
 		installMedia = types.StringValue(string(*vm.InstallMedia))
 	}
 	return virtualMachineModel{
-		ID:                  types.StringValue(vm.Id.String()),
-		Env:                 types.StringValue(vm.HarborId.String()),
+		ID:                  types.StringValue(vm.ID.String()),
+		Env:                 types.StringValue(vm.HarborID.String()),
 		Name:                types.StringValue(vm.Name),
 		Description:         optNonEmpty(vm.Description),
 		Tags:                nullIfEmptyList(ctx, vm.Tags, &diags),
-		CPU:                 types.StringValue(vm.Cpu),
+		CPU:                 types.StringValue(vm.CPU),
 		Memory:              types.StringValue(vm.Memory),
 		Disk:                types.StringValue(vm.Disk),
 		ImageSourceRef:      types.StringValue(vm.ImageSourceRef),
 		ImageKey:            types.StringValue(vm.ImageKey),
 		UserDataSecretName:  optNonEmpty(vm.UserDataSecretName),
 		Running:             types.BoolValue(vm.Running),
-		InstallMediaRemoved: types.BoolValue(vm.InstallMedia != nil && *vm.InstallMedia == console.InstallMediaRemoved),
+		InstallMediaRemoved: types.BoolValue(vm.InstallMedia != nil && *vm.InstallMedia == hyperfluid.InstallMediaRemoved),
 		Slug:                types.StringValue(vm.Slug),
 		Phase:               optString(vm.Phase),
-		IPAddress:           optNonEmpty(vm.IpAddress),
+		IPAddress:           optNonEmpty(vm.IPAddress),
 		InstallMedia:        installMedia,
 
 		RootDiskVolumeBackend: types.StringNull(),
@@ -453,29 +453,29 @@ func virtualMachineFrom(ctx context.Context, vm *console.VirtualMachineResponse)
 
 // virtualMachinePatch sends what changed. A removed description or tag list is
 // cleared; a removed `running` keeps the current state.
-func virtualMachinePatch(ctx context.Context, plan, state virtualMachineModel) (console.PatchVirtualMachineCrdRequestBody, diag.Diagnostics) {
+func virtualMachinePatch(ctx context.Context, plan, state virtualMachineModel) (hyperfluid.PatchVirtualMachineCrdRequestBody, diag.Diagnostics) {
 	var (
 		diags diag.Diagnostics
-		body  console.PatchVirtualMachineCrdRequestBody
+		body  hyperfluid.PatchVirtualMachineCrdRequestBody
 	)
 	changed := func(p, s attr.Value) bool { return !p.IsUnknown() && !p.Equal(s) }
 	empty := ""
 	if changed(plan.Description, state.Description) {
-		body.Description = orElse(stringPtr(plan.Description), &empty)
+		body.Description = nullable(orElse(stringPtr(plan.Description), &empty))
 	}
 	if changed(plan.Tags, state.Tags) {
-		body.Tags = orElse(strListPtr(ctx, plan.Tags, &diags), &[]string{})
+		body.Tags = nullable(orElse(strListPtr(ctx, plan.Tags, &diags), &[]string{}))
 	}
 	if changed(plan.Running, state.Running) && !plan.Running.IsNull() {
-		body.Running = boolPtr(plan.Running)
+		body.Running = nullable(boolPtr(plan.Running))
 	}
 	if plan.InstallMediaRemoved.ValueBool() && !state.InstallMediaRemoved.ValueBool() {
 		remove := true
-		body.RemoveInstallMedia = &remove
+		body.RemoveInstallMedia = hyperfluid.NewNullable(remove)
 	}
-	body.PortForward = portForwardChange(plan.PortForward, state.PortForward)
+	body.PortForward = nullable(portForwardChange(plan.PortForward, state.PortForward))
 	volumeBackup, d := volumeBackupChange(ctx, plan.VolumeBackup, state.VolumeBackup)
 	diags.Append(d...)
-	body.VolumeBackup = volumeBackup
+	body.VolumeBackup = nullable(volumeBackup)
 	return body, diags
 }

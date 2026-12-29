@@ -92,7 +92,7 @@ func (d *storageZoneDataSource) Read(ctx context.Context, req datasource.ReadReq
 	}
 
 	cfg.Name = types.StringValue(z.Name)
-	cfg.Primary = types.BoolValue(z.Primary)
+	cfg.Primary = types.BoolValue(z.AlwaysEnabled)
 	cfg.Enabled = types.BoolValue(z.Enabled)
 	cfg.Ready = types.BoolValue(z.Ready)
 	cfg.Description = types.StringPointerValue(z.Description)

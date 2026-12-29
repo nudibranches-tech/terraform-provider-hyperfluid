@@ -12,16 +12,16 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // fakePipelines serves the pipelines created through it. An omitted schedule
 // reads back as the kind's default cadence.
 func fakePipelines(t *testing.T) (*fakeAPI, *pipelineResource) {
 	f, pd := newFakeAPI(t)
-	pipelines := map[string]*console.PipelineDetailResponse{}
+	pipelines := map[string]*hyperfluid.PipelineDetailResponse{}
 	f.on("GET", `/api/v1/organizations/[^/]+`, func(string, []byte) (int, any) {
-		return 200, console.Org{Id: f.org, Name: "Acme", Slug: "acme"}
+		return 200, hyperfluid.Org{ID: f.org, Name: "Acme", Slug: "acme"}
 	})
 	f.on("POST", `/api/v2/pipelines`, func(_ string, raw []byte) (int, any) {
 		body := decodeInto[map[string]any](t, raw)
@@ -33,12 +33,12 @@ func fakePipelines(t *testing.T) (*fakeAPI, *pipelineResource) {
 		enabled, ok := meta["enabled"].(bool)
 		name, _ := meta["name"].(string)
 		harbor, _ := meta["harbor_id"].(string)
-		p := &console.PipelineDetailResponse{
-			Id: uuid.New(), Name: name, HarborId: uuid.MustParse(harbor),
-			Schedule: schedule, Suspended: ok && !enabled, Type: "markitdown", CreatedAt: time.Now(), Groups: []console.PipelineDetailGroup{},
+		p := &hyperfluid.PipelineDetailResponse{
+			ID: uuid.New(), Name: name, HarborID: uuid.MustParse(harbor),
+			Schedule: schedule, Suspended: ok && !enabled, Type: "markitdown", CreatedAt: time.Now(), Groups: []hyperfluid.PipelineDetailGroup{},
 		}
-		pipelines[p.Id.String()] = p
-		return 201, console.PipelineResponseData{Id: p.Id, Name: p.Name, HarborId: p.HarborId, OrgId: f.org}
+		pipelines[p.ID.String()] = p
+		return 201, hyperfluid.PipelineResponseData{ID: p.ID, Name: p.Name, HarborID: p.HarborID, OrgID: f.org}
 	})
 	f.on("GET", `/pipelines/[^/]+`, func(p string, _ []byte) (int, any) {
 		if x, ok := pipelines[p[strings.LastIndex(p, "/")+1:]]; ok {
@@ -47,7 +47,7 @@ func fakePipelines(t *testing.T) (*fakeAPI, *pipelineResource) {
 		return 404, map[string]string{"message": "not found"}
 	})
 	f.on("PATCH", `/pipelines/[^/]+`, func(p string, raw []byte) (int, any) {
-		req := decodeInto[console.UpdatePipelineRequest](t, raw)
+		req := decodeInto[hyperfluid.UpdatePipelineRequest](t, raw)
 		pipelines[p[strings.LastIndex(p, "/")+1:]].Suspended = req.Suspend
 		return 200, nil
 	})
@@ -160,6 +160,8 @@ func TestPipelineSpecValidation(t *testing.T) {
 		`["a"]`:                               false,
 		`{"type":"trino"}`:                    false,
 		`{"pipeline":{"name":"x"}}`:           false,
+		`{"pipeline.name":"x"}`:               false,
+		`{"source":{"a.b":1}}`:                true,
 		`{"source":{"type":"harbor_bucket"}}`: true,
 	} {
 		if d := validateString(t, s, cfg, p, types.StringValue(spec)); d.HasError() == ok {

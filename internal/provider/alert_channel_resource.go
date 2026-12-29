@@ -25,8 +25,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 // alert_channel_resource.go — a notification channel alerts are delivered
@@ -52,14 +52,14 @@ var (
 )
 
 var alertChannelKinds = []string{
-	string(console.ChannelKindEmail), string(console.ChannelKindSlackWebhook), string(console.ChannelKindDiscordWebhook),
-	string(console.ChannelKindTeamsWebhook), string(console.ChannelKindMatrix),
+	string(hyperfluid.ChannelKindEmail), string(hyperfluid.ChannelKindSlackWebhook), string(hyperfluid.ChannelKindDiscordWebhook),
+	string(hyperfluid.ChannelKindTeamsWebhook), string(hyperfluid.ChannelKindMatrix),
 }
 
 // isWebhookChannelKind reports the kinds delivered to a write-only `url`.
-func isWebhookChannelKind(kind console.ChannelKind) bool {
+func isWebhookChannelKind(kind hyperfluid.ChannelKind) bool {
 	switch kind {
-	case console.ChannelKindSlackWebhook, console.ChannelKindDiscordWebhook, console.ChannelKindTeamsWebhook:
+	case hyperfluid.ChannelKindSlackWebhook, hyperfluid.ChannelKindDiscordWebhook, hyperfluid.ChannelKindTeamsWebhook:
 		return true
 	}
 	return false
@@ -179,12 +179,12 @@ func (r *alertChannelResource) ValidateConfig(ctx context.Context, req resource.
 	if resp.Diagnostics.HasError() || cfg.Kind.IsNull() || cfg.Kind.IsUnknown() {
 		return
 	}
-	kind := console.ChannelKind(cfg.Kind.ValueString())
-	if kind != console.ChannelKindMatrix && !cfg.Matrix.IsNull() && !cfg.Matrix.IsUnknown() {
+	kind := hyperfluid.ChannelKind(cfg.Kind.ValueString())
+	if kind != hyperfluid.ChannelKindMatrix && !cfg.Matrix.IsNull() && !cfg.Matrix.IsUnknown() {
 		resp.Diagnostics.AddAttributeError(path.Root("matrix"), "Matrix settings on a non-Matrix channel",
 			"`matrix` is only taken by a channel of kind `matrix`.")
 	}
-	if kind == console.ChannelKindMatrix {
+	if kind == hyperfluid.ChannelKindMatrix {
 		if !cfg.URL.IsNull() && !cfg.URL.IsUnknown() {
 			resp.Diagnostics.AddAttributeError(path.Root("url"), "URL on a Matrix channel",
 				"A Matrix channel takes `matrix`, not a `url`.")
@@ -217,7 +217,7 @@ func (r *alertChannelResource) ValidateConfig(ctx context.Context, req resource.
 		}
 		return
 	}
-	if kind == console.ChannelKindEmail {
+	if kind == hyperfluid.ChannelKindEmail {
 		if !cfg.URL.IsNull() && !cfg.URL.IsUnknown() {
 			resp.Diagnostics.AddAttributeError(path.Root("url"), "URL on an email channel",
 				"An email channel takes `recipients`, not a `url`.")
@@ -248,20 +248,20 @@ func (r *alertChannelResource) Configure(_ context.Context, req resource.Configu
 
 // body builds the write request; url comes from the config, where the
 // write-only value lives, and is left out when unset.
-func (r *alertChannelResource) body(ctx context.Context, plan alertChannelModel, config tfsdk.Config) (console.ChannelBody, diag.Diagnostics) {
+func (r *alertChannelResource) body(ctx context.Context, plan alertChannelModel, config tfsdk.Config) (hyperfluid.ChannelBody, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	var url types.String
 	diags.Append(config.GetAttribute(ctx, path.Root("url"), &url)...)
 	recipients, d := setToStringSlice(ctx, plan.Recipients)
 	diags.Append(d...)
-	body := console.ChannelBody{
+	body := hyperfluid.ChannelBody{
 		Name:    plan.Name.ValueString(),
-		Kind:    console.ChannelKind(plan.Kind.ValueString()),
+		Kind:    hyperfluid.ChannelKind(plan.Kind.ValueString()),
 		Enabled: boolPtr(plan.Enabled),
-		Url:     stringPtr(url),
+		URL:     stringPtr(url),
 	}
 	if recipients != nil {
-		body.Recipients = &recipients
+		body.Recipients = recipients
 	}
 	if !plan.Matrix.IsNull() && !plan.Matrix.IsUnknown() {
 		var m alertChannelMatrixModel
@@ -272,7 +272,7 @@ func (r *alertChannelResource) body(ctx context.Context, plan alertChannelModel,
 				"`bot_id` must be the UUID of a `hyperfluid_alert_matrix_bot`.")
 			return body, diags
 		}
-		body.Matrix = &console.MatrixChannelBody{BotId: botID, Room: m.Room.ValueString()}
+		body.Matrix = &hyperfluid.MatrixChannelBody{BotID: botID, Room: m.Room.ValueString()}
 	}
 	return body, diags
 }
@@ -288,11 +288,11 @@ func (r *alertChannelResource) Create(ctx context.Context, req resource.CreateRe
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	if isWebhookChannelKind(body.Kind) && body.Url == nil {
+	if isWebhookChannelKind(body.Kind) && body.URL == nil {
 		resp.Diagnostics.AddAttributeError(path.Root("url"), "Missing url", "`url` is required when creating a webhook channel.")
 		return
 	}
-	if body.Kind == console.ChannelKindMatrix && body.Matrix == nil {
+	if body.Kind == hyperfluid.ChannelKindMatrix && body.Matrix == nil {
 		resp.Diagnostics.AddAttributeError(path.Root("matrix"), "Missing matrix settings",
 			"A Matrix channel needs `matrix = { bot_id, room }`.")
 		return
@@ -341,7 +341,7 @@ func (r *alertChannelResource) Update(ctx context.Context, req resource.UpdateRe
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	if !plan.URLWoVersion.Equal(state.URLWoVersion) && isWebhookChannelKind(body.Kind) && body.Url == nil {
+	if !plan.URLWoVersion.Equal(state.URLWoVersion) && isWebhookChannelKind(body.Kind) && body.URL == nil {
 		resp.Diagnostics.AddAttributeError(path.Root("url"), "Missing url",
 			"`url` is required when `url_wo_version` changes (rotation).")
 		return
@@ -380,7 +380,7 @@ func (r *alertChannelResource) ImportState(ctx context.Context, req resource.Imp
 // planned value is kept as long as the bot is the planned one: state must match
 // the plan. On a read, the prior room is kept only while it still names the
 // stored room (see the file comment).
-func alertChannelFrom(ctx context.Context, ch *console.NotificationChannelDto, prior types.Object, written bool) (alertChannelModel, diag.Diagnostics) {
+func alertChannelFrom(ctx context.Context, ch *hyperfluid.NotificationChannelDto, prior types.Object, written bool) (alertChannelModel, diag.Diagnostics) {
 	recipients := types.SetNull(types.StringType)
 	var diags diag.Diagnostics
 	if len(ch.Recipients) > 0 {
@@ -402,7 +402,7 @@ func alertChannelFrom(ctx context.Context, ch *console.NotificationChannelDto, p
 			}
 		}
 		room := matrixRoomForState(ch.Matrix, priorBot, priorRoom, written)
-		botID := ch.Matrix.BotId.String()
+		botID := ch.Matrix.BotID.String()
 		if priorBot != nil && strings.EqualFold(*priorBot, botID) {
 			botID = *priorBot // the same UUID, spelled as configured
 		}
@@ -410,17 +410,17 @@ func alertChannelFrom(ctx context.Context, ch *console.NotificationChannelDto, p
 		matrix, d = types.ObjectValueFrom(ctx, alertChannelMatrixAttrTypes(), alertChannelMatrixModel{
 			BotID:  types.StringValue(botID),
 			Room:   types.StringValue(room),
-			RoomID: types.StringValue(ch.Matrix.RoomId),
+			RoomID: types.StringValue(ch.Matrix.RoomID),
 		})
 		diags.Append(d...)
 	}
 	return alertChannelModel{
-		ID:         types.StringValue(ch.Id.String()),
+		ID:         types.StringValue(ch.ID.String()),
 		Name:       types.StringValue(ch.Name),
 		Kind:       types.StringValue(string(ch.Kind)),
 		Recipients: recipients,
 		URL:        types.StringNull(),
-		URLMasked:  optString(ch.UrlMasked),
+		URLMasked:  optString(ch.URLMasked),
 		Enabled:    types.BoolValue(ch.Enabled),
 		Matrix:     matrix,
 	}, diags
@@ -432,7 +432,7 @@ func alertChannelFrom(ctx context.Context, ch *console.NotificationChannelDto, p
 // would then fail while the bot is not connected, and an alias repointed since
 // would move the channel to another room while the plan kept the old room_id
 // (an inconsistent result).
-func keepResolvedRoom(ctx context.Context, body *console.ChannelBody, plan, state types.Object, diags *diag.Diagnostics) {
+func keepResolvedRoom(ctx context.Context, body *hyperfluid.ChannelBody, plan, state types.Object, diags *diag.Diagnostics) {
 	if body.Matrix == nil || plan.IsNull() || plan.IsUnknown() || state.IsNull() || state.IsUnknown() {
 		return
 	}
@@ -452,16 +452,16 @@ func keepResolvedRoom(ctx context.Context, body *console.ChannelBody, plan, stat
 // while the bot is unchanged and it still names the stored room — as its alias
 // (`room_label`) or its id, or unconditionally right after the write that
 // resolved it; otherwise the alias the API stored wins, then the id.
-func matrixRoomForState(m *console.MatrixChannelDto, priorBot, priorRoom *string, written bool) string {
-	if priorRoom != nil && priorBot != nil && strings.EqualFold(*priorBot, m.BotId.String()) {
-		if written || *priorRoom == m.RoomId || (m.RoomLabel != nil && *priorRoom == *m.RoomLabel) {
+func matrixRoomForState(m *hyperfluid.MatrixChannelDto, priorBot, priorRoom *string, written bool) string {
+	if priorRoom != nil && priorBot != nil && strings.EqualFold(*priorBot, m.BotID.String()) {
+		if written || *priorRoom == m.RoomID || (m.RoomLabel != nil && *priorRoom == *m.RoomLabel) {
 			return *priorRoom
 		}
 	}
 	if m.RoomLabel != nil && *m.RoomLabel != "" {
 		return *m.RoomLabel
 	}
-	return m.RoomId
+	return m.RoomID
 }
 
 // matrixRoomIDUnlessRoomChanged keeps the known room_id in the plan while the

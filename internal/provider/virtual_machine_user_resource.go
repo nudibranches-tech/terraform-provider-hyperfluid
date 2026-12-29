@@ -23,8 +23,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 var (
@@ -140,11 +140,11 @@ func (r *virtualMachineUserResource) Create(ctx context.Context, req resource.Cr
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	body := console.CreateVirtualMachineUserCrdRequestBody{
+	body := hyperfluid.CreateVirtualMachineUserCrdRequestBody{
 		Username:               plan.Username.ValueString(),
 		GeneratePassword:       boolPtr(plan.GeneratePassword),
-		SshPublicKeySecretName: stringPtr(plan.SSHPublicKeySecretName),
-		Tags:                   strListPtr(ctx, plan.Tags, &resp.Diagnostics),
+		SSHPublicKeySecretName: stringPtr(plan.SSHPublicKeySecretName),
+		Tags:                   listValue(strListPtr(ctx, plan.Tags, &resp.Diagnostics)),
 	}
 	if resp.Diagnostics.HasError() {
 		return
@@ -152,7 +152,7 @@ func (r *virtualMachineUserResource) Create(ctx context.Context, req resource.Cr
 	vmID := plan.VirtualMachine.ValueString()
 	// The virtual machine refuses guest users until it runs with its guest agent
 	// connected; both come on their own after a boot.
-	created, err := waitForReadyEvery(ctx, virtualMachineGuestWaitTimeout, orDefaultInterval(r.interval), func() (*console.VirtualMachineUserResponse, bool, error) {
+	created, err := waitForReadyEvery(ctx, virtualMachineGuestWaitTimeout, orDefaultInterval(r.interval), func() (*hyperfluid.VirtualMachineUserResponse, bool, error) {
 		u, err := r.p.API.CreateVirtualMachineUser(ctx, r.p.OrgID, vmID, body)
 		if errors.Is(err, client.ErrGuestNotReady) {
 			return nil, false, nil
@@ -163,7 +163,7 @@ func (r *virtualMachineUserResource) Create(ctx context.Context, req resource.Cr
 		addGatedError(&resp.Diagnostics, "Failed to create virtual machine user", featureVMs, err)
 		return
 	}
-	id := created.Id.String()
+	id := created.ID.String()
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), id)...)
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("virtual_machine"), vmID)...)
 	u, err := r.waitReady(ctx, vmID, id)
@@ -232,8 +232,8 @@ func (r *virtualMachineUserResource) ImportState(ctx context.Context, req resour
 }
 
 // waitReady waits for the guest agent to confirm the credentials.
-func (r *virtualMachineUserResource) waitReady(ctx context.Context, vmID, id string) (*console.VirtualMachineUserResponse, error) {
-	return waitForReadyEvery(ctx, virtualMachineUserWaitTimeout, orDefaultInterval(r.interval), func() (*console.VirtualMachineUserResponse, bool, error) {
+func (r *virtualMachineUserResource) waitReady(ctx context.Context, vmID, id string) (*hyperfluid.VirtualMachineUserResponse, error) {
+	return waitForReadyEvery(ctx, virtualMachineUserWaitTimeout, orDefaultInterval(r.interval), func() (*hyperfluid.VirtualMachineUserResponse, bool, error) {
 		u, err := r.p.API.GetVirtualMachineUser(ctx, r.p.OrgID, vmID, id)
 		if err != nil {
 			return nil, false, err
@@ -252,14 +252,14 @@ func (r *virtualMachineUserResource) waitReady(ctx context.Context, vmID, id str
 	})
 }
 
-func virtualMachineUserFrom(ctx context.Context, u *console.VirtualMachineUserResponse) (virtualMachineUserModel, diag.Diagnostics) {
+func virtualMachineUserFrom(ctx context.Context, u *hyperfluid.VirtualMachineUserResponse) (virtualMachineUserModel, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	return virtualMachineUserModel{
-		ID:                     types.StringValue(u.Id.String()),
-		VirtualMachine:         types.StringValue(u.VirtualMachineId.String()),
+		ID:                     types.StringValue(u.ID.String()),
+		VirtualMachine:         types.StringValue(u.VirtualMachineID.String()),
 		Username:               types.StringValue(u.Username),
 		GeneratePassword:       types.BoolValue(u.HasPassword),
-		SSHPublicKeySecretName: optNonEmpty(u.SshKeySecretName),
+		SSHPublicKeySecretName: optNonEmpty(u.SSHKeySecretName),
 		Tags:                   nullIfEmptyList(ctx, u.Tags, &diags),
 		Slug:                   types.StringValue(u.Slug),
 		Phase:                  optString(u.Phase),

@@ -5,13 +5,11 @@ package client
 
 import (
 	"context"
-	"fmt"
-	"net/http"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
-func (c *Client) CreateVolume(ctx context.Context, orgID, harborID string, body console.CreateVolumeCrdRequestBody) (*console.VolumeResponse, error) {
+func (c *Client) CreateVolume(ctx context.Context, orgID, harborID string, body hyperfluid.CreateVolumeCrdRequestBody) (*hyperfluid.VolumeResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -20,20 +18,14 @@ func (c *Client) CreateVolume(ctx context.Context, orgID, harborID string, body 
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.CreateVolumeCrdWithResponse(ctx, org, harbor, body)
+	out, err := c.api.Volumes().CreateCrd(ctx, org, harbor, body)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("create volume", err)
 	}
-	if err := statusErr("create volume", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON201 == nil {
-		return nil, fmt.Errorf("hyperfluid: create volume: empty response")
-	}
-	return resp.JSON201, nil
+	return out, nil
 }
 
-func (c *Client) GetVolume(ctx context.Context, orgID, volumeID string) (*console.VolumeResponse, error) {
+func (c *Client) GetVolume(ctx context.Context, orgID, volumeID string) (*hyperfluid.VolumeResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -42,21 +34,15 @@ func (c *Client) GetVolume(ctx context.Context, orgID, volumeID string) (*consol
 	if err != nil {
 		return nil, err
 	}
-	resp, err := c.api.GetVolumeWithResponse(ctx, org, id)
+	out, err := c.api.Volumes().Retrieve(ctx, org, id)
 	if err != nil {
-		return nil, err
+		return nil, apiErr("get volume", err)
 	}
-	if err := statusErr("get volume", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, fmt.Errorf("hyperfluid: get volume: empty response")
-	}
-	return resp.JSON200, nil
+	return out, nil
 }
 
 // FindVolume resolves a volume by name within an environment, or ErrNotFound.
-func (c *Client) FindVolume(ctx context.Context, orgID, harborID, name string) (*console.VolumeResponse, error) {
+func (c *Client) FindVolume(ctx context.Context, orgID, harborID, name string) (*hyperfluid.VolumeResponse, error) {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return nil, err
@@ -67,20 +53,14 @@ func (c *Client) FindVolume(ctx context.Context, orgID, harborID, name string) (
 	}
 	// The search is a substring match, so the exact name is picked from the page.
 	limit := int64(200)
-	resp, err := c.api.ListVolumesWithResponse(ctx, org, harbor, &console.ListVolumesParams{Search: &name, Limit: &limit})
+	out, err := c.api.Volumes().List(ctx, org, harbor, &hyperfluid.VolumesListOptions{Search: &name, Limit: &limit})
 	if err != nil {
-		return nil, err
+		return nil, apiErr("list volumes", err)
 	}
-	if err := statusErr("list volumes", resp.StatusCode(), resp.Body); err != nil {
-		return nil, err
-	}
-	if resp.JSON200 == nil {
-		return nil, ErrNotFound
-	}
-	return findByName(resp.JSON200.Data, name, func(v *console.VolumeResponse) string { return v.Name })
+	return findByName(out.Data, name, func(v *hyperfluid.VolumeResponse) string { return v.Name })
 }
 
-func (c *Client) PatchVolume(ctx context.Context, orgID, volumeID string, body console.PatchVolumeCrdRequestBody) error {
+func (c *Client) PatchVolume(ctx context.Context, orgID, volumeID string, body hyperfluid.PatchVolumeCrdRequestBody) error {
 	org, err := parseUUID("organization_id", orgID)
 	if err != nil {
 		return err
@@ -89,11 +69,8 @@ func (c *Client) PatchVolume(ctx context.Context, orgID, volumeID string, body c
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.PatchVolumeCrdWithResponse(ctx, org, id, body)
-	if err != nil {
-		return err
-	}
-	return statusErr("patch volume", resp.StatusCode(), resp.Body)
+	_, err = c.api.Volumes().UpdateCrd(ctx, org, id, body)
+	return apiErr("patch volume", err)
 }
 
 func (c *Client) DeleteVolume(ctx context.Context, orgID, volumeID string) error {
@@ -105,12 +82,6 @@ func (c *Client) DeleteVolume(ctx context.Context, orgID, volumeID string) error
 	if err != nil {
 		return err
 	}
-	resp, err := c.api.DeleteVolumeCrdWithResponse(ctx, org, id)
-	if err != nil {
-		return err
-	}
-	if resp.StatusCode() == http.StatusNotFound {
-		return nil
-	}
-	return statusErr("delete volume", resp.StatusCode(), resp.Body)
+	err = c.api.Volumes().DeleteCrd(ctx, org, id)
+	return ignoreNotFound(apiErr("delete volume", err))
 }

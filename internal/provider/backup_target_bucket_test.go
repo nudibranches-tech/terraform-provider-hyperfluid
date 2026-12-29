@@ -15,7 +15,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // fakeBackupTargets serves one target, created by the first POST. A target
@@ -23,34 +23,34 @@ import (
 // no credentials, and refuses a patch of its endpoint or credentials.
 func fakeBackupTargets(t *testing.T) (*fakeAPI, *backupTargetResource) {
 	f, pd := newFakeAPI(t)
-	var bt console.BackupTargetResponse
+	var bt hyperfluid.BackupTargetResponse
 	internal := false
 	f.on("POST", `/backup-targets/crd`, func(_ string, raw []byte) (int, any) {
-		req := decodeInto[console.CreateBackupTargetCrdRequestBody](t, raw)
-		bt = console.BackupTargetResponse{
-			Id: uuid.New(), HarborId: f.env, OrganizationId: f.org, Name: req.Name, Slug: req.Name, Phase: "Ready",
+		req := decodeInto[hyperfluid.CreateBackupTargetCrdRequestBody](t, raw)
+		bt = hyperfluid.BackupTargetResponse{
+			ID: uuid.New(), HarborID: f.env, OrganizationID: f.org, Name: req.Name, Slug: req.Name, Phase: "Ready",
 			RetentionDays: 7, Tags: []string{}, CreatedAt: time.Now(), UpdatedAt: time.Now(),
 		}
-		if src, err := req.Source.AsBackupTargetSourceRequest0(); err == nil && src.Mode == console.BackupTargetSourceRequest0ModeInternal {
+		if src := req.Source.Internal; src != nil {
 			internal = true
-			bt.EndpointUrl, bt.DestinationPath = "http://s0.storage.svc:8080", "s3://org-"+src.BucketName+"/"
+			bt.EndpointURL, bt.DestinationPath = "http://s0.storage.svc:8080", "s3://org-"+src.BucketName+"/"
 			return 201, bt
 		}
-		src, _ := req.Source.AsBackupTargetSourceRequest1()
-		bt.EndpointUrl, bt.DestinationPath = src.EndpointUrl, src.DestinationPath
+		src := req.Source.External
+		bt.EndpointURL, bt.DestinationPath = src.EndpointURL, src.DestinationPath
 		bt.AccessKeySecretName, bt.SecretAccessKeySecretName = &src.AccessKeySecretName, &src.SecretAccessKeySecretName
 		return 201, bt
 	})
 	f.on("GET", `/backup-targets/[^/]+`, func(string, []byte) (int, any) { return 200, bt })
 	f.on("PATCH", `/backup-targets/[^/]+/crd`, func(_ string, raw []byte) (int, any) {
-		req := decodeInto[console.PatchBackupTargetCrdRequestBody](t, raw)
-		if internal && (req.EndpointUrl != nil || req.AccessKeySecretName != nil || req.SecretAccessKeySecretName != nil) {
+		req := decodeInto[hyperfluid.PatchBackupTargetCrdRequestBody](t, raw)
+		if internal && (req.EndpointURL != nil || req.AccessKeySecretName != nil || req.SecretAccessKeySecretName != nil) {
 			return 400, map[string]string{"message": "Cannot set endpoint_url or credential fields on a bucket_ref backup target"}
 		}
 		if req.RetentionDays != nil {
-			bt.RetentionDays = *req.RetentionDays
+			bt.RetentionDays = nullableValue(req.RetentionDays)
 		}
-		bt.Description = req.Description
+		bt.Description = nullablePtr(req.Description)
 		return 200, nil
 	})
 	return f, &backupTargetResource{p: pd}

@@ -4,13 +4,14 @@
 package provider
 
 import (
+	"encoding/json"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // fakeKeys serves one organization's API keys, with a platform cap of 600
@@ -18,8 +19,8 @@ import (
 func fakeKeys(t *testing.T) (*fakeAPI, *aiApiKeyResource) {
 	f, pd := newFakeAPI(t)
 	platformRpm := int32(600)
-	var keys []console.ApiKeyResponse
-	effective := func(k *console.ApiKeyResponse) {
+	var keys []hyperfluid.APIKeyResponse
+	effective := func(k *hyperfluid.APIKeyResponse) {
 		k.PlatformMaxLlmRpm = &platformRpm
 		k.EffectiveMaxLlmRpm = &platformRpm
 		if k.MaxLlmRpm != nil && *k.MaxLlmRpm < platformRpm {
@@ -28,23 +29,32 @@ func fakeKeys(t *testing.T) (*fakeAPI, *aiApiKeyResource) {
 		k.EffectiveMaxLlmTpm = k.MaxLlmTpm
 	}
 	f.on("POST", `/api-keys`, func(_ string, raw []byte) (int, any) {
-		req := decodeInto[console.CreateApiKeyRequest](t, raw)
-		k := console.ApiKeyResponse{
-			Id: uuid.New(), Name: req.Name, KeyPrefix: "hf_ab", Scopes: []string{"model:*"}, CreatedAt: time.Now(),
+		req := decodeInto[hyperfluid.CreateAPIKeyRequest](t, raw)
+		k := hyperfluid.APIKeyResponse{
+			ID: uuid.New(), Name: req.Name, KeyPrefix: "hf_ab", Scopes: []string{"model:*"}, CreatedAt: time.Now(),
 			MaxLlmRpm: req.MaxLlmRpm, MaxLlmTpm: req.MaxLlmTpm,
 		}
 		effective(&k)
 		keys = append(keys, k)
-		return 201, console.CreateApiKeyResponse{
-			Id: k.Id, Name: k.Name, Key: "hf_ab.secret", KeyPrefix: k.KeyPrefix, Scopes: k.Scopes, CreatedAt: k.CreatedAt,
+		return 201, hyperfluid.CreateAPIKeyResponse{
+			ID: k.ID, Name: k.Name, Key: "hf_ab.secret", KeyPrefix: k.KeyPrefix, Scopes: k.Scopes, CreatedAt: k.CreatedAt,
 		}
 	})
 	f.on("GET", `/api-keys`, func(string, []byte) (int, any) { return 200, keys })
-	f.on("PUT", `/api-keys/[^/]+/rate-limits`, func(path string, raw []byte) (int, any) {
-		req := decodeInto[console.SetApiKeyRateLimitsRequest](t, raw)
+	f.on("PATCH", `/api-keys/[^/]+`, func(path string, raw []byte) (int, any) {
+		req := decodeInto[hyperfluid.UpdateAPIKeyRequest](t, raw)
 		for i := range keys {
-			if path == "/api/v1/organizations/"+f.org.String()+"/api-keys/"+keys[i].Id.String()+"/rate-limits" {
-				keys[i].MaxLlmRpm, keys[i].MaxLlmTpm = req.MaxLlmRpm, req.MaxLlmTpm
+			if path == "/api/v1/organizations/"+f.org.String()+"/api-keys/"+keys[i].ID.String() {
+				// A field left out keeps its ceiling, a null one clears it. The typed
+				// body reads both as nil.
+				var sent map[string]json.RawMessage
+				_ = json.Unmarshal(raw, &sent)
+				if _, ok := sent["max_llm_rpm"]; ok {
+					keys[i].MaxLlmRpm = nullablePtr(req.MaxLlmRpm)
+				}
+				if _, ok := sent["max_llm_tpm"]; ok {
+					keys[i].MaxLlmTpm = nullablePtr(req.MaxLlmTpm)
+				}
 				effective(&keys[i])
 				return 200, keys[i]
 			}
@@ -121,9 +131,9 @@ func TestAiApiKeyUpdateReplacesCeilings(t *testing.T) {
 	next.EffectiveMaxLlmRpm = types.Int64Unknown()
 	updated, d := l.update(next, created)
 	mustSucceed(t, d)
-	put := f.calls("PUT", `/rate-limits`)
-	if len(put) != 1 || put[0].body["max_llm_rpm"] != float64(120) || put[0].body["max_llm_tpm"] != float64(100000) {
-		t.Fatalf("PUT = %v, want both ceilings", put)
+	patch := f.calls("PATCH", `/api-keys/[^/]+`)
+	if len(patch) != 1 || patch[0].body["max_llm_rpm"] != float64(120) || patch[0].body["max_llm_tpm"] != float64(100000) {
+		t.Fatalf("PATCH = %v, want both ceilings", patch)
 	}
 	if updated.MaxLlmRpm.ValueInt64() != 120 || updated.EffectiveMaxLlmRpm.ValueInt64() != 120 {
 		t.Errorf("state = %+v", updated)
@@ -133,19 +143,19 @@ func TestAiApiKeyUpdateReplacesCeilings(t *testing.T) {
 	next.MaxLlmTpm = types.Int64Null()
 	cleared, d := l.update(next, updated)
 	mustSucceed(t, d)
-	put = f.calls("PUT", `/rate-limits`)
-	if _, ok := put[1].body["max_llm_tpm"]; ok || put[1].body["max_llm_rpm"] != float64(120) {
-		t.Errorf("PUT = %v, want max_llm_tpm left out to clear it", put[1].body)
+	patch = f.calls("PATCH", `/api-keys/[^/]+`)
+	if v, sent := patch[1].body["max_llm_tpm"]; !sent || v != nil || patch[1].body["max_llm_rpm"] != float64(120) {
+		t.Errorf("PATCH = %v, want an explicit null max_llm_tpm, which clears it", patch[1].body)
 	}
 	if !cleared.MaxLlmTpm.IsNull() {
 		t.Errorf("max_llm_tpm = %v, want cleared", cleared.MaxLlmTpm)
 	}
 
-	// Nothing about the ceilings changed: no PUT.
+	// Nothing about the ceilings changed: no PATCH.
 	_, d = l.update(cleared, cleared)
 	mustSucceed(t, d)
-	if n := len(f.calls("PUT", `/rate-limits`)); n != 2 {
-		t.Errorf("rate-limit PUTs = %d, want 2", n)
+	if n := len(f.calls("PATCH", `/api-keys/[^/]+`)); n != 2 {
+		t.Errorf("rate limit PATCHes = %d, want 2", n)
 	}
 }
 
@@ -157,7 +167,7 @@ func TestAiApiKeyReadReportsCeilings(t *testing.T) {
 	created, d := l.create(apiKeyPlan())
 	mustSucceed(t, d)
 	if _, err := r.p.API.SetApiKeyRateLimits(t.Context(), r.p.OrgID, created.ID.ValueString(),
-		console.SetApiKeyRateLimitsRequest{MaxLlmRpm: ptr(int32(30))}); err != nil {
+		ptr(int32(30)), nil); err != nil {
 		t.Fatal(err)
 	}
 	got, removed, d := l.read(created)

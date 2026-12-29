@@ -18,8 +18,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 // managed_postgresql_user_resource.go — a Postgres role within a cluster.
@@ -117,15 +117,15 @@ func (r *managedPostgresqlUserResource) Create(ctx context.Context, req resource
 		return
 	}
 
-	body := console.CreateManagedPostgresqlUserCrdRequestBody{
+	body := hyperfluid.CreateManagedPostgresqlUserCrdRequestBody{
 		Username:    plan.Username.ValueString(),
 		Description: stringPtr(plan.Description),
 	}
 	if tags != nil {
-		body.Tags = &tags
+		body.Tags = tags
 	}
 	if !plan.PermissionLevel.IsNull() && !plan.PermissionLevel.IsUnknown() {
-		pl := console.PermissionLevel(plan.PermissionLevel.ValueString())
+		pl := hyperfluid.PermissionLevel(plan.PermissionLevel.ValueString())
 		body.PermissionLevel = &pl
 	}
 
@@ -176,15 +176,15 @@ func (r *managedPostgresqlUserResource) Update(ctx context.Context, req resource
 		return
 	}
 
-	body := console.PatchManagedPostgresqlUserCrdRequestBody{
-		Description: stringPtr(plan.Description),
+	body := hyperfluid.PatchManagedPostgresqlUserCrdRequestBody{
+		Description: nullable(stringPtr(plan.Description)),
 	}
 	if tags != nil {
-		body.Tags = &tags
+		body.Tags = hyperfluid.NewNullable(tags)
 	}
 	if !plan.PermissionLevel.IsNull() && !plan.PermissionLevel.IsUnknown() {
-		pl := console.PermissionLevel(plan.PermissionLevel.ValueString())
-		body.PermissionLevel = &pl
+		pl := hyperfluid.PermissionLevel(plan.PermissionLevel.ValueString())
+		body.PermissionLevel = hyperfluid.NewNullable(pl)
 	}
 
 	cluster := state.ManagedPostgres.ValueString()
@@ -233,10 +233,10 @@ func (r *managedPostgresqlUserResource) ImportState(ctx context.Context, req res
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), userID)...)
 }
 
-func (r *managedPostgresqlUserResource) toModel(ctx context.Context, cluster string, u *console.ManagedPostgresqlUserResponse) (managedPostgresqlUserModel, diag.Diagnostics) {
+func (r *managedPostgresqlUserResource) toModel(ctx context.Context, cluster string, u *hyperfluid.ManagedPostgresqlUserResponse) (managedPostgresqlUserModel, diag.Diagnostics) {
 	tags, d := stringSliceToList(ctx, u.Tags)
 	return managedPostgresqlUserModel{
-		ID:              types.StringValue(u.Id.String()),
+		ID:              types.StringValue(u.ID.String()),
 		ManagedPostgres: types.StringValue(cluster),
 		Username:        types.StringValue(u.Username),
 		PermissionLevel: types.StringValue(u.PermissionLevel),

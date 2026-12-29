@@ -116,9 +116,9 @@ func (d *permissionsDataSource) Read(ctx context.Context, req datasource.ReadReq
 			continue
 		}
 		keys = append(keys, e.Key)
-		ids[e.Key] = types.StringValue(e.Id.String())
+		ids[e.Key] = types.StringValue(e.ID.String())
 		obj, diags := types.ObjectValue(permissionEntryType().AttrTypes, map[string]attr.Value{
-			"id":            types.StringValue(e.Id.String()),
+			"id":            types.StringValue(e.ID.String()),
 			"key":           types.StringValue(e.Key),
 			"resource_type": types.StringValue(e.ResourceType),
 			"action":        types.StringValue(e.Action),

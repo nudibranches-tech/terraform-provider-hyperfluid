@@ -81,7 +81,7 @@ func (d *roleDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 		resp.Diagnostics.AddError("Failed to look up role", err.Error())
 		return
 	}
-	entries, err := d.p.API.ListRolePermissions(ctx, role.Id.String())
+	entries, err := d.p.API.ListRolePermissions(ctx, role.ID.String())
 	if err != nil {
 		resp.Diagnostics.AddError("Failed to read the role's permissions", err.Error())
 		return
@@ -94,7 +94,7 @@ func (d *roleDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 	resp.Diagnostics.Append(diags...)
 	resp.Diagnostics.Append(resp.State.Set(ctx, roleDataSourceModel{
 		Name:        types.StringValue(role.Name),
-		ID:          types.StringValue(role.Id.String()),
+		ID:          types.StringValue(role.ID.String()),
 		Description: optString(role.Description),
 		Color:       optString(role.Color),
 		IsSystem:    types.BoolValue(role.IsSystem),

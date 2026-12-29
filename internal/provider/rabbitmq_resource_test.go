@@ -17,7 +17,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 func TestRabbitMQSchema(t *testing.T) {
@@ -226,15 +226,15 @@ func TestRabbitMQReady(t *testing.T) {
 	port := int32(5672)
 	cases := []struct {
 		name    string
-		b       console.HfRabbitMqResponse
+		b       hyperfluid.HfRabbitMqResponse
 		ready   bool
 		wantErr bool
 	}{
-		{"no phase yet", console.HfRabbitMqResponse{}, false, false},
-		{"provisioning", console.HfRabbitMqResponse{Phase: str("Provisioning")}, false, false},
-		{"ready without endpoint", console.HfRabbitMqResponse{Phase: str("Ready")}, false, false},
-		{"ready", console.HfRabbitMqResponse{Phase: str("Ready"), Host: str("orders.ns.svc"), AmqpPort: &port}, true, false},
-		{"failed", console.HfRabbitMqResponse{Phase: str("Failed"), Message: str("quota exceeded")}, false, true},
+		{"no phase yet", hyperfluid.HfRabbitMqResponse{}, false, false},
+		{"provisioning", hyperfluid.HfRabbitMqResponse{Phase: str("Provisioning")}, false, false},
+		{"ready without endpoint", hyperfluid.HfRabbitMqResponse{Phase: str("Ready")}, false, false},
+		{"ready", hyperfluid.HfRabbitMqResponse{Phase: str("Ready"), Host: str("orders.ns.svc"), AMQPPort: &port}, true, false},
+		{"failed", hyperfluid.HfRabbitMqResponse{Phase: str("Failed"), Message: str("quota exceeded")}, false, true},
 	}
 	for _, c := range cases {
 		ready, err := rabbitMQReady(&c.b)

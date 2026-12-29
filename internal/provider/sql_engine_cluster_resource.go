@@ -25,8 +25,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 var (
@@ -210,32 +210,26 @@ func (r *sqlEngineClusterResource) Create(ctx context.Context, req resource.Crea
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	var kind console.DataDockKindRequest
-	if err := kind.FromDataDockKindRequest0(console.DataDockKindRequest0{
-		Type: console.DataDockKindRequest0TypeTrinoInternal, Content: cfg,
-	}); err != nil {
-		resp.Diagnostics.AddError("Failed to encode the cluster configuration", err.Error())
-		return
-	}
+	kind := hyperfluid.NewDataDockKindRequestTrinoInternal(hyperfluid.DataDockKindRequestTrinoInternalVariant{Content: cfg})
 	name := plan.Name.ValueString()
-	created, err := r.p.API.CreateDataDock(ctx, console.CreateDataDockRequestBody{
-		HarborId: env, Name: name, Slug: name, ConnectionKind: kind,
+	created, err := r.p.API.CreateDataDock(ctx, hyperfluid.CreateDataDockRequestBody{
+		HarborID: env, Name: name, Slug: name, ConnectionKind: kind,
 	})
 	if err != nil {
 		resp.Diagnostics.AddError("Failed to create SQL engine cluster", err.Error())
 		return
 	}
-	id := created.Id.String()
+	id := created.ID.String()
 	// Saved right away so a failure below leaves a tainted resource, not an orphan.
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), id)...)
 
 	// Create takes neither the description nor the refresh interval.
-	patch := console.UpdateDataDockRequest{}
+	patch := hyperfluid.UpdateDataDockRequest{}
 	if !plan.Description.IsNull() {
-		patch.Description = stringPtr(plan.Description)
+		patch.Description = nullable(stringPtr(plan.Description))
 	}
 	if !plan.RefreshInterval.IsNull() && !plan.RefreshInterval.IsUnknown() {
-		patch.RefreshInterval = int32PtrFromInt64(plan.RefreshInterval)
+		patch.RefreshInterval = nullable(int32PtrFromInt64(plan.RefreshInterval))
 	}
 	if patch.Description != nil || patch.RefreshInterval != nil {
 		if err := r.p.API.UpdateDataDock(ctx, id, patch); err != nil {
@@ -288,13 +282,13 @@ func (r *sqlEngineClusterResource) Update(ctx context.Context, req resource.Upda
 	}
 	id := state.ID.ValueString()
 
-	patch := console.UpdateDataDockRequest{}
+	patch := hyperfluid.UpdateDataDockRequest{}
 	if !plan.Description.Equal(state.Description) {
 		desc := plan.Description.ValueString()
-		patch.Description = &desc
+		patch.Description = hyperfluid.NewNullable(desc)
 	}
 	if !plan.RefreshInterval.IsUnknown() && !plan.RefreshInterval.Equal(state.RefreshInterval) {
-		patch.RefreshInterval = int32PtrFromInt64(plan.RefreshInterval)
+		patch.RefreshInterval = nullable(int32PtrFromInt64(plan.RefreshInterval))
 	}
 	// The configuration is replaced as a whole and restarts Trino, so it is only
 	// sent when part of it changed.
@@ -305,14 +299,8 @@ func (r *sqlEngineClusterResource) Update(ctx context.Context, req resource.Upda
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		var kind console.UpdateDataDockRequestKind
-		if err := kind.FromUpdateDataDockRequestKind0(console.UpdateDataDockRequestKind0{
-			Type: console.UpdateDataDockRequestKind0TypeTrinoInternal, Content: cfg,
-		}); err != nil {
-			resp.Diagnostics.AddError("Failed to encode the cluster configuration", err.Error())
-			return
-		}
-		patch.Kind = &kind
+		patch.Kind = hyperfluid.NewNullable(hyperfluid.NewUpdateDataDockRequestKindTrinoInternal(
+			hyperfluid.UpdateDataDockRequestKindTrinoInternalVariant{Content: cfg}))
 	}
 	if patch.Description != nil || patch.RefreshInterval != nil || patch.Kind != nil {
 		if err := r.p.API.UpdateDataDock(ctx, id, patch); err != nil {
@@ -364,15 +352,15 @@ func (r *sqlEngineClusterResource) ImportState(ctx context.Context, req resource
 }
 
 func (r *sqlEngineClusterResource) waitReady(ctx context.Context, id string) error {
-	_, err := waitForReady(ctx, sqlEngineClusterWaitTimeout, func() (*console.DataDock, bool, error) {
+	_, err := waitForReady(ctx, sqlEngineClusterWaitTimeout, func() (*hyperfluid.DataDock, bool, error) {
 		d, err := r.p.API.GetDataDock(ctx, r.p.OrgID, id)
 		if err != nil {
 			return nil, false, err
 		}
 		switch d.Status {
-		case console.DataDockStatusOnline, console.DataDockStatusSleeping:
+		case hyperfluid.DataDockStatusOnline, hyperfluid.DataDockStatusSleeping:
 			return d, true, nil
-		case console.DataDockStatusOffline, console.DataDockStatusDeleting:
+		case hyperfluid.DataDockStatusOffline, hyperfluid.DataDockStatusDeleting:
 			return nil, false, fmt.Errorf("the cluster entered the %s status", d.Status)
 		}
 		return d, false, nil
@@ -404,12 +392,11 @@ func (r *sqlEngineClusterResource) readInto(ctx context.Context, id string, expo
 
 // sqlEngineClusterFrom maps a cluster onto the model, every attribute but the
 // exposure (resource and data source share it).
-func sqlEngineClusterFrom(ctx context.Context, d *console.DataDock) (sqlEngineClusterModel, error) {
-	kind, err := d.Kind.AsDataDockKind0()
-	if err != nil {
-		return sqlEngineClusterModel{}, fmt.Errorf("decode the cluster configuration: %w", err)
+func sqlEngineClusterFrom(ctx context.Context, d *hyperfluid.DataDock) (sqlEngineClusterModel, error) {
+	if d.Kind.TrinoInternal == nil {
+		return sqlEngineClusterModel{}, fmt.Errorf("the cluster is of kind %q, which this provider does not know", d.Kind.Type)
 	}
-	cfg := kind.Content
+	cfg := d.Kind.TrinoInternal.Content
 	scaling := types.ObjectNull(workerAutoScalingType.AttrTypes)
 	if a := cfg.WorkerAutoScaling; a != nil {
 		var diags diag.Diagnostics
@@ -417,7 +404,7 @@ func sqlEngineClusterFrom(ctx context.Context, d *console.DataDock) (sqlEngineCl
 			Enabled:                 types.BoolValue(a.Enabled != nil && *a.Enabled),
 			MinReplicas:             optInt64FromInt32(a.MinReplicas),
 			MaxReplicas:             optInt64FromInt32(a.MaxReplicas),
-			TargetCPUUtilization:    optInt64FromInt32(a.TargetCpuUtilization),
+			TargetCPUUtilization:    optInt64FromInt32(a.TargetCPUUtilization),
 			TargetMemoryUtilization: optInt64FromInt32(a.TargetMemoryUtilization),
 		})
 		if diags.HasError() {
@@ -429,16 +416,16 @@ func sqlEngineClusterFrom(ctx context.Context, d *console.DataDock) (sqlEngineCl
 		desc = types.StringValue(d.Description)
 	}
 	return sqlEngineClusterModel{
-		ID:                    types.StringValue(d.Id.String()),
-		Env:                   types.StringValue(d.HarborId.String()),
+		ID:                    types.StringValue(d.ID.String()),
+		Env:                   types.StringValue(d.HarborID.String()),
 		Name:                  types.StringValue(d.Slug),
 		Description:           desc,
 		RefreshInterval:       types.Int64Value(int64(d.RefreshInterval)),
 		ExposeToInternet:      types.BoolNull(),
 		WorkerReplicas:        types.Int64Value(int64(cfg.WorkerReplicas)),
-		CoordinatorCPU:        optString(cfg.CoordinatorCpu),
+		CoordinatorCPU:        optString(cfg.CoordinatorCPU),
 		CoordinatorMemory:     optString(cfg.CoordinatorMemory),
-		WorkerCPU:             optString(cfg.WorkerCpu),
+		WorkerCPU:             optString(cfg.WorkerCPU),
 		WorkerMemory:          optString(cfg.WorkerMemory),
 		MaxMemoryPerNode:      optString(cfg.MaxMemoryPerNode),
 		QueryMaxMemory:        optString(cfg.QueryMaxMemory),
@@ -454,13 +441,13 @@ func sqlEngineClusterFrom(ctx context.Context, d *console.DataDock) (sqlEngineCl
 
 // trinoConfigFrom builds the engine configuration from the plan. An attribute
 // left out stays absent, so the platform resolves its default at reconcile.
-func trinoConfigFrom(ctx context.Context, m sqlEngineClusterModel) (console.TrinoInternalConfig, diag.Diagnostics) {
+func trinoConfigFrom(ctx context.Context, m sqlEngineClusterModel) (hyperfluid.TrinoInternalConfig, diag.Diagnostics) {
 	var diags diag.Diagnostics
-	cfg := console.TrinoInternalConfig{
+	cfg := hyperfluid.TrinoInternalConfig{
 		WorkerReplicas:        int32(m.WorkerReplicas.ValueInt64()),
-		CoordinatorCpu:        stringPtr(m.CoordinatorCPU),
+		CoordinatorCPU:        stringPtr(m.CoordinatorCPU),
 		CoordinatorMemory:     stringPtr(m.CoordinatorMemory),
-		WorkerCpu:             stringPtr(m.WorkerCPU),
+		WorkerCPU:             stringPtr(m.WorkerCPU),
 		WorkerMemory:          stringPtr(m.WorkerMemory),
 		MaxMemoryPerNode:      stringPtr(m.MaxMemoryPerNode),
 		QueryMaxMemory:        stringPtr(m.QueryMaxMemory),
@@ -474,11 +461,11 @@ func trinoConfigFrom(ctx context.Context, m sqlEngineClusterModel) (console.Trin
 		if diags.HasError() {
 			return cfg, diags
 		}
-		cfg.WorkerAutoScaling = &console.WorkerAutoScaling{
+		cfg.WorkerAutoScaling = &hyperfluid.WorkerAutoScaling{
 			Enabled:                 boolPtr(a.Enabled),
 			MinReplicas:             int32PtrFromInt64(a.MinReplicas),
 			MaxReplicas:             int32PtrFromInt64(a.MaxReplicas),
-			TargetCpuUtilization:    int32PtrFromInt64(a.TargetCPUUtilization),
+			TargetCPUUtilization:    int32PtrFromInt64(a.TargetCPUUtilization),
 			TargetMemoryUtilization: int32PtrFromInt64(a.TargetMemoryUtilization),
 		}
 	}

@@ -21,8 +21,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/client"
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
 )
 
 // fakeConsole is the slice of the console API a container app touches: enough to
@@ -38,19 +38,19 @@ type fakeConsole struct {
 	mu       sync.Mutex
 	exists   bool
 	deleted  bool
-	meta     console.ContainerAppResponse // display name, slug, description and tags
-	noBody   bool                         // answer a create without the app's id, like an older console
-	spec     console.ContainerAppCrdSpecResponse
+	meta     hyperfluid.ContainerAppResponse // display name, slug, description and tags
+	noBody   bool                            // answer a create without the app's id, like an older console
+	spec     hyperfluid.ContainerAppCrdSpecResponse
 	version  int
-	status   *console.ImageSourceStatus // what a source resolves to; nil = not synced yet
+	status   *hyperfluid.ImageSourceStatus // what a source resolves to; nil = not synced yet
 	requests []fakeRequest
 
 	noCommandOverride bool  // the organization lacks the command override feature
 	autoscaledTo      int32 // replicas an autoscaler runs; 0 = what the spec asks
 
-	declaredPorts *[]console.ContainerAppPortInput // the spec's `ports`; nil = absent
-	backupTargets []console.BackupTargetResponse   // the environment's backup targets
-	legacyPort    *int32                           // the spec's deprecated `port`
+	declaredPorts *[]hyperfluid.ContainerAppPortInput // the spec's `ports`; nil = absent
+	backupTargets []hyperfluid.BackupTargetResponse   // the environment's backup targets
+	legacyPort    *int32                              // the spec's deprecated `port`
 }
 
 type fakeRequest struct {
@@ -61,7 +61,7 @@ type fakeRequest struct {
 func newFakeConsole(t *testing.T) (*fakeConsole, *providerData) {
 	t.Helper()
 	f := &fakeConsole{t: t, org: uuid.New(), harbor: uuid.New(), appID: uuid.New()}
-	f.meta = console.ContainerAppResponse{Name: "orders-api", Slug: "orders-api", Tags: []string{}}
+	f.meta = hyperfluid.ContainerAppResponse{Name: "orders-api", Slug: "orders-api", Tags: []string{}}
 	srv := httptest.NewServer(http.HandlerFunc(f.serve))
 	t.Cleanup(srv.Close)
 	f.url = srv.URL
@@ -122,25 +122,25 @@ func (f *fakeConsole) serve(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodGet && f.deleted:
 		reply(404, map[string]string{"message": "container app not found"})
 	case r.Method == http.MethodPost && strings.HasSuffix(p, "/container-apps/crd"):
-		var req console.CreateContainerAppCrdRequestBody
+		var req hyperfluid.CreateContainerAppCrdRequestBody
 		if err := json.Unmarshal(body, &req); err != nil {
 			reply(400, map[string]string{"message": err.Error()})
 			return
 		}
 		f.exists = true
-		f.meta = console.ContainerAppResponse{Name: req.Name, Slug: req.Name, Description: req.Description, Tags: []string{}}
+		f.meta = hyperfluid.ContainerAppResponse{Name: req.Name, Slug: req.Name, Description: req.Description, Tags: []string{}}
 		if req.Slug != nil {
 			f.meta.Slug = *req.Slug
 		}
 		if req.Tags != nil {
-			f.meta.Tags = *req.Tags
+			f.meta.Tags = req.Tags
 		}
-		f.spec = console.ContainerAppCrdSpecResponse{
+		f.spec = hyperfluid.ContainerAppCrdSpecResponse{
 			Enabled: true, Replicas: 1,
-			BucketRefs: []console.BucketRefSpecResponse{}, CustomDomains: []console.CustomDomainResponse{},
-			Env: []console.EnvVarSpecResponse{}, FileMounts: []console.FileMountResponse{},
-			ImagePullSecrets: []string{}, Persistence: []console.PersistenceResponse{},
-			Ports: []console.ContainerAppPortResponse{}, SecretRefs: []console.SecretRefSpecResponse{},
+			BucketRefs: []hyperfluid.BucketRefSpecResponse{}, CustomDomains: []hyperfluid.CustomDomainResponse{},
+			Env: []hyperfluid.EnvVarSpecResponse{}, FileMounts: []hyperfluid.FileMountResponse{},
+			ImagePullSecrets: []string{}, Persistence: []hyperfluid.PersistenceResponse{},
+			Ports: []hyperfluid.ContainerAppPortResponse{}, SecretRefs: []hyperfluid.SecretRefSpecResponse{},
 		}
 		if req.ImageRepository != nil {
 			f.spec.ImageRepository = *req.ImageRepository
@@ -148,14 +148,14 @@ func (f *fakeConsole) serve(w http.ResponseWriter, r *http.Request) {
 		if req.ImageTag != nil {
 			f.spec.ImageTag = *req.ImageTag
 		}
-		if f.refuseCommandOverride(req.Command, req.Args, req.InitContainers) {
+		if f.refuseCommandOverride(listPtr(req.Command), listPtr(req.Args), listPtr(req.InitContainers)) {
 			reply(403, map[string]string{"message": commandOverrideRefusal})
 			return
 		}
-		f.applyPorts(req.Ports, req.Port, true)
-		f.applyWorkload(req.Env, req.SecretRefs, req.ImagePullSecrets, req.Command, req.Args, req.InitContainers)
-		f.spec.ResourceMode = console.ResourceModeAdvisory
-		f.applyScaling(req.FileMounts, req.CustomDomains, req.CustomResources, req.ResourceMode, req.Autoscaling, nil, req.Metrics, nil)
+		f.applyPorts(listPtr(req.Ports), req.Port, true)
+		f.applyWorkload(listPtr(req.Env), listPtr(req.SecretRefs), listPtr(req.ImagePullSecrets), listPtr(req.Command), listPtr(req.Args), listPtr(req.InitContainers))
+		f.spec.ResourceMode = hyperfluid.ResourceModeAdvisory
+		f.applyScaling(listPtr(req.FileMounts), listPtr(req.CustomDomains), req.CustomResources, req.ResourceMode, req.Autoscaling, nil, req.Metrics, nil)
 		if req.HealthCheckPath != nil {
 			f.spec.HealthCheckPath, f.spec.HealthCheckPort = req.HealthCheckPath, req.HealthCheckPort
 		}
@@ -171,13 +171,13 @@ func (f *fakeConsole) serve(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodGet && strings.HasSuffix(p, "/backup-targets"):
 		reply(200, f.backupTargets)
 	case r.Method == http.MethodGet && strings.HasSuffix(p, "/container-apps"):
-		reply(200, []console.ContainerAppResponse{f.statusResponse()})
+		reply(200, []hyperfluid.ContainerAppResponse{f.statusResponse()})
 	case r.Method == http.MethodGet && strings.HasSuffix(p, "/crd"):
 		reply(200, f.spec)
 	case r.Method == http.MethodGet:
 		reply(200, f.statusResponse())
 	case r.Method == http.MethodPatch && strings.HasSuffix(p, "/crd"):
-		var req console.PatchContainerAppCrdRequestBody
+		var req hyperfluid.PatchContainerAppCrdRequestBody
 		if err := json.Unmarshal(body, &req); err != nil {
 			reply(400, map[string]string{"message": err.Error()})
 			return
@@ -186,22 +186,22 @@ func (f *fakeConsole) serve(w http.ResponseWriter, r *http.Request) {
 			reply(409, map[string]string{"message": "the image is managed by Git; detach the source to set it here"})
 			return
 		}
-		if req.ResourceVersion != nil && *req.ResourceVersion != f.spec.ResourceVersion {
+		if req.ResourceVersion != nil && nullableValue(req.ResourceVersion) != f.spec.ResourceVersion {
 			reply(409, map[string]string{"message": "stale resource_version"})
 			return
 		}
-		if f.refuseCommandOverride(req.Command, req.Args, req.InitContainers) {
+		if f.refuseCommandOverride(nullablePtr(req.Command), nullablePtr(req.Args), nullablePtr(req.InitContainers)) {
 			reply(403, map[string]string{"message": commandOverrideRefusal})
 			return
 		}
-		f.applyWorkload(req.Env, req.SecretRefs, req.ImagePullSecrets, req.Command, req.Args, req.InitContainers)
+		f.applyWorkload(nullablePtr(req.Env), nullablePtr(req.SecretRefs), nullablePtr(req.ImagePullSecrets), nullablePtr(req.Command), nullablePtr(req.Args), nullablePtr(req.InitContainers))
 		if (req.Autoscaling != nil && req.ClearAutoscaling != nil) || (req.Metrics != nil && req.ClearMetrics != nil) {
 			reply(400, map[string]string{"message": "clear_* cannot be combined with the value it clears"})
 			return
 		}
-		f.applyScaling(req.FileMounts, req.CustomDomains, req.CustomResources, req.ResourceMode, req.Autoscaling,
-			req.ClearAutoscaling, req.Metrics, req.ClearMetrics)
-		if req.ClearHealthCheck != nil && *req.ClearHealthCheck {
+		f.applyScaling(nullablePtr(req.FileMounts), nullablePtr(req.CustomDomains), nullablePtr(req.CustomResources), nullablePtr(req.ResourceMode), nullablePtr(req.Autoscaling),
+			nullablePtr(req.ClearAutoscaling), nullablePtr(req.Metrics), nullablePtr(req.ClearMetrics))
+		if req.ClearHealthCheck != nil && nullableValue(req.ClearHealthCheck) {
 			if req.HealthCheckPath != nil || req.HealthCheckPort != nil {
 				reply(400, map[string]string{"message": "clear_health_check cannot be combined with health_check_path or health_check_port"})
 				return
@@ -209,47 +209,47 @@ func (f *fakeConsole) serve(w http.ResponseWriter, r *http.Request) {
 			f.spec.HealthCheckPath, f.spec.HealthCheckPort = nil, nil
 		}
 		if req.HealthCheckPath != nil {
-			f.spec.HealthCheckPath = req.HealthCheckPath
+			f.spec.HealthCheckPath = nullablePtr(req.HealthCheckPath)
 			if req.HealthCheckPort != nil {
-				f.spec.HealthCheckPort = req.HealthCheckPort
+				f.spec.HealthCheckPort = nullablePtr(req.HealthCheckPort)
 			}
 		}
 		if req.ImageRepository != nil {
-			f.spec.ImageRepository = *req.ImageRepository
+			f.spec.ImageRepository = nullableValue(req.ImageRepository)
 		}
 		if req.ImageTag != nil {
-			f.spec.ImageTag = *req.ImageTag
+			f.spec.ImageTag = nullableValue(req.ImageTag)
 		}
 		if req.Replicas != nil {
-			f.spec.Replicas = *req.Replicas
+			f.spec.Replicas = nullableValue(req.Replicas)
 		}
-		f.applyPorts(req.Ports, req.Port, false)
+		f.applyPorts(nullablePtr(req.Ports), nullablePtr(req.Port), false)
 		if req.PortForward != nil {
-			f.spec.PortForward = req.PortForward
+			f.spec.PortForward = nullablePtr(req.PortForward)
 		}
-		f.applyVolumeBackup(req.VolumeBackup)
+		f.applyVolumeBackup(nullablePtr(req.VolumeBackup))
 		if req.ImageSource != nil {
-			f.attach(req.ImageSource)
+			f.attach(nullablePtr(req.ImageSource))
 		}
 		f.bump()
 		reply(204, nil)
 	case r.Method == http.MethodPatch:
-		var req console.PatchContainerAppRequestBody
+		var req hyperfluid.PatchContainerAppRequestBody
 		if err := json.Unmarshal(body, &req); err != nil {
 			reply(400, map[string]string{"message": err.Error()})
 			return
 		}
 		if req.Name != nil {
-			f.meta.Name = *req.Name
+			f.meta.Name = nullableValue(req.Name)
 		}
 		if req.Description != nil {
-			f.meta.Description = req.Description
-			if strings.TrimSpace(*req.Description) == "" {
+			f.meta.Description = nullablePtr(req.Description)
+			if strings.TrimSpace(nullableValue(req.Description)) == "" {
 				f.meta.Description = nil
 			}
 		}
 		if req.Tags != nil {
-			f.meta.Tags = *req.Tags
+			f.meta.Tags = nullableValue(req.Tags)
 		}
 		reply(200, f.statusResponse())
 	case r.Method == http.MethodPost && strings.HasSuffix(p, "/image-source/detach"):
@@ -268,19 +268,19 @@ func (f *fakeConsole) serve(w http.ResponseWriter, r *http.Request) {
 
 // applyVolumeBackup replaces the app's backup choice, as the console does: the
 // target is taken by id and reported by slug. An absent choice changes nothing.
-func (f *fakeConsole) applyVolumeBackup(in *console.VolumeBackupInput) {
+func (f *fakeConsole) applyVolumeBackup(in *hyperfluid.VolumeBackupInput) {
 	if in == nil {
 		return
 	}
 	f.spec.VolumeBackupEnabled, f.spec.VolumeBackupTarget = &in.Enabled, nil
 	for _, target := range f.backupTargets {
-		if in.BackupTargetId != nil && target.Id == *in.BackupTargetId {
+		if in.BackupTargetID != nil && target.ID == *in.BackupTargetID {
 			f.spec.VolumeBackupTarget = &target.Slug
 		}
 	}
 }
 
-func (f *fakeConsole) attach(src *console.ImageSource) {
+func (f *fakeConsole) attach(src *hyperfluid.ImageSource) {
 	if src == nil {
 		return
 	}
@@ -301,7 +301,7 @@ func (f *fakeConsole) attach(src *console.ImageSource) {
 // organization may not set.
 const commandOverrideRefusal = "Your organization does not have access to the container command override feature"
 
-func (f *fakeConsole) refuseCommandOverride(command, args *[]string, ics *[]console.InitContainerInput) bool {
+func (f *fakeConsole) refuseCommandOverride(command, args *[]string, ics *[]hyperfluid.InitContainerInput) bool {
 	if !f.noCommandOverride {
 		return false
 	}
@@ -310,7 +310,7 @@ func (f *fakeConsole) refuseCommandOverride(command, args *[]string, ics *[]cons
 		return true
 	}
 	for _, ic := range deref(ics) {
-		if set(ic.Command) || set(ic.Args) {
+		if set(listPtr(ic.Command)) || set(listPtr(ic.Args)) {
 			return true
 		}
 	}
@@ -320,40 +320,40 @@ func (f *fakeConsole) refuseCommandOverride(command, args *[]string, ics *[]cons
 // applyWorkload follows the PATCH semantics of the workload lists: an absent
 // one is kept, any other replaces what is there.
 func (f *fakeConsole) applyWorkload(
-	env *[]console.EnvVarInput, refs *[]console.SecretRefInput, pull, command, args *[]string,
-	ics *[]console.InitContainerInput,
+	env *[]hyperfluid.EnvVarInput, refs *[]hyperfluid.SecretRefInput, pull, command, args *[]string,
+	ics *[]hyperfluid.InitContainerInput,
 ) {
 	if env != nil {
-		f.spec.Env = []console.EnvVarSpecResponse{}
+		f.spec.Env = []hyperfluid.EnvVarSpecResponse{}
 		for _, e := range *env {
-			f.spec.Env = append(f.spec.Env, console.EnvVarSpecResponse(e))
+			f.spec.Env = append(f.spec.Env, hyperfluid.EnvVarSpecResponse(e))
 		}
 	}
 	if refs != nil {
-		f.spec.SecretRefs = []console.SecretRefSpecResponse{}
+		f.spec.SecretRefs = []hyperfluid.SecretRefSpecResponse{}
 		for _, r := range *refs {
-			f.spec.SecretRefs = append(f.spec.SecretRefs, console.SecretRefSpecResponse(r))
+			f.spec.SecretRefs = append(f.spec.SecretRefs, hyperfluid.SecretRefSpecResponse(r))
 		}
 	}
 	if pull != nil {
 		f.spec.ImagePullSecrets = *pull
 	}
 	if command != nil {
-		f.spec.Command = command
+		f.spec.Command = listValue(command)
 	}
 	if args != nil {
-		f.spec.Args = args
+		f.spec.Args = listValue(args)
 	}
 	if ics != nil {
-		out := []console.InitContainerResponse{}
+		out := []hyperfluid.InitContainerResponse{}
 		for _, ic := range *ics {
-			out = append(out, console.InitContainerResponse{
+			out = append(out, hyperfluid.InitContainerResponse{
 				Name: ic.Name, ImageRepository: ic.ImageRepository, ImageTag: ic.ImageTag,
-				Command: orEmpty(ic.Command), Args: orEmpty(ic.Args),
+				Command: orEmpty(listPtr(ic.Command)), Args: orEmpty(listPtr(ic.Args)),
 				InheritEnv: ic.InheritEnv == nil || *ic.InheritEnv, MountPersistence: ic.MountPersistence == nil || *ic.MountPersistence,
 			})
 		}
-		f.spec.InitContainers = &out
+		f.spec.InitContainers = out
 	}
 }
 
@@ -362,37 +362,37 @@ func (f *fakeConsole) applyWorkload(
 // of an app that has no list yet (and is ignored once it has one), and a create
 // with neither declares no port. The spec is then read back as the GET reports
 // it, with the legacy single port folded in only for an app predating `ports`.
-func (f *fakeConsole) applyPorts(ports *[]console.ContainerAppPortInput, port *int32, create bool) {
+func (f *fakeConsole) applyPorts(ports *[]hyperfluid.ContainerAppPortInput, port *int32, create bool) {
 	switch {
 	case ports != nil:
 		f.declaredPorts = ports
 	case port != nil && (create || f.declaredPorts == nil):
-		f.declaredPorts = &[]console.ContainerAppPortInput{{
-			Name: "http", ContainerPort: *port, Protocol: ptr(console.PortProtocolTCP),
-			AppProtocol: ptr(console.AppProtocolHttp), Primary: ptr(true),
+		f.declaredPorts = &[]hyperfluid.ContainerAppPortInput{{
+			Name: "http", ContainerPort: *port, Protocol: ptr(hyperfluid.PortProtocolTCP),
+			AppProtocol: ptr(hyperfluid.AppProtocolHTTP), Primary: ptr(true),
 		}}
 	case create:
-		f.declaredPorts = &[]console.ContainerAppPortInput{}
+		f.declaredPorts = &[]hyperfluid.ContainerAppPortInput{}
 	}
 	if f.declaredPorts != nil {
 		f.legacyPort = nil
 	}
-	f.spec.Ports = []console.ContainerAppPortResponse{}
+	f.spec.Ports = []hyperfluid.ContainerAppPortResponse{}
 	f.spec.Port = nil
 	if f.declaredPorts == nil {
 		legacy := int32(8080)
 		if f.legacyPort != nil {
 			legacy = *f.legacyPort
 		}
-		f.spec.Ports = append(f.spec.Ports, console.ContainerAppPortResponse{
-			ContainerPort: legacy, Protocol: console.PortProtocolTCP, AppProtocol: ptr(console.AppProtocolHttp), Primary: true,
+		f.spec.Ports = append(f.spec.Ports, hyperfluid.ContainerAppPortResponse{
+			ContainerPort: legacy, Protocol: hyperfluid.PortProtocolTCP, AppProtocol: ptr(hyperfluid.AppProtocolHTTP), Primary: true,
 		})
 		f.spec.Port = &legacy
 		return
 	}
 	for _, p := range *f.declaredPorts {
-		out := console.ContainerAppPortResponse{
-			Name: ptr(p.Name), ContainerPort: p.ContainerPort, Protocol: console.PortProtocolTCP,
+		out := hyperfluid.ContainerAppPortResponse{
+			Name: ptr(p.Name), ContainerPort: p.ContainerPort, Protocol: hyperfluid.PortProtocolTCP,
 			AppProtocol: p.AppProtocol, Primary: p.Primary != nil && *p.Primary,
 		}
 		if p.Protocol != nil {
@@ -422,33 +422,33 @@ func orEmpty(s *[]string) []string {
 // applyScaling follows the PATCH semantics of sizing, scaling, domains and
 // file mounts: absent keeps, a clear_* flag removes.
 func (f *fakeConsole) applyScaling(
-	mounts *[]console.FileMountInput, domains *[]console.CustomDomainInput, custom *console.CustomResourceInput,
-	mode *console.ResourceMode, autoscaling *console.AutoscalingSpec, clearAutoscaling *bool,
-	metrics *console.ContainerAppMetrics, clearMetrics *bool,
+	mounts *[]hyperfluid.FileMountInput, domains *[]hyperfluid.CustomDomainInput, custom *hyperfluid.CustomResourceInput,
+	mode *hyperfluid.ResourceMode, autoscaling *hyperfluid.AutoscalingSpec, clearAutoscaling *bool,
+	metrics *hyperfluid.ContainerAppMetrics, clearMetrics *bool,
 ) {
 	if mounts != nil {
-		f.spec.FileMounts = []console.FileMountResponse{}
+		f.spec.FileMounts = []hyperfluid.FileMountResponse{}
 		for _, m := range *mounts {
 			raw, _ := json.Marshal(m.Source)
-			var src console.FileMountSourceResponse
+			var src hyperfluid.FileMountSourceResponse
 			if err := json.Unmarshal(raw, &src); err != nil {
 				f.t.Errorf("file mount source: %v", err)
 			}
-			f.spec.FileMounts = append(f.spec.FileMounts, console.FileMountResponse{MountPath: m.MountPath, Mode: m.Mode, Source: src})
+			f.spec.FileMounts = append(f.spec.FileMounts, hyperfluid.FileMountResponse{MountPath: m.MountPath, Mode: m.Mode, Source: src})
 		}
 	}
 	if domains != nil {
 		pending := "pendingVerification"
-		f.spec.CustomDomains = []console.CustomDomainResponse{}
+		f.spec.CustomDomains = []hyperfluid.CustomDomainResponse{}
 		for _, d := range *domains {
-			f.spec.CustomDomains = append(f.spec.CustomDomains, console.CustomDomainResponse{
-				Fqdn: d.Fqdn, TlsMode: string(d.TlsMode), TlsSecretName: d.TlsSecretName, State: &pending,
+			f.spec.CustomDomains = append(f.spec.CustomDomains, hyperfluid.CustomDomainResponse{
+				Fqdn: d.Fqdn, TLSMode: string(d.TLSMode), TLSSecretName: d.TLSSecretName, State: &pending,
 			})
 		}
 	}
 	if custom != nil {
 		bytes := custom.MemoryMib * 1024 * 1024
-		f.spec.EntitlementCpuMillis, f.spec.MemoryRequestBytes = &custom.CpuMillis, &bytes
+		f.spec.EntitlementCPUMillis, f.spec.MemoryRequestBytes = &custom.CPUMillis, &bytes
 	}
 	if mode != nil {
 		f.spec.ResourceMode = *mode
@@ -467,23 +467,23 @@ func (f *fakeConsole) applyScaling(
 	}
 }
 
-func (f *fakeConsole) statusResponse() console.ContainerAppResponse {
+func (f *fakeConsole) statusResponse() hyperfluid.ContainerAppResponse {
 	running := f.spec.Replicas
 	if f.autoscaledTo != 0 && f.spec.Autoscaling != nil {
 		running = f.autoscaledTo
 	}
-	return console.ContainerAppResponse{
-		Id: f.appID, HarborId: f.harbor, OrganizationId: f.org, Name: f.meta.Name, Slug: f.meta.Slug,
+	return hyperfluid.ContainerAppResponse{
+		ID: f.appID, HarborID: f.harbor, OrganizationID: f.org, Name: f.meta.Name, Slug: f.meta.Slug,
 		Description: f.meta.Description, Tags: f.meta.Tags,
 		DesiredReplicas: running, AvailableReplicas: running, UpdatedReadyReplicas: running,
 		Replicas: f.spec.Replicas,
 	}
 }
 
-func resolved() *console.ImageSourceStatus {
+func resolved() *hyperfluid.ImageSourceStatus {
 	at, ref, rev, tag := "2026-10-08T10:00:00Z", "main", "4f9c2e1", "1.4.2"
-	return &console.ImageSourceStatus{
-		Resolved:    &console.ResolvedImage{Repository: "ghcr.io/acme/orders-api", Tag: &tag},
+	return &hyperfluid.ImageSourceStatus{
+		Resolved:    &hyperfluid.ResolvedImage{Repository: "ghcr.io/acme/orders-api", Tag: &tag},
 		ResolvedRef: &ref, Revision: &rev, LastSyncedAt: &at,
 	}
 }
@@ -649,7 +649,7 @@ func TestContainerAppCreateWithGitSource(t *testing.T) {
 func TestContainerAppCreateWithFailingSource(t *testing.T) {
 	h := newHarness(t)
 	msg := "401 Unauthorized"
-	h.f.status = &console.ImageSourceStatus{Error: &msg}
+	h.f.status = &hyperfluid.ImageSourceStatus{Error: &msg}
 
 	plan := nullApp(h.f)
 	plan.ImageSource = sourceModel(t, nil)

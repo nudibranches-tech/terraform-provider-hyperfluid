@@ -12,32 +12,32 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 
-	"github.com/nudibranches-tech/terraform-provider-hyperfluid/internal/console"
+	hyperfluid "github.com/nudibranches-tech/hyperfluid-sdks/go"
 )
 
 // fakeDatabases serves one ready database, created by the first POST.
 func fakeDatabases(t *testing.T) (*fakeAPI, *managedPostgresqlResource) {
 	f, pd := newFakeAPI(t)
 	id := uuid.New()
-	db := console.ManagedPostgresqlResponse{
-		Id: id, HarborId: f.env, OrganizationId: f.org, Name: "orders", Slug: "orders", DatabaseName: "orders",
+	db := hyperfluid.ManagedPostgresqlResponse{
+		ID: id, HarborID: f.env, OrganizationID: f.org, Name: "orders", Slug: "orders", DatabaseName: "orders",
 		Engine: "postgresql", Version: "17", NodeTier: "small", StorageSize: "10Gi", Configuration: "standalone",
 		BackupPolicy: "manual", Instances: 1, ReadyInstances: 1, Tags: []string{}, CreatedAt: time.Now(), UpdatedAt: time.Now(),
 	}
 	var portForward *bool
 	f.on("POST", `/managed-postgresqls/crd`, func(_ string, raw []byte) (int, any) {
-		portForward = decodeInto[console.CreateManagedPostgresqlCrdRequestBody](t, raw).PortForward
+		portForward = decodeInto[hyperfluid.CreateManagedPostgresqlCrdRequestBody](t, raw).PortForward
 		return 201, db
 	})
 	f.on("GET", `/managed-postgresqls/[^/]+/crd`, func(string, []byte) (int, any) {
-		return 200, console.ManagedPostgresqlCrdSpecResponse{
+		return 200, hyperfluid.ManagedPostgresqlCrdSpecResponse{
 			Engine: "postgresql", Instances: 1, StorageSize: "10Gi", Version: "17", PortForward: portForward,
 		}
 	})
 	f.on("GET", `/managed-postgresqls/[^/]+`, func(string, []byte) (int, any) { return 200, db })
 	f.on("PATCH", `/managed-postgresqls/[^/]+/crd`, func(_ string, raw []byte) (int, any) {
-		if req := decodeInto[console.PatchManagedPostgresqlCrdRequestBody](t, raw); req.PortForward != nil {
-			portForward = req.PortForward
+		if req := decodeInto[hyperfluid.PatchManagedPostgresqlCrdRequestBody](t, raw); req.PortForward != nil {
+			portForward = nullablePtr(req.PortForward)
 		}
 		return 200, nil
 	})

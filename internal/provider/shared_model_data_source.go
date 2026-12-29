@@ -100,7 +100,7 @@ func (d *sharedModelDataSource) Read(ctx context.Context, req datasource.ReadReq
 		Name:            types.StringValue(m.Name),
 		ModelType:       types.StringValue(m.ModelType),
 		Runtime:         types.StringValue(m.Runtime),
-		Cpu:             types.StringValue(m.Cpu),
+		Cpu:             types.StringValue(m.CPU),
 		Gpu:             types.Int64Value(int64(m.Gpu)),
 		Memory:          types.StringValue(m.Memory),
 		Phase:           types.StringValue(m.Phase),
