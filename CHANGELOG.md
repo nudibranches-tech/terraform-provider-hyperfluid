@@ -1,4 +1,4 @@
-## 0.15.0 (Unreleased)
+## 0.15.0 (December 29, 2026)
 
 BREAKING CHANGES:
 
